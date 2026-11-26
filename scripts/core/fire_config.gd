@@ -18,9 +18,11 @@ const PRESETS: Dictionary = {
 	"high": {"grid": Vector3i(256, 128, 128), "steps": 96, "scale": 0.6, "max_width": 1152, "jacobi": 20, "mac": true, "embers": 24000, "shadow": 2048},
 	"ultra": {"grid": Vector3i(320, 160, 160), "steps": 128, "scale": 0.8, "max_width": 1600, "jacobi": 28, "mac": true, "embers": 40000, "shadow": 4096},
 	"inferno": {"grid": Vector3i(384, 192, 192), "steps": 176, "scale": 1.0, "max_width": 4096, "jacobi": 40, "mac": true, "embers": 80000, "shadow": 4096},
+	# acima do alvo: 33,5 M voxels, para captura ou GPU mais forte (não sustenta 60 passos/s numa RTX 4060)
+	"cataclismo": {"grid": Vector3i(512, 256, 256), "steps": 224, "scale": 1.0, "max_width": 4096, "jacobi": 48, "mac": true, "embers": 120000, "shadow": 8192},
 }
 
-const ORDER: Array[String] = ["potato", "low", "medium", "high", "ultra", "inferno"]
+const ORDER: Array[String] = ["potato", "low", "medium", "high", "ultra", "inferno", "cataclismo"]
 
 # O jato sai da boca do dragão em +X e desce levemente até a pedra.
 # O volume simulado é uma caixa alinhada aos eixos.

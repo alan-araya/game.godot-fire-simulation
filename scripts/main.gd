@@ -20,6 +20,10 @@ extends Node3D
 ##   --window=<LxA> --window-after=<s>         redimensiona a janela
 ##   --reset-after=<s>                         nova rocha (tecla R)
 ##   --set=chave=valor[,chave=valor]            muda parâmetros do solver (FireSim.u) na partida
+##   --tonemap=aces|agx      curva de tone mapping (padrão agx)
+##   --auto-exposure=<0..1>  adaptação do olho (padrão 1; 0 = exposição fixa)
+##   --lens=0                desliga o modelo de lente (aberração, risco, cor da fuligem, espalhamento)
+##   --fullscreen            tela cheia (F11 alterna)
 ##   --rt=0                                    desliga a sombra por ray tracing (para comparar)
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
@@ -130,7 +134,14 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set(&"fire_breath", 0.0)
 
 	world = WorldEnv.new()
+	world.tonemapper = str(args.get("tonemap", "agx"))
+	world.auto_exposure = float(args.get("auto-exposure", 1.0))
+	world.agx_exposure = float(args.get("agx-exposure", world.agx_exposure))
+	world.agx_contrast = float(args.get("agx-contrast", world.agx_contrast))
 	world.build(self, world_environment, moon, studio_key, quality)
+	world.setup_camera(camera)
+	if args.has("fullscreen"):
+		get_window().mode = Window.MODE_FULLSCREEN
 	_setup_lights()
 
 	rock = Rock.new()
@@ -154,6 +165,8 @@ func _ready() -> void:
 	volume.setup(sim, quality)
 	volume.cam_near = camera.near
 	volume.cam_far = camera.far
+	if str(args.get("lens", "1")) == "0":
+		volume.lens = {"chroma": 0.0, "streak": 0.0, "soot_tint": 0.0, "phase_g": 0.0}
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [volume]
 	if not args.has("no-volume"):
@@ -221,6 +234,16 @@ func _build_panel() -> void:
 			"getter": func() -> float: return embers.emitter_volume,
 			"setter": func(v: float) -> void: embers.emitter_volume = v},
 	])
+	var lens_items := TunablesPanel.items_for(volume.lens, FireVolumeEffect.LENS_TUNABLES)
+	lens_items.append_array([
+		{"label": "tone mapping (0 ACES · 1 AgX)", "lo": 0.0, "hi": 1.0,
+			"getter": func() -> float: return 1.0 if world.tonemapper == "agx" else 0.0,
+			"setter": func(v: float) -> void: world.set_tonemapper("agx" if v >= 0.5 else "aces")},
+		{"label": "exposição automática", "lo": 0.0, "hi": 1.0,
+			"getter": func() -> float: return world.auto_exposure,
+			"setter": func(v: float) -> void: world.set_auto_exposure(v)},
+	])
+	hud.panel.add_section("Lente e cor", lens_items)
 	hud.panel.add_section("Cena", [
 		{"label": "luz do fogo na cena", "lo": 0.0, "hi": 8.0,
 			"getter": func() -> float: return _gi_gain,
@@ -325,6 +348,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.toggle_panel()
 				KEY_H:
 					hud.toggle_hidden()
+				KEY_F11:
+					var window := get_window()
+					window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 				KEY_ESCAPE:
 					get_tree().quit()
 

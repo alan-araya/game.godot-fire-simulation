@@ -35,6 +35,7 @@ godot --path .
 | `L` | luz de estúdio (para ver o dragão e a pedra fora da noite) |
 | `G` | painel de ajustes (fluido, aparência do gás, cena) |
 | `H` | ocultar HUD |
+| `F11` | tela cheia |
 | `Esc` | sair |
 
 ### Qualidade
@@ -50,8 +51,9 @@ Sem escolha, GPU dedicada começa no `inferno`, GPU integrada no `low`.
 | high | 256×128×128 | 4,2 M | 96 | MacCormack | ~190 |
 | ultra | 320×160×160 | 8,2 M | 128 | MacCormack | ~220 |
 | **inferno** | 384×192×192 | 14,2 M | 176, resolução cheia | MacCormack | 75 a 105 (60 dentro da fumaça) |
+| cataclismo | 512×256×256 | 33,6 M | 224, resolução cheia | MacCormack | ~34, com a simulação a ~34 passos/s (câmera lenta) |
 
-Em todos a simulação fica em 60 passos por segundo. O original em three.js fazia 29 a 35 fps no
+Até o `inferno` a simulação fica em 60 passos por segundo. O original em three.js fazia 29 a 35 fps no
 `inferno` nesta mesma GPU.
 
 ### Linha de comando
@@ -77,6 +79,15 @@ Três coisas que o projeto em three.js não tem:
 - **Fumaça na boca ao parar o sopro.** Um fio curto de fuligem morna sai da boca, iluminado pelo resto
   de brasa na garganta, e some em cerca de dois segundos.
 - **Emissores de brasas 5% mais volumosos** (ajustável no painel, em Brasas).
+- **Imagem de cinema.** Tone mapping AgX (o fogo estoura para o creme em vez de virar uma mancha
+  laranja), exposição automática (o olho se acostuma com o escuro e fecha quando o fogo toma a tela),
+  SMAA, debanding e um modelo de lente no nosso passe HDR: aberração cromática, risco anamórfico do
+  miolo do fogo, fundo tingido pela fuligem e luar espalhado pela fumaça (Henyey-Greenstein). Tudo
+  ajustável no painel, em "Lente e cor"; `--tonemap=aces --lens=0 --auto-exposure=0` devolve a imagem
+  do original.
+- **Preset `cataclismo`** (512×256×256, 33,6 M voxels), acima do `inferno`, para captura.
+
+![Imagem do original (esquerda) e com o pós-processamento novo (direita)](docs/media/pos-processamento-comparacao.png)
 
 | | |
 |---|---|

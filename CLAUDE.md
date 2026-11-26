@@ -39,6 +39,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   Jacobi; `--jacobi=N` troca o número de iterações para comparar.
 - Experimentar parâmetro do solver sem editar código: `--set=chave=valor[,chave=valor]` (chaves de `FireSim.u`).
 - Comparar com e sem a sombra por ray tracing: `--rt=0`.
+- Imagem: `--tonemap=aces|agx`, `--auto-exposure=0..1`, `--lens=0` (desliga o modelo de lente),
+  `--agx-exposure=`, `--agx-contrast=`, `--fullscreen`. A imagem do original é
+  `--tonemap=aces --lens=0 --auto-exposure=0`: use para comparar antes de mexer em pós-processamento.
 - Testes automáticos de ciclo: `--switch-to=<preset> --switch-after=S` (troca de preset em execução),
   `--window=LxA --window-after=S` (redimensiona), `--reset-after=S` (nova rocha). Depois de mexer em
   criação ou liberação de recurso de GPU, rode os três e confira que o log não tem `ERROR`.
@@ -111,7 +114,12 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
       tem de ser refeita.
     A linha `OpTypeRayQueryKHR is not supported yet.` no log vem da reflexão do shader e não é erro.
     Antes de mexer nisso, rode a sonda: a API pode mudar entre betas.
-20. **Nova fonte de gás precisa aparecer na máscara de ocupação.** Fora da máscara (`far.a`) o gás é zerado:
+20. **Ordem do pós-processamento.** O nosso passe (`volume_composite.comp`) escreve no buffer HDR e só
+    depois vêm, por conta do Godot: exposição automática → glow → tone mapping e ajustes → SMAA → debanding.
+    Tudo que é de lente e precisa de HDR (aberração cromática, risco anamórfico, cor da fuligem, vinheta,
+    grão) mora no nosso passe; não ponha efeito de lente em `CanvasLayer` depois do tone mapping.
+    Mudou tone mapping ou exposição: confira a cena **sem fogo** também, porque é ela que escurece primeiro.
+21. **Nova fonte de gás precisa aparecer na máscara de ocupação.** Fora da máscara (`far.a`) o gás é zerado:
     quem cria gás em `gas_sources.comp` tem de somar presença em `light_gather.comp` (foi assim com a
     fumaça da boca). E fumaça fria só aparece à noite se algo a iluminar.
 
@@ -122,7 +130,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `computeKernel` + `Storage3DTexture` | `.comp` (GLSL 450) + textura 3D do `RenderingDevice` principal, via `GpuKit` |
 | `renderer.compute(passes)` | `RenderingServer.call_on_render_thread` → um compute list por passe |
 | raymarch em compute + `RenderPipeline` | `FireVolumeEffect` (`CompositorEffect`, pós-transparente): raymarch, filtro temporal e composição direto no buffer de cor HDR, lendo a profundidade do frame atual (Z invertido) |
-| bloom / ACES do three | `Environment`: glow aditivo (5 níveis × 0,6 × intensidade 0,32) e ACES com exposição 0,9 / 0,6 / 1,8 |
+| bloom / ACES do three | `Environment`: glow aditivo (5 níveis × 0,6 × intensidade 0,32). Tone mapping **AgX** por padrão (exposição 0,5, contraste 1,45, saturação 1,1) com exposição automática; o ACES do original (exposição 0,9 / 0,6 / 1,8) fica em `--tonemap=aces` e no painel |
+| (não existe no original) | modelo de lente em `volume_composite.comp` + `lens_bright.comp` / `lens_blur.comp`: aberração cromática, risco anamórfico, fundo tingido pela fuligem; luar com espalhamento Henyey-Greenstein no raymarch; SMAA, debanding e anisotrópico 16× |
 | luzes do three (intensidade ÷ π no difuso) | energia do Godot = intensidade / π (conferido com `tools/light_probe.gd`) |
 | `HemisphereLight` + luz de estúdio | `scene_ambient()` somado à emissão dos materiais (`fire_gi.gdshaderinc`) |
 | `FogExp2` | névoa exp² escrita em `FOG` só no shader do chão (o Godot não tem exp² no Environment) |
@@ -147,7 +156,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/core/blackbody.gd` | LUT de corpo negro (Planck) | `lut.js` |
 | `scripts/core/noise_field.gd` + `noise_gen.comp` | ruído 3D sem divergência (Kolmogorov) | `lut.js` |
 | `scripts/sim/fire_sim.gd` + `gas_*.comp`, `vel_*.comp`, `light_*.comp` | solver de fluido | `fireSim.js` |
-| `scripts/sim/fire_volume_effect.gd` + `volume_*.comp` | raymarch, filtro temporal, composição | `fireVolume.js`, pós de `main.js` |
+| `scripts/sim/fire_volume_effect.gd` + `volume_*.comp`, `lens_*.comp` | raymarch, filtro temporal, lente e composição | `fireVolume.js`, pós de `main.js` |
 | `scripts/sim/rt_scene.gd` + `light_rt.comp`, `rock_rt.comp` | cena de ray tracing (BLAS/TLAS) e sombra da luz do fogo | — |
 | `shaders/compute/diag_divergence.comp` | diagnóstico da projeção de pressão (`--diag`) | — |
 | `scripts/sim/rock.gd` + `rock_*.comp` + `spatial/rock.gdshader`, `lava_pool.gdshader` | pedra que derrete, lava, gotas | `rock.js` |
@@ -180,6 +189,14 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 - O ruído da forma da pedra usa `FastNoiseLite` (Perlin), não o `ImprovedNoise` do three: as pedras
   têm o mesmo caráter, mas não a mesma forma semente a semente.
 - Não há botão de fogo para toque nem exportação configurada (`export_presets.cfg`).
+- Preset `cataclismo` (512×256×256, 33,6 M voxels): roda sem erro, mas na RTX 4060 fica em ~34 fps com a
+  simulação a ~34 passos/s (fogo em câmera lenta, ~57% da velocidade). GPU por passo: gás 5,5 ms,
+  velocidade 13,6 ms, luz 2,7 ms, raymarch 5 ms. Serve para captura ou GPU mais forte.
+- Sem profundidade de campo nem desfoque de movimento: o fogo não grava profundidade, então o DOF do
+  Godot borraria a chama junto com o fundo que está atrás dela.
+- O volume de fogo não entra no SMAA como geometria (ele é filtrado no tempo); nos presets abaixo do
+  `inferno` o raymarch roda em resolução reduzida e é ampliado por bilinear simples, sem levar a
+  profundidade em conta (pode vazar um halo na borda do dragão).
 - **A projeção de pressão só tira metade da divergência.** Medido com `--diag` no `inferno`: o Jacobi
   converge (resíduo de 19% / 8,6% / 3,8% / 0,5% com 10 / 20 / 40 / 160 iterações), mas sobra ~50% da
   divergência com qualquer número de iterações. A grade é colocada: o laplaciano compacto do Jacobi não é
