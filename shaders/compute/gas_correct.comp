@@ -1,0 +1,46 @@
+// Gás: correção MacCormack (Selle et al. 2008). Volta para trás a partir do
+// resultado do passo para frente, mede o erro e corrige metade dele. O valor é
+// limitado ao mínimo e máximo das 8 células que o retrocesso leu.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D far_tex;
+layout(set = 0, binding = 2) uniform sampler3D gas_tex;    // gas[0] (antes da advecção)
+layout(set = 0, binding = 3) uniform sampler3D tmp_tex;    // gasTmp (passo para frente)
+layout(set = 0, binding = 4) uniform sampler3D vel_tex;    // vel[0]
+layout(set = 0, binding = 5) uniform sampler3D noise_tex;
+layout(set = 0, binding = 6, rgba16f) uniform writeonly image3D dst;   // gas[1]
+
+#define USE_NOISE
+#define USE_GAS_BACK
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+
+	if (!(SAMPLE(far_tex, uvw).a > ACTIVE)) {
+		imageStore(dst, c, vec4(0.0));
+		return;
+	}
+
+	vec3 from = gas_back(vel_tex, uvw);
+	vec4 hat = LOAD(tmp_tex, c);
+	vec4 bar = SAMPLE(tmp_tex, uvw * 2.0 - from);
+	vec4 fixed_value = hat + (LOAD(gas_tex, c) - bar) * 0.5;
+
+	// limita às 8 células que o retrocesso leu: sem isso a correção "inventa" gás
+	ivec3 top = N - 1;
+	ivec3 base = ivec3(floor(from * vec3(N) - 0.5));
+	vec4 lo = LOAD(gas_tex, clamp(base, ivec3(0), top));
+	vec4 hi = lo;
+	for (int i = 1; i < 8; i++) {
+		ivec3 o = ivec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
+		vec4 s = LOAD(gas_tex, clamp(base + o, ivec3(0), top));
+		lo = min(lo, s);
+		hi = max(hi, s);
+	}
+
+	imageStore(dst, c, max(min(fixed_value, hi), lo));
+}

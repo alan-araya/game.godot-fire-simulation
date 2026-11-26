@@ -1,0 +1,68 @@
+class_name Embers
+extends GPUParticles3D
+## Brasas: GPUParticles3D com um shader de partícula próprio que amostra o campo
+## de velocidade da simulação (Texture3DRD), então as brasas seguem os
+## redemoinhos do fogo. A quantidade vem do preset de qualidade.
+##
+## O sistema nunca reinicia as partículas (tempo de vida enorme, tudo emitido de
+## uma vez): quem controla nascer e morrer é o shader, como no compute do original.
+## O passo usa o tempo simulado no frame (`sim_dt`), não o DELTA do Godot: se a
+## simulação anda em câmera lenta, as brasas andam junto.
+
+const PROCESS_SHADER := preload("res://shaders/particles/embers.gdshader")
+const DRAW_SHADER := preload("res://shaders/spatial/ember_draw.gdshader")
+
+var _material: ShaderMaterial
+var _seed := 0
+
+
+func setup(sim: FireSim, quality: Dictionary) -> void:
+	name = "Embers"
+	_material = ShaderMaterial.new()
+	_material.shader = PROCESS_SHADER
+	_material.set_shader_parameter("vel_tex", sim.vel_texture)
+	_material.set_shader_parameter("noise_tex", sim.noise_texture)
+	_material.set_shader_parameter("box_min", FireConfig.BOX_MIN)
+	_material.set_shader_parameter("box_size", FireConfig.BOX_SIZE)
+	process_material = _material
+
+	var draw := ShaderMaterial.new()
+	draw.shader = DRAW_SHADER
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	quad.material = draw
+	draw_pass_1 = quad
+
+	amount = quality.embers
+	lifetime = 1.0e6
+	explosiveness = 1.0
+	randomness = 0.0
+	one_shot = false
+	fixed_fps = 0
+	interpolate = false
+	fract_delta = false
+	local_coords = false
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	visibility_aabb = AABB(Vector3(-60, -4, -60), Vector3(120, 80, 120))
+	emitting = true
+
+
+func dispose() -> void:
+	if _material != null:
+		_material.set_shader_parameter("vel_tex", null)
+		_material.set_shader_parameter("noise_tex", null)
+
+
+## Uma vez por frame. `sim_dt` = tempo simulado neste frame (passos × 1/60 s).
+func update(sim_dt: float, fire: float, impact: float, mouth: Vector3, jet_dir: Vector3, jet_speed: float, rock: Rock) -> void:
+	_seed = (_seed + 7919) % 1000003
+	_material.set_shader_parameter("sim_dt", sim_dt)
+	_material.set_shader_parameter("frame_seed", _seed)
+	_material.set_shader_parameter("fire", fire)
+	_material.set_shader_parameter("impact", 0.0 if rock.done else impact)
+	_material.set_shader_parameter("glow", minf(1.5, rock.glow * 2.0))
+	_material.set_shader_parameter("mouth", mouth)
+	_material.set_shader_parameter("jet_dir", jet_dir)
+	_material.set_shader_parameter("rock_center", rock.obstacle_center)
+	_material.set_shader_parameter("rock_radius", 1.4 if rock.done else maxf(0.25, rock.obstacle_radius))
+	_material.set_shader_parameter("jet_speed", jet_speed)

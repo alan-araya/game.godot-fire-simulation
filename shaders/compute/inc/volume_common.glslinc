@@ -1,0 +1,35 @@
+// Bloco comum do raymarch e da composição (binding 0).
+// Espelho em FireVolumeEffect._pack_params (std140, só vec4).
+
+layout(set = 0, binding = 0, std140) uniform VolumeParams {
+	vec4 eye;        // xyz posição da câmera · w = plano próximo
+	vec4 cam_x;      // direita × tan(fov_x / 2) · w = plano distante
+	vec4 cam_y;      // cima × tan(fov_y / 2) · w = quadro (0..63)
+	vec4 cam_z;      // frente · w = passos do raymarch
+	vec4 box_min;    // xyz · w = LUT_TMAX
+	vec4 box_size;   // xyz
+	vec4 look0;      // espessura, borda, corpo da chama, brilho da chama
+	vec4 look1;      // frente de chama, claridade da fumaça, relevo, fogo na fumaça (perto)
+	vec4 look2;      // fogo na fumaça (longe), luar na fumaça, teto de brilho, filtro temporal
+	vec4 moon_dir;   // xyz
+	vec4 post;       // miragem de calor, vinheta, grão, tempo
+	vec4 sizes;      // largura e altura do alvo do raymarch · largura e altura da tela
+} V;
+
+#define THICKNESS     V.look0.x
+#define EDGE          V.look0.y
+#define FLAME_BODY    V.look0.z
+#define EMIT_GAIN     V.look0.w
+#define FRONT_BOOST   V.look1.x
+#define SMOKE_ALBEDO  V.look1.y
+#define RELIEF        V.look1.z
+#define FIRE_ON_SMOKE V.look1.w
+#define FAR_ON_SMOKE  V.look2.x
+#define MOON_ON_SMOKE V.look2.y
+#define HOLD_HUE      V.look2.z
+#define HISTORY       V.look2.w
+
+float sstep(float e0, float e1, float x) {
+	float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t);
+}

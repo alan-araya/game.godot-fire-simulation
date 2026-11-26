@@ -1,0 +1,9 @@
+// Zera uma textura 2D. FMT = rgba16f | rgba32f (define do GpuKit).
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 0, FMT) uniform writeonly image2D dst;
+
+void main() {
+	ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+	if (any(greaterThanEqual(c, imageSize(dst)))) return;
+	imageStore(dst, c, vec4(0.0));
+}

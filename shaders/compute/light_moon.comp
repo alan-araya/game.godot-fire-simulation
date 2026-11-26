@@ -1,0 +1,24 @@
+// Sombra do luar pré-computada (metade da resolução): um raio curto por célula
+// dá o volume das dobras da fumaça.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D gas_tex;    // gas[0]
+layout(set = 0, binding = 2, rgba16f) uniform writeonly image3D dst;   // moonT
+
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 w = (vec3(c) + 0.5) / vec3(N) * BOX_SIZE + BOX_MIN;
+
+	const float STEP = 0.42;
+	float tau = 0.0;
+	for (int i = 0; i < 12; i++) {
+		vec3 at = w + MOON_DIR * ((float(i) + 0.7) * STEP);
+		tau += extinction(SAMPLE(gas_tex, (at - BOX_MIN) / BOX_SIZE));
+	}
+
+	imageStore(dst, c, vec4(exp(-tau * STEP * 1.7), 0.0, 0.0, 1.0));
+}

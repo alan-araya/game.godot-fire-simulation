@@ -1,0 +1,67 @@
+// Pedra: estatística para a CPU (lida de volta de forma assíncrona).
+// 64 threads, cada uma varre uma fatia dos vértices e grava um parcial:
+//   a   = soma do derretimento, soma do calor, pico de calor, nota do vértice escolhido
+//   pos = posição do vértice mais quente que está derretendo (de onde pinga lava)
+//   nrm = normal original desse vértice
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#include "inc/rock_common.glslinc"
+
+struct Partial {
+	vec4 a;
+	vec4 pos;
+	vec4 nrm;
+};
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 3) uniform sampler2D state_tex;
+layout(set = 0, binding = 4, std430) buffer Stats { Partial partial[64]; };
+
+uint hash(uint x) {
+	x ^= x >> 16;
+	x *= 0x7feb352dU;
+	x ^= x >> 15;
+	x *= 0x846ca68bU;
+	x ^= x >> 16;
+	return x;
+}
+
+void main() {
+	uint t = gl_GlobalInvocationID.x;
+	if (t >= 64u) return;
+
+	float sum_melt = 0.0;
+	float sum_heat = 0.0;
+	float peak = 0.0;
+	float best = 0.0;
+	int best_i = -1;
+
+	for (int i = int(t); i < COUNT; i += 64) {
+		vec2 st = texelFetch(state_tex, texel_of(i), 0).xy;
+		float h = st.x;
+		float m = st.y;
+		sum_melt += m;
+		sum_heat += h;
+		peak = max(peak, h);
+		if (m > 0.08 && m < 0.9 && h > 0.8) {
+			float rnd = float(hash(uint(i) * 2654435761u + TICK * 40503u) % 997u) / 997.0;
+			float score = h * base_jitter[i].w * rnd;
+			if (score > best) {
+				best = score;
+				best_i = i;
+			}
+		}
+	}
+
+	Partial o;
+	o.a = vec4(sum_melt, sum_heat, peak, best);
+	o.pos = vec4(0.0);
+	o.nrm = vec4(0.0);
+	if (best_i >= 0) {
+		ivec2 px = texel_of(best_i);
+		o.pos = vec4(displaced(base_jitter[best_i].xyz, texelFetch(state_tex, px, 0).y), 1.0);
+		o.nrm = vec4(texelFetch(base_normal_tex, px, 0).xyz, 0.0);
+	}
+	partial[t] = o;
+}

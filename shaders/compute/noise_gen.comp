@@ -1,0 +1,46 @@
+// Textura 3D de ruído periódico (repete sem emenda), gerada uma vez na partida.
+//   rgb = campo vetorial sem divergência: soma de 64 ondas com amplitude
+//         perpendicular ao vetor de onda e espectro de Kolmogorov (|k|^-5/6)
+//   a   = fbm escalar periódico (detalhe)
+// PASS_RAW grava o valor bruto em float; PASS_NORM normaliza para RGBA8 com os
+// máximos medidos na CPU (NoiseField).
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 0, std140) uniform Waves {
+	vec4 k_phase[64];   // xyz vetor de onda (inteiro) · w fase
+	vec4 amp[64];       // xyz amplitude
+	vec4 sk_phase[40];  // ondas escalares: xyz vetor de onda · w fase
+	vec4 s_amp[40];     // x amplitude
+	vec4 norm;          // x = máx. vetorial · y = máx. escalar
+} W;
+
+#ifdef PASS_RAW
+layout(set = 0, binding = 1, rgba32f) uniform writeonly image3D dst;
+#else
+layout(set = 0, binding = 1) uniform sampler3D raw_tex;
+layout(set = 0, binding = 2, rgba8) uniform writeonly image3D dst;
+#endif
+
+const float TAU = 6.28318530717959;
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+
+#ifdef PASS_RAW
+	vec3 p = vec3(c) / vec3(N);
+	vec3 v = vec3(0.0);
+	for (int i = 0; i < 64; i++) {
+		v += W.amp[i].xyz * sin(TAU * dot(W.k_phase[i].xyz, p) + W.k_phase[i].w);
+	}
+	float sc = 0.0;
+	for (int i = 0; i < 40; i++) {
+		sc += W.s_amp[i].x * sin(TAU * dot(W.sk_phase[i].xyz, p) + W.sk_phase[i].w);
+	}
+	imageStore(dst, c, vec4(v, sc));
+#else
+	vec4 raw = texelFetch(raw_tex, c, 0);
+	imageStore(dst, c, vec4(raw.xyz / W.norm.x * 0.5 + 0.5, raw.w / W.norm.y * 0.5 + 0.5));
+#endif
+}

@@ -1,0 +1,124 @@
+// Raymarch do gás em compute, numa textura HDR de resolução reduzida.
+//   rgb = luz recolhida ao longo do raio · a = quanto do fundo sobra
+//
+//  - a chama tem corpo: emissão e absorção andam juntas (Kirchhoff), então fogo
+//    espesso satura na cor da sua temperatura e mostra o relevo da camada de fora
+//  - fumaça: luz do fogo (volumes pré-difundidos) + luar com sombra pré-computada
+//    + sombreamento pelo gradiente de densidade (as dobras)
+//  - o raio para na profundidade da cena (dragão, pedra, chão)
+//  - passo inicial aleatório por pixel: troca faixas por ruído, que o filtro temporal média
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 1) uniform sampler3D gas_tex;
+layout(set = 0, binding = 2) uniform sampler3D light_tex;
+layout(set = 0, binding = 3) uniform sampler3D far_tex;
+layout(set = 0, binding = 4) uniform sampler3D moon_tex;
+layout(set = 0, binding = 5) uniform sampler2D lut_tex;
+layout(set = 0, binding = 6) uniform sampler2D depth_tex;
+layout(set = 0, binding = 7, rgba16f) uniform writeonly image2D dst;
+
+#include "inc/volume_common.glslinc"
+
+const vec3 MOON_COLOR = vec3(0.42, 0.52, 0.8);
+const vec3 AMBIENT = vec3(0.006, 0.008, 0.014);
+
+vec3 fire_color(float T) {
+	return textureLod(lut_tex, vec2(T / V.box_min.w, 0.5), 0.0).rgb;
+}
+
+float smoke_density(vec4 s) {
+	return s.x * 1.9;
+}
+
+vec3 soft_light(vec3 c) {
+	return c / (c.x * 1.6 + 1.0);
+}
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+	ivec2 size = imageSize(dst);
+	if (any(greaterThanEqual(px, size))) return;
+
+	vec2 uv = (vec2(px) + 0.5) / vec2(size);
+	vec3 eye = V.eye.xyz;
+	vec3 fwd = V.cam_z.xyz;
+	vec3 rd = normalize(fwd + V.cam_x.xyz * (uv.x * 2.0 - 1.0) + V.cam_y.xyz * (1.0 - uv.y * 2.0));
+
+	vec3 lo = V.box_min.xyz;
+	vec3 box = V.box_size.xyz;
+	vec3 inv = 1.0 / (rd + vec3(0.00001));
+	vec3 t0 = (lo - eye) * inv;
+	vec3 t1 = (lo + box - eye) * inv;
+	vec3 a = min(t0, t1);
+	vec3 b = max(t0, t1);
+	float t_near = max(max(max(a.x, a.y), a.z), 0.0);
+
+	// geometria da cena à frente do gás (Z invertido: 1 = perto, 0 = longe)
+	float cam_near = V.eye.w;
+	float cam_far = V.cam_x.w;
+	float depth = texelFetch(depth_tex, ivec2(uv * V.sizes.zw), 0).r;
+	float view_z = cam_near * cam_far / (cam_near + depth * (cam_far - cam_near));
+	float t_scene = view_z / max(dot(rd, fwd), 0.001);
+	float t_far = min(min(min(b.x, b.y), b.z), t_scene);
+
+	vec3 color = vec3(0.0);
+	float trans = 1.0;
+
+	if (t_far > t_near) {
+		int steps = int(V.cam_z.w);
+		float dl = (t_far - t_near) / float(steps);
+		// deslocamento por pixel (rede de posto 1) que anda com o quadro pela razão áurea
+		float ign = fract(dot(vec2(px), vec2(0.06711056, 0.00583715)) * 52.9829189 + V.cam_y.w * 0.61803);
+		float t = t_near + dl * ign;
+
+		for (int i = 0; i < steps; i++) {
+			vec3 pos = eye + rd * t;
+			vec3 uvw = (pos - lo) / box;
+
+			// salto de vazio: a máscara de ocupação (textura minúscula, sempre em cache)
+			// diz se vale a pena tocar na textura de gás
+			vec4 far_s = textureLod(far_tex, uvw, 0.0);
+			if (far_s.a > 0.02) {
+				vec4 s = textureLod(gas_tex, uvw, 0.0);
+				float smoke = smoke_density(s);
+
+				// névoa fina some e gás grosso vira corpo sólido com borda; a chama também é opaca
+				float sigma = smoke * smoke / (smoke + EDGE) * THICKNESS
+					+ sstep(0.12, 0.34, s.y) * s.y * FLAME_BODY;
+
+				if (sigma > 0.01) {
+					vec3 close = soft_light(textureLod(light_tex, uvw, 0.0).xyz);
+					vec3 fire = close * FIRE_ON_SMOKE + far_s.xyz * FAR_ON_SMOKE;
+
+					// o luar apaga onde o fogo manda, para laranja e azul não somarem em lilás
+					float calm = (1.0 - sstep(0.0, 0.4, s.y)) * max(1.0 - close.x * 1.1, 0.0);
+					vec3 moon = MOON_COLOR * textureLod(moon_tex, uvw, 0.0).x * MOON_ON_SMOKE;
+
+					// sombreamento pelo gradiente de densidade: esculpe as dobras que a sombra grossa não mostra
+					const float e = 0.008;
+					vec3 slope = -(vec3(
+						smoke_density(textureLod(gas_tex, uvw + vec3(e * 0.5, 0.0, 0.0), 0.0)),
+						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, e, 0.0), 0.0)),
+						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, 0.0, e), 0.0))) - smoke);
+					vec3 nrm = normalize(slope + vec3(0.0001));
+					float facing = dot(nrm, V.moon_dir.xyz) * 0.5 + 0.5;
+					float folds = (max(dot(nrm, -rd), 0.0) * 0.35 + facing * 0.65) * RELIEF + (1.0 - RELIEF);
+
+					vec3 lit = ((fire + moon * calm) * folds + AMBIENT) * SMOKE_ALBEDO;
+					vec3 emission = fire_color(s.y) * EMIT_GAIN * (s.w * FRONT_BOOST + 1.0);
+
+					float seg = exp(-sigma * dl);
+					color += (lit + emission) * (1.0 - seg) * trans;
+					trans *= seg;
+				}
+			}
+
+			if (trans < 0.01) break;
+			t += dl;
+		}
+	}
+
+	// comprime a luz forte ao longo da própria cor: o fogo espesso fica laranja em vez de creme
+	vec3 held = color / (max(max(color.x, color.y), color.z) * HOLD_HUE + 1.0);
+	imageStore(dst, px, vec4(held, trans));
+}

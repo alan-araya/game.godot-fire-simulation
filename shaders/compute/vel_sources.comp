@@ -1,0 +1,55 @@
+// Velocidade: jato, empuxo, vento, arrasto e a pele da pedra.
+//   xyz velocidade (m/s) · w taxa de expansão do gás queimando
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D vel_tex;    // vel[1] (já advectada)
+layout(set = 0, binding = 2) uniform sampler3D gas_tex;    // gas[0]
+layout(set = 0, binding = 3) uniform sampler3D noise_tex;
+layout(set = 0, binding = 4) uniform sampler2D shape_tex;
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;   // vel[0]
+
+#define USE_NOISE
+#define USE_SHAPE
+#define USE_BEAM
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+	vec3 w = uvw * BOX_SIZE + BOX_MIN;
+	float h = BOX_SIZE.x / float(N.x);
+
+	vec3 vl = LOAD(vel_tex, c).xyz;
+	vec4 gs = SAMPLE(gas_tex, uvw);
+
+	float core, pulse, t;
+	beam_at(w, core, pulse, t);
+	vl = mix(vl, JET_DIR * JET_SPEED, core * 0.92);
+
+	vl.y += (BUOYANCY * gs.y - WEIGHT * gs.x) * DT;
+
+	// o ar relaxa para um vento suave ao longo do sopro
+	vec3 wind = WIND_DIR * WIND;
+	vl = mix(wind, vl, exp(-DRAG * DT));
+	// empurrão de mão única: o que fica para trás ou volta contra o dragão é levado adiante
+	float lag = max(WIND - dot(vl, WIND_DIR), 0.0);
+	vl += WIND_DIR * lag * (1.0 - exp(-PUSH * DT));
+
+	// pele da pedra: tira a componente que entra e puxa de leve as chamas em volta dela
+	float sd = rock_sd(w);
+	vec3 nrm = normalize(w - ROCK_CENTER);
+	float skin = 1.0 - sstep(0.0, 0.5, sd);
+	vl -= nrm * min(dot(vl, nrm), 0.0) * skin;
+	vl -= nrm * skin * WRAP * DT * IMPACT;
+
+	// faces abertas relaxam para o vento, não para zero
+	vl = mix(wind, vl, sponge(uvw) * 0.15 + 0.85);
+
+	// passo de advecção abaixo de 6 células de gás: estável quando o jato bate na pedra
+	float vmax = (h / 2.0) * 6.0 * 60.0;
+	float speed = max(length(vl), 0.001);
+	float keep = sstep(-0.05, 0.05, sd);
+	imageStore(dst, c, vec4(vl * (min(speed, vmax) / speed) * keep, gs.w * EXPANSION * keep));
+}

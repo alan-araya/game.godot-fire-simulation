@@ -1,0 +1,79 @@
+// Gás: jato, combustão e fuligem.
+//   r fuligem · g temperatura · b combustível · a taxa de queima
+// O dragão cospe combustível quente; acima da ignição ele queima e libera calor.
+// Gás que desacelera perde calor mais rápido, e o calor perdido vira fuligem.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D far_tex;
+layout(set = 0, binding = 2) uniform sampler3D gas_tex;    // gas[1] (já advectado)
+layout(set = 0, binding = 3) uniform sampler3D vel_tex;    // vel[0]
+layout(set = 0, binding = 4) uniform sampler3D noise_tex;
+layout(set = 0, binding = 5) uniform sampler2D shape_tex;
+layout(set = 0, binding = 6, rgba16f) uniform writeonly image3D dst;   // gas[0]
+
+#define USE_NOISE
+#define USE_SHAPE
+#define USE_BEAM
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+	vec3 w = uvw * BOX_SIZE + BOX_MIN;
+
+	if (!(SAMPLE(far_tex, uvw).a > ACTIVE)) {
+		imageStore(dst, c, vec4(0.0));
+		return;
+	}
+
+	vec4 gs = LOAD(gas_tex, c);
+	float soot = gs.x;
+	float T = gs.y;
+	float fuel = gs.z;
+
+	// o jato é mantido quente no miolo e carrega combustível, mais rico perto do alvo
+	float core, pulse, t;
+	beam_at(w, core, pulse, t);
+	fuel = max(fuel, core * pulse * (sstep(0.3, 0.9, t) * 0.7 + 0.3) * FUEL_RICH);
+	T = max(T, core * (pulse * 0.45 + 0.5) + sstep(0.65, 1.0, core) * pulse * 1.1);
+
+	// impacto: o jato alimenta um fogo na pele da pedra; daqui saem as chamas que a envolvem
+	vec3 to_mouth = normalize(MOUTH - ROCK_CENTER);
+	vec3 contact = ROCK_CENTER + to_mouth * (ROCK_RADIUS + 0.3);
+	vec3 off = w - contact;
+	float gust = noise_a(w * 0.05 + vec3(TIME * 0.25, 0.6, 0.1)) * 1.4;
+	float flare = exp(dot(off, off) * -1.3) * IMPACT * gust * FUEL_RICH;
+	fuel = max(fuel, flare);
+	T = max(T, flare * 1.9);
+
+	float burned = min(fuel, BURN_RATE * DT * sstep(0.1, 0.28, T));
+	fuel -= burned;
+	T += burned * HEAT;
+
+	// gás que desacelera (em relação ao vento) perde calor mais rápido, e o calor
+	// perdido vira fuligem: o jato rápido fica limpo, a fumaça nasce das chamas
+	vec3 air = SAMPLE(vel_tex, uvw).xyz - WIND_DIR * WIND;
+	float slow = 1.0 - sstep(5.0, 16.0, length(air));
+	float before = T;
+	T = max(T * exp(-COOL * (slow * 1.2 + 1.0) * DT) - T * T * T * T * DT * 0.4, 0.0);
+	soot += (before - T) * SOOT_YIELD * slow * (1.0 - sstep(0.35, 0.95, T));
+	soot *= exp(-SOOT_FADE * DT);
+
+	// a casca incandescente da pedra solta fumaça
+	float sd = rock_sd(w);
+	float n = noise_a(w * 0.9 + vec3(0.0, TIME * -0.2, 0.0));
+	soot += sstep(0.35, 0.05, sd) * ROCK_SMOKE * n * DT;
+
+	// piso: resíduo invisível some de vez, senão a região nunca volta a ficar inativa
+	soot = max(soot - 0.0004, 0.0);
+	T = max(T - 0.0004, 0.0);
+
+	float keep = sstep(-0.06, 0.08, sd) * sponge(uvw);
+	imageStore(dst, c, vec4(
+		min(soot * keep, 4.0),
+		min(T * keep, LUT_TMAX),
+		min(fuel * keep, 1.0),
+		burned / DT * keep));
+}

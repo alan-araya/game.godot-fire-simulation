@@ -1,0 +1,29 @@
+// Vorticidade (rotacional da velocidade): xyz = vetor, w = módulo.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D vel_tex;    // vel[0]
+layout(set = 0, binding = 2, rgba16f) uniform writeonly image3D dst;   // curl
+
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	ivec3 top = N - 1;
+	float h = BOX_SIZE.x / float(N.x);
+
+	vec3 x0 = LOAD(vel_tex, clamp(c + ivec3(-1, 0, 0), ivec3(0), top)).xyz;
+	vec3 x1 = LOAD(vel_tex, clamp(c + ivec3(1, 0, 0), ivec3(0), top)).xyz;
+	vec3 y0 = LOAD(vel_tex, clamp(c + ivec3(0, -1, 0), ivec3(0), top)).xyz;
+	vec3 y1 = LOAD(vel_tex, clamp(c + ivec3(0, 1, 0), ivec3(0), top)).xyz;
+	vec3 z0 = LOAD(vel_tex, clamp(c + ivec3(0, 0, -1), ivec3(0), top)).xyz;
+	vec3 z1 = LOAD(vel_tex, clamp(c + ivec3(0, 0, 1), ivec3(0), top)).xyz;
+
+	vec3 wv = vec3(
+		(y1.z - y0.z) - (z1.y - z0.y),
+		(z1.x - z0.x) - (x1.z - x0.z),
+		(x1.y - x0.y) - (y1.x - y0.x)) / (2.0 * h);
+
+	imageStore(dst, c, vec4(wv, length(wv)));
+}

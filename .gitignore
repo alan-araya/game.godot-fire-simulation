@@ -1,0 +1,10 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+
+# saídas locais
+shots/
+logs/
+*.log
+.claude/

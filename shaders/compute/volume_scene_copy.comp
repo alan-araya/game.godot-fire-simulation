@@ -1,0 +1,12 @@
+// Copia a cor da cena para uma textura própria: a composição precisa ler o fundo
+// deslocado (miragem de calor) enquanto grava no mesmo buffer de cor.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0, rgba16f) uniform readonly image2D scene;
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2D dst;
+
+void main() {
+	ivec2 c = ivec2(gl_GlobalInvocationID.xy);
+	if (any(greaterThanEqual(c, imageSize(dst)))) return;
+	imageStore(dst, c, imageLoad(scene, c));
+}

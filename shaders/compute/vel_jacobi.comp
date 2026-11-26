@@ -1,0 +1,33 @@
+// Uma iteração de Jacobi da equação de Poisson da pressão.
+// Faces abertas da caixa: pressão zero. Chão e pedra: parede (repete a própria pressão).
+// Lê a pressão (R32F) 7 vezes e o lado direito (divergência + máscara de sólido) uma vez.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D src;       // pressão
+layout(set = 0, binding = 2) uniform sampler3D rhs_tex;   // r divergência · g máscara de sólido
+layout(set = 0, binding = 3, r32f) uniform writeonly image3D dst;
+
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	ivec3 top = N - 1;
+	float h = BOX_SIZE.x / float(N.x);
+
+	float me = LOAD(src, c).x;
+	vec2 rhs = LOAD(rhs_tex, c).xy;
+	int mask = int(rhs.y + 0.5);
+
+	// vizinho sólido devolve a própria pressão; face aberta da caixa devolve zero
+	float x_lo = c.x == 0 ? 0.0 : ((mask & 2) != 0 ? me : LOAD(src, c + ivec3(-1, 0, 0)).x);
+	float x_hi = c.x == top.x ? 0.0 : ((mask & 4) != 0 ? me : LOAD(src, c + ivec3(1, 0, 0)).x);
+	float y_lo = (c.y == 0 || (mask & 8) != 0) ? me : LOAD(src, c + ivec3(0, -1, 0)).x;
+	float y_hi = c.y == top.y ? 0.0 : ((mask & 16) != 0 ? me : LOAD(src, c + ivec3(0, 1, 0)).x);
+	float z_lo = c.z == 0 ? 0.0 : ((mask & 32) != 0 ? me : LOAD(src, c + ivec3(0, 0, -1)).x);
+	float z_hi = c.z == top.z ? 0.0 : ((mask & 64) != 0 ? me : LOAD(src, c + ivec3(0, 0, 1)).x);
+
+	float p = (x_lo + x_hi + y_lo + y_hi + z_lo + z_hi - rhs.x * h * h) / 6.0;
+	imageStore(dst, c, vec4(p, 0.0, 0.0, 0.0));
+}

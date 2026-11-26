@@ -1,0 +1,52 @@
+// Confinamento de vorticidade (Fedkiw et al. 2001) + turbulência sem divergência
+// + viscosidade. Gás quente é mais viscoso: dá as dobras grossas e rolantes da chama.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D curl_tex;
+layout(set = 0, binding = 2) uniform sampler3D vel_tex;    // vel[0]
+layout(set = 0, binding = 3) uniform sampler3D gas_tex;    // gas[0]
+layout(set = 0, binding = 4) uniform sampler3D noise_tex;
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;   // vel[1]
+
+#define USE_NOISE
+#include "inc/sim_common.glslinc"
+
+ivec3 g_top;
+
+ivec3 near(ivec3 c, int x, int y, int z) {
+	return clamp(c + ivec3(x, y, z), ivec3(0), g_top);
+}
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	g_top = N - 1;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+	vec3 w = uvw * BOX_SIZE + BOX_MIN;
+	float h = BOX_SIZE.x / float(N.x);
+
+	vec4 wv = LOAD(curl_tex, c);
+	vec3 grad = vec3(
+		LOAD(curl_tex, near(c, 1, 0, 0)).w - LOAD(curl_tex, near(c, -1, 0, 0)).w,
+		LOAD(curl_tex, near(c, 0, 1, 0)).w - LOAD(curl_tex, near(c, 0, -1, 0)).w,
+		LOAD(curl_tex, near(c, 0, 0, 1)).w - LOAD(curl_tex, near(c, 0, 0, -1)).w);
+	vec3 nrm = grad / max(length(grad), 0.0001);
+	vec3 force = cross(nrm, wv.xyz) * CONFINE * h;
+
+	vec4 gs = SAMPLE(gas_tex, uvw);
+	vec4 vl = LOAD(vel_tex, c);
+	float t = TIME;
+	vec3 eddies = flow(w, 16.0, vec3(0.0, t * -0.05, t * 0.03))
+		+ flow(w.yzx, 9.0, vec3(t * 0.07, 0.0, t * -0.04)) * 0.7;
+	float stir = gs.y + gs.x * 0.3 + length(vl.xyz) * 0.04;
+	vec3 shred = eddies * stir * TURBULENCE;
+
+	vec3 avg = (LOAD(vel_tex, near(c, 1, 0, 0)).xyz + LOAD(vel_tex, near(c, -1, 0, 0)).xyz
+		+ LOAD(vel_tex, near(c, 0, 1, 0)).xyz + LOAD(vel_tex, near(c, 0, -1, 0)).xyz
+		+ LOAD(vel_tex, near(c, 0, 0, 1)).xyz + LOAD(vel_tex, near(c, 0, 0, -1)).xyz) / 6.0;
+	float nu = VISCOSITY * (gs.y * 2.0 + 1.0);
+	float blend = clamp(nu * DT * (6.0 / (h * h)), 0.0, 0.8);
+
+	imageStore(dst, c, vec4(mix(vl.xyz, avg, blend) + (force + shred) * DT, vl.w));
+}

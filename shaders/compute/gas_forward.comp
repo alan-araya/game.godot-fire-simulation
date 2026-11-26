@@ -1,0 +1,27 @@
+// Gás: passo de advecção para frente (semi-Lagrangiano com retrocesso RK2 +
+// turbulência sub-grade). No MacCormack grava em gasTmp; nos presets leves é a
+// advecção inteira e grava direto em gas[1].
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D far_tex;    // máscara de ocupação no canal a
+layout(set = 0, binding = 2) uniform sampler3D gas_tex;    // gas[0]
+layout(set = 0, binding = 3) uniform sampler3D vel_tex;    // vel[0]
+layout(set = 0, binding = 4) uniform sampler3D noise_tex;
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;
+
+#define USE_NOISE
+#define USE_GAS_BACK
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+
+	if (SAMPLE(far_tex, uvw).a > ACTIVE) {
+		imageStore(dst, c, SAMPLE(gas_tex, gas_back(vel_tex, uvw)));
+	} else {
+		imageStore(dst, c, vec4(0.0));
+	}
+}

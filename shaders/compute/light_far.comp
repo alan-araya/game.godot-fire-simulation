@@ -1,0 +1,41 @@
+// Luz distante (1/8): células grandes e perda mínima para atravessar a cena inteira.
+// O alfa é a máscara de ocupação: onde há gás ou fonte, dilatada 2 células.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 0) uniform sampler3D src;
+layout(set = 0, binding = 1) uniform sampler3D light_tex;   // light[0] (1/4)
+layout(set = 0, binding = 2, rgba16f) uniform writeonly image3D dst;
+
+ivec3 g_c;
+ivec3 g_top;
+vec3 g_me;
+
+vec3 face(int x, int y, int z, bool edge) {
+	return edge ? g_me * 0.6 : texelFetch(src, clamp(g_c + ivec3(x, y, z), ivec3(0), g_top), 0).xyz;
+}
+
+float occ_n(int x, int y, int z) {
+	return texelFetch(src, clamp(g_c + ivec3(x, y, z), ivec3(0), g_top), 0).a;
+}
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	g_c = c;
+	g_top = N - 1;
+	g_me = texelFetch(src, c, 0).xyz;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+
+	float around = max(max(max(occ_n(1, 0, 0), occ_n(-1, 0, 0)), max(occ_n(0, 1, 0), occ_n(0, -1, 0))),
+		max(occ_n(0, 0, 1), occ_n(0, 0, -1)));
+	vec4 near_light = textureLod(light_tex, uvw, 0.0);
+	float here = near_light.a > 0.0005 ? 1.0 : 0.0;
+	float occ = max(here, around - 0.4);
+
+	vec3 avg = (face(1, 0, 0, c.x == g_top.x) + face(-1, 0, 0, c.x == 0)
+		+ face(0, 1, 0, c.y == g_top.y) + texelFetch(src, clamp(c + ivec3(0, -1, 0), ivec3(0), g_top), 0).xyz
+		+ face(0, 0, 1, c.z == g_top.z) + face(0, 0, -1, c.z == 0)) / 6.0;
+
+	imageStore(dst, c, vec4(near_light.xyz * 0.02 + avg * 0.995, occ));
+}

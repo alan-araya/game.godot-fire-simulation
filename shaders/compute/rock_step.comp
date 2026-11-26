@@ -1,0 +1,57 @@
+// Pedra: calor e derretimento por vértice.
+//  - o lado atingido pelo jato aquece primeiro; o calor conduz pela malha
+//  - resfriamento radiativo (mais rápido quanto mais quente)
+//  - acima do ponto de fusão o vértice derrete
+//   estado: r calor · g derretimento
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#include "inc/rock_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };   // xyz posição original · w variação
+layout(set = 0, binding = 2, std430) readonly buffer Adjacency { int nb[]; };           // 8 por vértice: 6 vizinhos em anel, contagem, folga
+layout(set = 0, binding = 3) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 4) uniform sampler2D state_src;
+layout(set = 0, binding = 5, rgba32f) uniform writeonly image2D state_dst;
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+	int i = px.y * TEX_W + px.x;
+	if (px.x >= TEX_W || i >= COUNT) return;
+
+	vec4 st = texelFetch(state_src, px, 0);
+	float h = st.x;
+	float m = st.y;
+	float jitter = base_jitter[i].w;
+
+	// condução: relaxa para a média dos vizinhos
+	float sum = 0.0;
+	int count = nb[i * 8 + 6];
+	for (int k = 0; k < count; k++) {
+		sum += texelFetch(state_src, texel_of(nb[i * 8 + k]), 0).x;
+	}
+	h += (sum / float(max(count, 1)) - h) * min(1.0, DT * 2.2);
+
+	if (IMPACT > 0.01 && m < 1.0) {
+		vec3 n = texelFetch(base_normal_tex, px, 0).xyz;
+		float facing = max(0.0, -dot(n, JET));
+		vec3 r = displaced(base_jitter[i].xyz, m) - MOUTH;
+		float along = dot(r, JET);
+		vec3 off = r - JET * along;
+		float beam = exp(-dot(off, off) / 1.7);
+		// quanto mais a pedra some, mais as chamas a envolvem (WRAP)
+		float e = IMPACT * (pow(facing, 0.75) * beam * 1.15 + WRAP * (0.6 + 0.4 * max(0.0, n.y)));
+		h += e * 0.62 * jitter * DT;
+	}
+
+	h -= h * (0.035 + 0.11 * h) * DT * (1.0 - IMPACT * 0.75);
+	h = min(h, 1.45);
+
+	if (h > MELT_POINT && m < 1.0) {
+		m = min(1.0, m + (h - MELT_POINT) * 0.16 * jitter * DT + FINISH * DT);
+	} else if (FINISH > 0.0 && m < 1.0) {
+		// fim: o resto desaba rápido
+		m = min(1.0, m + FINISH * DT);
+	}
+
+	imageStore(state_dst, px, vec4(h, m, 0.0, 0.0));
+}

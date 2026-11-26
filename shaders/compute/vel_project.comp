@@ -1,0 +1,36 @@
+// Projeção: subtrai o gradiente da pressão. O que sobra é um escoamento sem
+// divergência, que é o que dá o aspecto de redemoinho real.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D prs_tex;    // prs[0]
+layout(set = 0, binding = 2) uniform sampler3D rhs_tex;    // g máscara de sólido
+layout(set = 0, binding = 3) uniform sampler3D vel_tex;    // vel[1]
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image3D dst;   // vel[0]
+
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	ivec3 top = N - 1;
+	float h = BOX_SIZE.x / float(N.x);
+
+	float me = LOAD(prs_tex, c).x;
+	int mask = int(LOAD(rhs_tex, c).y + 0.5);
+
+	// pressão de um vizinho: a própria se ele é sólido (ou o chão, no eixo y)
+	float x_lo = (mask & 2) != 0 ? me : LOAD(prs_tex, clamp(c + ivec3(-1, 0, 0), ivec3(0), top)).x;
+	float x_hi = (mask & 4) != 0 ? me : LOAD(prs_tex, clamp(c + ivec3(1, 0, 0), ivec3(0), top)).x;
+	float y_lo = ((mask & 8) != 0 || c.y == 0) ? me : LOAD(prs_tex, clamp(c + ivec3(0, -1, 0), ivec3(0), top)).x;
+	float y_hi = (mask & 16) != 0 ? me : LOAD(prs_tex, clamp(c + ivec3(0, 1, 0), ivec3(0), top)).x;
+	float z_lo = (mask & 32) != 0 ? me : LOAD(prs_tex, clamp(c + ivec3(0, 0, -1), ivec3(0), top)).x;
+	float z_hi = (mask & 64) != 0 ? me : LOAD(prs_tex, clamp(c + ivec3(0, 0, 1), ivec3(0), top)).x;
+
+	vec3 g3 = vec3(x_hi - x_lo, y_hi - y_lo, z_hi - z_lo) / (2.0 * h);
+	vec4 vl = LOAD(vel_tex, c);
+	float solid = float(mask & 1);
+	vec3 result = (vl.xyz - g3) * (1.0 - solid);
+	if (c.y == 0) result.y = max(result.y, 0.0);
+	imageStore(dst, c, vec4(result, vl.w));
+}

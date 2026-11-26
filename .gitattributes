@@ -1,0 +1,4 @@
+# Godot grava LF; mantenha LF em qualquer sistema
+* text=auto eol=lf
+*.png binary
+*.svg text eol=lf
