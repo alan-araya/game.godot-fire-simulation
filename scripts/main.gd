@@ -16,6 +16,7 @@ extends Node3D
 ##   --switch-to=<preset> --switch-after=<s>   troca de preset em execução
 ##   --window=<LxA> --window-after=<s>         redimensiona a janela
 ##   --reset-after=<s>                         nova rocha (tecla R)
+##   --set=chave=valor[,chave=valor]            muda parâmetros do solver (FireSim.u) na partida
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
 const SIM_DT := FireConfig.SIM_DT
@@ -48,6 +49,8 @@ var fire_mid := 0.0
 var impact := 0.0
 var jet_front := 0.0
 var jet_tail := 0.0
+## quanto a garganta "aqueceu" com o sopro: alimenta a fumaça que sai da boca ao parar
+var throat_heat := 0.0
 var sim_time := 0.0
 
 var _acc := 0.0
@@ -138,6 +141,13 @@ func _ready() -> void:
 	if not args.has("no-volume"):
 		camera.compositor = compositor
 
+	for pair in str(args.get("set", "")).split(",", false):
+		var kv := pair.split("=")
+		if kv.size() == 2 and sim.u.has(kv[0]):
+			sim.u[kv[0]] = float(kv[1])
+		else:
+			push_warning("--set: parâmetro desconhecido: " + pair)
+
 	_apply_camera_arg(str(args.get("cam", "")))
 	if args.has("studio"):
 		_set_studio(true)
@@ -187,6 +197,11 @@ func _build_panel() -> void:
 	var env := world.environment
 	hud.panel.add_section("Fluido", TunablesPanel.items_for(sim.u, FireSim.TUNABLES))
 	hud.panel.add_section("Aparência do gás", TunablesPanel.items_for(volume.look, FireVolumeEffect.TUNABLES))
+	hud.panel.add_section("Brasas", [
+		{"label": "volume dos emissores", "lo": 0.5, "hi": 2.0,
+			"getter": func() -> float: return embers.emitter_volume,
+			"setter": func(v: float) -> void: embers.emitter_volume = v},
+	])
 	hud.panel.add_section("Cena", [
 		{"label": "luz do fogo na cena", "lo": 0.0, "hi": 8.0,
 			"getter": func() -> float: return _gi_gain,
@@ -320,6 +335,14 @@ func _sim_step() -> void:
 
 	var impact_on := 1.0 if (jet_front >= reach - 0.4 and jet_tail < reach) else 0.0
 	impact += (impact_on - impact) * minf(1.0, dt * 5.0)
+
+	# garganta: aquece em ~1,5 s de sopro; ao soltar, o resto vira um fio de fumaça
+	# que some em poucos segundos (só depois que a cauda do jato deixou a boca)
+	if firing:
+		throat_heat = minf(1.0, throat_heat + dt / 1.5)
+	else:
+		throat_heat *= exp(-dt / 1.3)
+	sim.u.mouth_smoke = 0.0 if firing else throat_heat * smoothstep(0.3, 1.2, jet_tail if jet_front > 0.0 else 9.0)
 
 	sim.u.jet_front = jet_front
 	sim.u.jet_tail = jet_tail

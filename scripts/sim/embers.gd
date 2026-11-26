@@ -12,8 +12,12 @@ extends GPUParticles3D
 const PROCESS_SHADER := preload("res://shaders/particles/embers.gdshader")
 const DRAW_SHADER := preload("res://shaders/spatial/ember_draw.gdshader")
 
+## Volume dos emissores em relação ao original (1.05 = 5% mais volumosos).
+const EMITTER_VOLUME := 1.05
+
 var _material: ShaderMaterial
 var _seed := 0
+var emitter_volume := EMITTER_VOLUME
 
 
 func setup(sim: FireSim, quality: Dictionary) -> void:
@@ -33,7 +37,8 @@ func setup(sim: FireSim, quality: Dictionary) -> void:
 	quad.material = draw
 	draw_pass_1 = quad
 
-	amount = quality.embers
+	var base_amount: int = quality.embers
+	amount = roundi(base_amount * EMITTER_VOLUME)
 	lifetime = 1.0e6
 	explosiveness = 1.0
 	randomness = 0.0
@@ -57,6 +62,7 @@ func dispose() -> void:
 func update(sim_dt: float, fire: float, impact: float, mouth: Vector3, jet_dir: Vector3, jet_speed: float, rock: Rock) -> void:
 	_seed = (_seed + 7919) % 1000003
 	_material.set_shader_parameter("sim_dt", sim_dt)
+	_material.set_shader_parameter("emitter_volume", emitter_volume)
 	_material.set_shader_parameter("frame_seed", _seed)
 	_material.set_shader_parameter("fire", fire)
 	_material.set_shader_parameter("impact", 0.0 if rock.done else impact)

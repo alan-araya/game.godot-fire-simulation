@@ -66,6 +66,13 @@ void main() {
 	float n = noise_a(w * 0.9 + vec3(0.0, TIME * -0.2, 0.0));
 	soot += sstep(0.35, 0.05, sd) * ROCK_SMOKE * n * DT;
 
+	// resto de fumaça na boca quando ele para de cuspir: pouca fuligem, morna o
+	// bastante para subir e com um fundo de brasa bem fraco junto aos dentes
+	// (a LUT começa a acender em ~0,1; aqui o miolo fica em ~0,2)
+	float puff = mouth_puff(w);
+	soot += puff * 16.0 * DT;
+	T = max(T, puff * 0.4);
+
 	// piso: resíduo invisível some de vez, senão a região nunca volta a ficar inativa
 	soot = max(soot - 0.0004, 0.0);
 	T = max(T - 0.0004, 0.0);

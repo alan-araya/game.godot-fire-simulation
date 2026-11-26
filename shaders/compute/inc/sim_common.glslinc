@@ -18,7 +18,7 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 	vec4 force2;       // empurrão, confinamento, sub-grade, viscosidade
 	vec4 force3;       // turbulência, abraço na pedra, raio da pedra, fumaça da pedra
 	vec4 rock_base;    // xyz · w = LUT_TMAX
-	vec4 rock_center;  // xyz
+	vec4 rock_center;  // xyz · w = fumaça saindo da boca (0..1)
 	vec4 moon_dir;     // xyz
 	vec4 wind_dir;     // xyz
 } P;
@@ -58,6 +58,7 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 #define ROCK_BASE    P.rock_base.xyz
 #define LUT_TMAX     P.rock_base.w
 #define ROCK_CENTER  P.rock_center.xyz
+#define MOUTH_SMOKE  P.rock_center.w
 #define MOON_DIR     P.moon_dir.xyz
 #define WIND_DIR     P.wind_dir.xyz
 
@@ -117,6 +118,17 @@ float rock_sd(vec3 w) {
 	float el = asin(clamp(rel.y / r, 0.0, 1.0)) / (PI * 0.5);
 	float R = SAMPLE(shape_tex, vec2(az, el * ((SHAPE_H - 1.0) / SHAPE_H) + 0.5 / SHAPE_H)).r;
 	return r - R;
+}
+#endif
+
+#ifdef USE_NOISE
+// Fumaça que escapa da boca depois que o sopro para: uma bolha pequena logo à
+// frente dos dentes, rasgada por ruído para sair em fios e não como uma bola.
+float mouth_puff(vec3 w) {
+	vec3 d = w - (MOUTH + JET_DIR * 0.2);
+	float blob = exp(-dot(d, d) / (0.15 * 0.15));
+	float wisp = noise_a(w * 1.7 + vec3(TIME * 0.33, TIME * -0.55, 0.2));
+	return blob * MOUTH_SMOKE * (0.25 + wisp * 1.2);
 }
 #endif
 

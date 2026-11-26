@@ -29,6 +29,7 @@ const TUNABLES: Array = [
 	["soot_fade", "dissipação da fumaça", 0.0, 2.0], ["buoyancy", "empuxo", 0.0, 12.0], ["wind", "vento", 0.0, 20.0],
 	["push", "empurrão pós-impacto", 0.0, 20.0], ["confine", "redemoinhos", 0.0, 80.0], ["turbulence", "turbulência", 0.0, 150.0],
 	["subgrid", "rasgo fino", 0.0, 20.0], ["viscosity", "viscosidade", 0.0, 0.3], ["wrap", "abraço na pedra", 0.0, 60.0],
+	["mouth_smoke_gain", "fumaça na boca ao parar", 0.0, 4.0],
 ]
 
 var kit: GpuKit
@@ -69,6 +70,9 @@ var u: Dictionary = {
 	# pedra
 	"rock_radius": FireConfig.ROCK_RADIUS,
 	"rock_smoke": 0.0,
+	# boca
+	"mouth_smoke": 0.0,       # envelope (0..1) calculado no main quando o sopro para
+	"mouth_smoke_gain": 1.0,  # quanto dessa fumaça entra na simulação
 }
 var mouth: Vector3 = FireConfig.MOUTH_POS
 var jet_dir: Vector3 = FireConfig.JET_DIR
@@ -226,7 +230,7 @@ func _pack_params() -> PackedByteArray:
 		u.push, u.confine, u.subgrid, u.viscosity,
 		u.turbulence, u.wrap, u.rock_radius, u.rock_smoke,
 		base.x, base.y, base.z, FireConfig.LUT_TMAX,
-		rock_center.x, rock_center.y, rock_center.z, 0.0,
+		rock_center.x, rock_center.y, rock_center.z, u.mouth_smoke * u.mouth_smoke_gain,
 		moon.x, moon.y, moon.z, 0.0,
 		_wind_dir.x, _wind_dir.y, _wind_dir.z, 0.0,
 	])
