@@ -16,6 +16,16 @@ void main() {
 	ivec3 top = N - 1;
 	float h = BOX_SIZE.x / float(N.x);
 
+#ifdef MAC
+	// Grade escalonada: a última camada de células em +x, +y e +z é "fantasma", com
+	// pressão zero (ar livre). Assim toda célula de verdade tem as 6 faces guardadas
+	// e a face aberta é corrigida pela projeção como qualquer outra.
+	if (any(equal(c, top))) {
+		imageStore(dst, c, vec4(0.0));
+		return;
+	}
+#endif
+
 	float me = LOAD(src, c).x;
 	vec2 rhs = LOAD(rhs_tex, c).xy;
 	int mask = int(rhs.y + 0.5);
@@ -29,5 +39,14 @@ void main() {
 	float z_hi = c.z == top.z ? 0.0 : ((mask & 64) != 0 ? me : LOAD(src, c + ivec3(0, 0, 1)).x);
 
 	float p = (x_lo + x_hi + y_lo + y_hi + z_lo + z_hi - rhs.x * h * h) / 6.0;
+#ifdef MAC
+	// Jacobi amortecido (peso 6/7, o ótimo para suavizar este laplaciano em 3D). O Jacobi
+	// puro quase não amortece o erro em xadrez (célula sim, célula não). Na grade
+	// colocada isso não importa, porque o gradiente por diferenças centrais não enxerga
+	// o xadrez; na escalonada o gradiente entre células vizinhas enxerga, devolve esse
+	// erro para a velocidade e a simulação explode (medido: todos os presets abaixo do
+	// inferno divergiam, até com o ar parado).
+	p = mix(me, p, 6.0 / 7.0);
+#endif
 	imageStore(dst, c, vec4(p, 0.0, 0.0, 0.0));
 }

@@ -54,7 +54,7 @@ void main() {
 
 	// gás que desacelera (em relação ao vento) perde calor mais rápido, e o calor
 	// perdido vira fuligem: o jato rápido fica limpo, a fumaça nasce das chamas
-	vec3 air = SAMPLE(vel_tex, uvw).xyz - WIND_DIR * WIND;
+	vec3 air = vel_at(vel_tex, uvw) - WIND_DIR * WIND;
 	float slow = 1.0 - sstep(5.0, 16.0, length(air));
 	float before = T;
 	T = max(T * exp(-COOL * (slow * 1.2 + 1.0) * DT) - T * T * T * T * DT * 0.4, 0.0);

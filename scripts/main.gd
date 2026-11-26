@@ -10,6 +10,8 @@ extends Node3D
 ##   --hud=0               esconde o HUD
 ##   --shot=<png>          grava um screenshot; --shot-after=<s> (padrão 6); --quit-after-shot
 ##   --shot-times=t1,t2,...  com --shot: grava um screenshot em cada instante (<png>_<t>.png)
+##   --solver=mac|colocada   grade da velocidade: escalonada (faces) ou colocada (centro, original)
+##   --gasvel=faces|centro   (só MAC) de onde o gás lê a velocidade: faces (fiel) ou centro (barato)
 ##   --jacobi=<n>            troca o número de iterações do solver de pressão (para comparar)
 ##   --diag                  com --profile: imprime também a divergência antes/depois da projeção
 ##   --profile=<s>         imprime fps, passos/s e tempo de GPU por etapa a cada s segundos
@@ -89,6 +91,10 @@ func _ready() -> void:
 	args = _parse_args()
 	quality = FireConfig.resolve(FireConfig.requested if FireConfig.requested != "" else str(args.get("q", "")))
 
+	if args.has("solver"):
+		quality["solver"] = "colocada" if str(args.solver) == "colocada" else "mac"
+	if args.has("gasvel"):
+		quality["gas_velocity"] = "centro" if str(args.gasvel) == "centro" else "faces"
 	if args.has("jacobi"):
 		quality["jacobi"] = maxi(2, int(args.jacobi) & ~1)
 
@@ -188,8 +194,8 @@ func _ready() -> void:
 	if args.has("panel"):
 		hud.toggle_panel()
 
-	print("Dracarys: preset %s%s · grade %dx%dx%d (%.1f M voxels) · GPU %s · ray tracing %s · shaders em %d ms" % [
-		quality.name, " (auto)" if quality.auto else "", sim.grid.x, sim.grid.y, sim.grid.z, sim.cells / 1e6,
+	print("Dracarys: preset %s%s · grade %dx%dx%d (%.1f M voxels) · solver %s · GPU %s · ray tracing %s · shaders em %d ms" % [
+		quality.name, " (auto)" if quality.auto else "", sim.grid.x, sim.grid.y, sim.grid.z, sim.cells / 1e6, sim.solver,
 		RenderingServer.get_video_adapter_name(), ("ligado (%d malhas)" % rt.items.size()) if rt.supported else "desligado",
 		Time.get_ticks_msec() - t0])
 	_booted = true

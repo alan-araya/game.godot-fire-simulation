@@ -48,10 +48,10 @@ Sem escolha, GPU dedicada começa no `inferno`, GPU integrada no `low`.
 | potato | 96×48×48 | 0,2 M | 40 | semi-Lagrangiana | 240 (limite do monitor) |
 | low | 128×64×64 | 0,5 M | 56 | semi-Lagrangiana | 240 |
 | medium | 192×96×96 | 1,8 M | 72 | MacCormack | 240 |
-| high | 256×128×128 | 4,2 M | 96 | MacCormack | ~190 |
-| ultra | 320×160×160 | 8,2 M | 128 | MacCormack | ~220 |
-| **inferno** | 384×192×192 | 14,2 M | 176, resolução cheia | MacCormack | 75 a 105 (60 dentro da fumaça) |
-| cataclismo | 512×256×256 | 33,6 M | 224, resolução cheia | MacCormack | ~34, com a simulação a ~34 passos/s (câmera lenta) |
+| high | 256×128×128 | 4,2 M | 96 | MacCormack | 240 |
+| ultra | 320×160×160 | 8,2 M | 128 | MacCormack | ~145 |
+| **inferno** | 384×192×192 | 14,2 M | 176, resolução cheia | MacCormack | 65 a 90 (45 com a câmera dentro da fumaça) |
+| cataclismo | 512×256×256 | 33,6 M | 224, resolução cheia | MacCormack | ~33, com a simulação a ~33 passos/s (câmera lenta) |
 
 Até o `inferno` a simulação fica em 60 passos por segundo. O original em three.js fazia 29 a 35 fps no
 `inferno` nesta mesma GPU.
@@ -88,6 +88,14 @@ Três coisas que o projeto em three.js não tem:
 - **Preset `cataclismo`** (512×256×256, 33,6 M voxels), acima do `inferno`, para captura.
 
 ![Imagem do original (esquerda) e com o pós-processamento novo (direita)](docs/media/pos-processamento-comparacao.png)
+
+- **Velocidade em grade escalonada (MAC).** O original guarda a velocidade
+  no centro das células, e medimos que a projeção de pressão só tirava metade da divergência. Com a
+  velocidade nas faces a projeção fica exata: sobra 2% a 6% (o resíduo do Jacobi), o fogo contorna a
+  pedra como um escoamento de verdade e as línguas de chama ficam mais nítidas. Custa 0,7 ms por passo
+  no `inferno`. `--solver=colocada` volta ao solver original para comparar.
+
+![Grade colocada (esquerda) e escalonada (direita)](docs/media/mac-comparacao.png)
 
 | | |
 |---|---|
