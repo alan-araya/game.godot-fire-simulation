@@ -9,6 +9,7 @@ extends RefCounted
 ##                           gravada uma vez por passo e lida uma vez por célula no Jacobi
 ##   curl (metade)           vorticidade
 ##   light (1/4) / far (1/8) luz do fogo difundida · moon (metade) sombra do luar
+##   vis  (1/4)              fração do fogo que cada célula enxerga (sombra por ray tracing)
 ##
 ## gás:        advecção MacCormack (RK2 + turbulência sub-grade) -> fontes/combustão
 ## velocidade: advecção -> fontes (jato, empuxo, vento, pedra) -> vorticidade ->
@@ -85,6 +86,7 @@ var vel: Array[RID] = []
 var prs: Array[RID] = []
 var light: Array[RID] = []
 var light_far: Array[RID] = []
+var vis: Array[RID] = []
 var gas_tmp: RID
 var curl_tex: RID
 var rhs_tex: RID
@@ -100,18 +102,28 @@ var noise_texture: Texture3DRD
 var light_texture: Texture3DRD
 var light_far_texture: Texture3DRD
 var vel_texture: Texture3DRD
+var vis_texture: Texture3DRD
+
+## Cena de ray tracing (pode ser nula ou não suportada: aí a luz do fogo fica sem sombra).
+var rt: RtScene
+## 0 = luz do fogo sem sombra (como no original) · 1 = sombra total do ray tracing
+var rt_strength := 0.0
 
 var gas_passes: Array[GpuKit.Pass] = []
 var vel_passes: Array[GpuKit.Pass] = []
 var light_passes: Array[GpuKit.Pass] = []
 
 var _params: RID
+var _diag_pass: GpuKit.Pass
+var _diag_buf: RID
 var _wind_dir: Vector3
 
 
-func _init(p_kit: GpuKit, p_quality: Dictionary) -> void:
+func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	kit = p_kit
 	quality = p_quality
+	rt = p_rt
+	rt_strength = 0.85 if (rt != null and rt.supported) else 0.0
 	grid = quality.grid
 	cells = grid.x * grid.y * grid.z
 	_wind_dir = Vector3(FireConfig.JET_DIR.x, 0.0, FireConfig.JET_DIR.z).normalized()
@@ -135,6 +147,7 @@ func _init(p_kit: GpuKit, p_quality: Dictionary) -> void:
 	light = [_field(quarter, "lightA"), _field(quarter, "lightB")]
 	light_src = _field(quarter, "lightSrc")
 	light_far = [_field(eighth, "farA"), _field(eighth, "farB")]
+	vis = [_field(quarter, "visA"), _field(quarter, "visB")]
 
 	# forma real da pedra: raio (m) por direção a partir da base (azimute × elevação),
 	# gravado pela pedra que derrete -> o fogo contorna o que sobrou dela
@@ -145,6 +158,7 @@ func _init(p_kit: GpuKit, p_quality: Dictionary) -> void:
 	light_texture = GpuKit.as_texture_3d(light[0])
 	light_far_texture = GpuKit.as_texture_3d(light_far[0])
 	vel_texture = GpuKit.as_texture_3d(vel[0])
+	vis_texture = GpuKit.as_texture_3d(vis[0])
 
 	_params = kit.uniform_buffer(_pack_params())
 
@@ -200,6 +214,13 @@ func _build_passes(half: Vector3i, quarter: Vector3i, eighth: Vector3i) -> void:
 	# ---- luz -------------------------------------------------------------
 	light_passes.append(kit.make_pass("light_moon", [ubo.call(), T.call(gas[0]), GpuKit.img(moon_tex)], v, {}, "moonShadow"))
 	light_passes.append(kit.make_pass("light_gather", [ubo.call(), T.call(gas[0]), noise.call(), shape.call(), lut.call(), GpuKit.img(light_src)], q4, {}, "lightGather"))
+	# sombra da luz do fogo por ray tracing: dois passes por frame (ping-pong que
+	# acumula no tempo e termina no índice 0)
+	if rt != null and rt.supported:
+		var near_rt := kit.nearest_clamp
+		light_passes.append(kit.make_pass("light_rt", [ubo.call(), GpuKit.accel(rt.tlas), T.call(light_src), GpuKit.tex(near_rt, vis[0]), GpuKit.img(vis[1])], q4, {"PASS_INDEX": 0}, "lightRtA"))
+		light_passes.append(kit.make_pass("light_rt", [ubo.call(), GpuKit.accel(rt.tlas), T.call(light_src), GpuKit.tex(near_rt, vis[1]), GpuKit.img(vis[0])], q4, {"PASS_INDEX": 1}, "lightRtB"))
+
 	var a := kit.make_pass("light_diffuse", [T.call(light_src), T.call(light[0]), GpuKit.img(light[1])], q4, {}, "lightDiffuseA")
 	var b := kit.make_pass("light_diffuse", [T.call(light_src), T.call(light[1]), GpuKit.img(light[0])], q4, {}, "lightDiffuseB")
 	for i in 6:
@@ -240,7 +261,7 @@ func _pack_params() -> PackedByteArray:
 ## Solta as Texture3DRD antes de o kit liberar as texturas do RD.
 func dispose() -> void:
 	ready = false
-	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture]:
+	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture]:
 		if t != null:
 			t.texture_rd_rid = RID()
 
@@ -266,6 +287,33 @@ func relight() -> void:
 	kit.rd.capture_timestamp("fire:lights")
 	kit.run_all(light_passes)
 	kit.rd.capture_timestamp("fire:lights_end")
+
+
+## Diagnóstico (leitura síncrona: só para medir, nunca no laço normal). Devolve a
+## divergência RMS (1/s) nas células livres antes e depois da projeção de pressão, e o
+## resíduo RMS do solver de Poisson (quanto o Jacobi ficou longe de convergir).
+func measure_divergence() -> Dictionary:
+	if _diag_pass == null:
+		var zero := PackedFloat32Array()
+		zero.resize(64 * 4)
+		zero.fill(0.0)
+		_diag_buf = kit.storage_buffer(zero.to_byte_array())
+		var near := kit.nearest_clamp
+		_diag_pass = kit.make_pass("diag_divergence", [
+			GpuKit.ubo(_params), GpuKit.tex(near, vel[0]), GpuKit.tex(near, rhs_tex), GpuKit.tex(near, prs[0]), GpuKit.ssbo(_diag_buf)], Vector3i(1, 1, 1))
+	kit.run(_diag_pass)
+	var f := kit.rd.buffer_get_data(_diag_buf).to_float32_array()
+	var before := 0.0
+	var after := 0.0
+	var count := 0.0
+	var solver := 0.0
+	for t in 64:
+		before += f[t * 4]
+		after += f[t * 4 + 1]
+		count += f[t * 4 + 2]
+		solver += f[t * 4 + 3]
+	count = maxf(count, 1.0)
+	return {"before": sqrt(before / count), "after": sqrt(after / count), "solver": sqrt(solver / count), "cells": int(count)}
 
 
 ## Só o gás ou só a velocidade (para medir cada etapa em separado).

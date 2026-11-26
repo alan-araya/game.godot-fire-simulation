@@ -7,7 +7,7 @@ layout(set = 0, binding = 0, std140) uniform VolumeParams {
 	vec4 cam_y;      // cima × tan(fov_y / 2) · w = quadro (0..63)
 	vec4 cam_z;      // frente · w = passos do raymarch
 	vec4 box_min;    // xyz · w = LUT_TMAX
-	vec4 box_size;   // xyz
+	vec4 box_size;   // xyz · w = força da sombra por ray tracing (0..1)
 	vec4 look0;      // espessura, borda, corpo da chama, brilho da chama
 	vec4 look1;      // frente de chama, claridade da fumaça, relevo, fogo na fumaça (perto)
 	vec4 look2;      // fogo na fumaça (longe), luar na fumaça, teto de brilho, filtro temporal

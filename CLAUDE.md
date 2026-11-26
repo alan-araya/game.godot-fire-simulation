@@ -15,7 +15,8 @@ uma etapa do solver, leia o arquivo correspondente em `FireDemo/src` (tabela no 
 - GPU de referência: RTX 4060 Laptop (8 GB), Forward+ com Vulkan, janela 1600×900.
   Medido em 25/11/2026 no `inferno`: 60 passos/s de simulação, 75 a 105 fps conforme a câmera
   (60 fps com a câmera dentro da fumaça). GPU por passo: gás 2,4 ms, velocidade 4,0 ms,
-  luz 0,8 ms, raymarch 3,5 ms. O original fazia 29 a 35 fps nesse preset, nesta GPU.
+  luz 1,0 a 1,2 ms (com a sombra por ray tracing; 0,8 sem), raymarch 3,5 ms. O original fazia
+  29 a 35 fps nesse preset, nesta GPU.
 
 ## Comandos
 
@@ -29,9 +30,15 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   `-- --q=inferno --autofire=1 --cam=ref --shot=<png absoluto> --shot-after=8 --quit-after-shot`
   - `--autofire=N` cospe fogo a partir de N segundos; `--fire-for=S` solta depois de S segundos.
   - `--cam=ref|front|side|rock|top|dragon|head|cinema`, `--studio` (luz de estúdio), `--hud=0`, `--panel`.
+- Série no tempo numa execução só: `--shot=<base.png> --shot-times=3,6,10,16,24 --quit-after-shot`
+  grava `<base>_<t>.png` em cada instante (junte com `--cam=cinema` para variar o ângulo).
 - Medir: `-- --q=inferno --autofire=1 --profile=4 --quit-after=14 > log.txt 2>&1` imprime a cada 4 s
   fps, passos/s e o tempo de GPU entre as marcas `fire:*` (gás, velocidade, luz, raymarch), o estado
   da pedra e cada quadro de mais de 50 ms (`HITCH`). Mande para arquivo e leia o arquivo.
+  Com `--diag` imprime também a divergência antes e depois da projeção de pressão e o resíduo do
+  Jacobi; `--jacobi=N` troca o número de iterações para comparar.
+- Experimentar parâmetro do solver sem editar código: `--set=chave=valor[,chave=valor]` (chaves de `FireSim.u`).
+- Comparar com e sem a sombra por ray tracing: `--rt=0`.
 - Testes automáticos de ciclo: `--switch-to=<preset> --switch-after=S` (troca de preset em execução),
   `--window=LxA --window-after=S` (redimensiona), `--reset-after=S` (nova rocha). Depois de mexer em
   criação ou liberação de recurso de GPU, rode os três e confira que o log não tem `ERROR`.
@@ -40,6 +47,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 - Depois de criar ou renomear script com `class_name`: `godot --headless --path . --import`.
 - Referência exata da API desta versão: `godot --headless --doctool <pasta>` gera os XML das classes
   (assinaturas de `RenderingDevice`, `CompositorEffect`, `RenderSceneBuffersRD`...).
+- `godot --path . --script tools/rt_probe.gd`: diz se a GPU expõe ray tracing no RenderingDevice e testa
+  BLAS, TLAS, ray query em compute e o pipeline de ray tracing com um triângulo.
 - `godot --path . --script tools/light_probe.gd -- dir|omni`: mede a energia de uma luz num plano branco.
   `godot --path . --script tools/hitch_probe.gd`: conta quadros longos numa cena vazia.
 
@@ -91,6 +100,20 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
     repetem a caixa em `shaders/inc/fire_gi.gdshaderinc`, e `displaced()` da pedra existe em
     `inc/rock_common.glslinc` e em `spatial/rock.gdshader`: mudou um, mude o outro.
 18. Texto de interface em português do Brasil, com acentuação.
+19. **Ray tracing é opcional e a API é experimental.** Tudo que usa a TLAS passa por `RtScene` e respeita
+    `rt.supported`; sem suporte (ou com `--rt=0`) `sim.rt_strength` é 0 e materiais e raymarch seguem
+    iguais ao original. O que a sonda `tools/rt_probe.gd` confirmou no 4.8-beta3:
+    - `tlas_build` falha se a instância não tiver `hit_sbt_range` vindo de `hit_sbt_range_alloc`, e a
+      tabela só existe a partir de um pipeline de ray tracing (por isso o pipeline mínimo em `RtScene`);
+    - `rayQueryEXT` funciona em compute (`GL_EXT_ray_query`, GLSL 460) com a TLAS num uniform do tipo
+      `UNIFORM_TYPE_ACCELERATION_STRUCTURE`;
+    - chamar `blas_build` de novo depois de mudar o buffer de vértices refaz o BLAS; depois disso a TLAS
+      tem de ser refeita.
+    A linha `OpTypeRayQueryKHR is not supported yet.` no log vem da reflexão do shader e não é erro.
+    Antes de mexer nisso, rode a sonda: a API pode mudar entre betas.
+20. **Nova fonte de gás precisa aparecer na máscara de ocupação.** Fora da máscara (`far.a`) o gás é zerado:
+    quem cria gás em `gas_sources.comp` tem de somar presença em `light_gather.comp` (foi assim com a
+    fumaça da boca). E fumaça fria só aparece à noite se algo a iluminar.
 
 ## Como o original virou Godot
 
@@ -110,6 +133,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | corpo do dragão: tubo refeito na CPU | shader de vértice que monta o tubo sobre a espinha (uniform com 200 amostras) |
 | ruído 3D somado em JS | `noise_gen.comp` (mesmas ondas, mesmo gerador mulberry32) |
 | pressão em RGBA32F (pressão, divergência, sólido) | `prs` R32F + `rhs` RG32F (divergência e máscara de sólido em bits): mesma conta, velocidade de 10,7 para 4,0 ms no `inferno` |
+| (não existe no original) | sombra da luz do fogo por ray tracing de hardware: `RtScene` (BLAS/TLAS do dragão e da pedra) + `light_rt.comp` (`rayQueryEXT`) gravam a fração do fogo visível por célula; materiais e raymarch multiplicam a luz por ela |
+| (não existe no original) | fumaça leve na boca ao parar o sopro (`mouth_puff` em `sim_common.glslinc`, envelope `throat_heat` em `main.gd`) |
 | `lil-gui` | painel próprio (`ui/tunables_panel.gd`), tecla G |
 | botão GPU e tutorial do navegador | não se aplica: o HUD mostra a GPU em uso |
 
@@ -123,6 +148,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/core/noise_field.gd` + `noise_gen.comp` | ruído 3D sem divergência (Kolmogorov) | `lut.js` |
 | `scripts/sim/fire_sim.gd` + `gas_*.comp`, `vel_*.comp`, `light_*.comp` | solver de fluido | `fireSim.js` |
 | `scripts/sim/fire_volume_effect.gd` + `volume_*.comp` | raymarch, filtro temporal, composição | `fireVolume.js`, pós de `main.js` |
+| `scripts/sim/rt_scene.gd` + `light_rt.comp`, `rock_rt.comp` | cena de ray tracing (BLAS/TLAS) e sombra da luz do fogo | — |
+| `shaders/compute/diag_divergence.comp` | diagnóstico da projeção de pressão (`--diag`) | — |
 | `scripts/sim/rock.gd` + `rock_*.comp` + `spatial/rock.gdshader`, `lava_pool.gdshader` | pedra que derrete, lava, gotas | `rock.js` |
 | `scripts/sim/embers.gd` + `particles/embers.gdshader`, `spatial/ember_draw.gdshader` | brasas | `embers.js` |
 | `scripts/scene/dragon.gd`, `geo_builder.gd` + `spatial/dragon_*.gdshader` | dragão procedural | `dragon.js` |
@@ -139,7 +166,9 @@ alfa); sombra do luar em metade.
 
 Por passo: gás = advecção MacCormack (RK2 + turbulência sub-grade) → fontes e combustão.
 Velocidade = advecção → fontes (jato, empuxo, vento, pedra) → vorticidade → confinamento + turbulência
-+ viscosidade → divergência → Jacobi → projeção. Por frame: sombra do luar, coleta e difusão da luz.
++ viscosidade → divergência → Jacobi → projeção. Por frame: TLAS da cena de sombra, sombra do luar,
+coleta da luz, visibilidade do fogo por ray tracing (2 passes × 6 raios por célula, acumulados no tempo)
+e difusão da luz.
 A pedra atualiza a 30 Hz; as brasas, uma vez por frame com o tempo simulado no frame.
 
 Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
@@ -151,6 +180,17 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 - O ruído da forma da pedra usa `FastNoiseLite` (Perlin), não o `ImprovedNoise` do three: as pedras
   têm o mesmo caráter, mas não a mesma forma semente a semente.
 - Não há botão de fogo para toque nem exportação configurada (`export_presets.cfg`).
+- **A projeção de pressão só tira metade da divergência.** Medido com `--diag` no `inferno`: o Jacobi
+  converge (resíduo de 19% / 8,6% / 3,8% / 0,5% com 10 / 20 / 40 / 160 iterações), mas sobra ~50% da
+  divergência com qualquer número de iterações. A grade é colocada: o laplaciano compacto do Jacobi não é
+  a "divergência do gradiente" das diferenças centrais. Trocar pelo laplaciano consistente (vizinhos a 2
+  células) foi testado e desestabiliza a simulação (desacoplamento par/ímpar). O passo certo é uma grade
+  escalonada (MAC) para a velocidade; é mudança grande no solver e ainda não foi feita.
+- Sombra por ray tracing: a grade de visibilidade tem 1/4 da resolução (células de ~17 cm no `inferno`),
+  então a sombra é sempre suave; o corpo do dragão entra como tubo de baixa resolução refeito a cada 3
+  frames (sem crista nem quilha) e os espinhos do dorso não entram; os alvos dos raios são pontos ao longo
+  do jato e em volta da pedra, não a emissão real do gás inteiro.
+- A poça de lava e as brasas não iluminam a cena (só a luz pontual do impacto acompanha o brilho da pedra).
 
 ## Arte
 

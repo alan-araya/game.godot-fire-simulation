@@ -63,6 +63,14 @@ fire_light_far={
 "type": "sampler3D",
 "value": ""
 }
+fire_light_vis={
+"type": "sampler3D",
+"value": ""
+}
+fire_rt_strength={
+"type": "float",
+"value": 0.0
+}
 fire_noise={
 "type": "sampler3D",
 "value": ""

@@ -47,6 +47,12 @@ var _table := PackedVector3Array()
 var _lengths := PackedFloat32Array()
 var _recoil := 0.0
 
+## Peças rígidas para a cena de ray tracing: [{"verts", "indices", "node"}]
+var _rt_parts: Array[Dictionary] = []
+var _rt_body_id := -1
+const RT_BODY_RINGS := 56
+const RT_BODY_SEGS := 12
+
 
 static func V(x: float, y: float, z: float) -> Vector3:
 	return Vector3(x, y, z)
@@ -72,6 +78,62 @@ func setup() -> void:
 	_wing_r = _build_wing(1.0, limb_mat, horn_mat, wing_mat)
 	_wing_l = _build_wing(-1.0, limb_mat, horn_mat, wing_mat)
 	update(0.016, 0.0, 0.0)
+
+
+# ---- ray tracing -------------------------------------------------------------
+
+func _commit_rt(geo: GeoBuilder, material: Material, parent: Node3D, node_name: String, shadows: bool = true) -> MeshInstance3D:
+	var node := geo.commit(material, parent, node_name, shadows)
+	_rt_parts.append({"verts": geo.verts, "indices": geo.indices, "node": node})
+	return node
+
+
+## Entrega a geometria do dragão para a cena de sombra por ray tracing.
+func register_rt(rt: RtScene) -> void:
+	if rt == null or not rt.supported:
+		return
+	for part in _rt_parts:
+		var verts: PackedVector3Array = part["verts"]
+		var part_indices: PackedInt32Array = part["indices"]
+		var node: Node3D = part["node"]
+		rt.add_mesh(verts, part_indices, node)
+	var indices := PackedInt32Array()
+	for i in RT_BODY_RINGS - 1:
+		for j in RT_BODY_SEGS:
+			var k := i * (RT_BODY_SEGS + 1) + j
+			indices.append_array([k, k + 1, k + RT_BODY_SEGS + 1, k + 1, k + RT_BODY_SEGS + 2, k + RT_BODY_SEGS + 1])
+	_rt_body_id = rt.add_dynamic(RT_BODY_RINGS * (RT_BODY_SEGS + 1), 12, indices, self)
+	_rt_parts.clear()
+
+
+func rt_body_id() -> int:
+	return _rt_body_id
+
+
+## O corpo (tubo sobre a espinha) em baixa resolução, para a sombra: a malha de
+## verdade só existe no shader de vértice. Sem a crista e a quilha.
+func rt_body_vertices() -> PackedByteArray:
+	var out := PackedFloat32Array()
+	out.resize(RT_BODY_RINGS * (RT_BODY_SEGS + 1) * 3)
+	var n := SPINE_N
+	var at := 0
+	for i in RT_BODY_RINGS:
+		var t := float(i) / (RT_BODY_RINGS - 1)
+		var f := t * (n - 1)
+		var i0 := mini(n - 2, int(floorf(f)))
+		var p := _samples[i0].lerp(_samples[i0 + 1], f - i0)
+		var tangent := (_samples[mini(n - 1, i0 + 2)] - _samples[maxi(0, i0 - 1)]).normalized()
+		var side := tangent.cross(Vector3.UP).normalized()
+		var up := side.cross(tangent).normalized()
+		var r := radius_at(t) * 0.97
+		for j in RT_BODY_SEGS + 1:
+			var ang := float(j) / RT_BODY_SEGS * TAU
+			var v := p + up * (cos(ang) * r) + side * (sin(ang) * r)
+			out[at] = v.x
+			out[at + 1] = v.y
+			out[at + 2] = v.z
+			at += 3
+	return out.to_byte_array()
 
 
 # ---- materiais -------------------------------------------------------------
@@ -201,7 +263,7 @@ func _build_head(head_mat: ShaderMaterial, horn_mat: ShaderMaterial, tooth_mat: 
 		[1.6, 0.2, 0.2, -0.06], [1.76, 0.15, 0.14, -0.05], [1.86, 0.07, 0.06, -0.035], [1.9, 0.02, 0.02, -0.02]]
 	var skull := GeoBuilder.new()
 	skull.loft(skull_s)
-	skull.commit(head_mat, _head, "Skull")
+	_commit_rt(skull, head_mat, _head, "Skull")
 
 	var skin := GeoBuilder.new()
 	var horn := GeoBuilder.new()
@@ -230,8 +292,8 @@ func _build_head(head_mat: ShaderMaterial, horn_mat: ShaderMaterial, tooth_mat: 
 	for i in 6:
 		horn.straight(V(0.42 - i * 0.11, 0.44 - i * 0.03, 0), V(0.24 - i * 0.13, 0.7 - i * 0.05, 0), 0.055 - i * 0.004)
 	horn.straight(V(1.62, 0.2, 0), V(1.5, 0.36, 0), 0.05)
-	skin.commit(head_mat, _head, "HeadSkin")
-	horn.commit(horn_mat, _head, "HeadHorns")
+	_commit_rt(skin, head_mat, _head, "HeadSkin")
+	_commit_rt(horn, horn_mat, _head, "HeadHorns")
 
 	# olhos
 	for s: float in [-1.0, 1.0]:
@@ -252,7 +314,7 @@ func _build_head(head_mat: ShaderMaterial, horn_mat: ShaderMaterial, tooth_mat: 
 			teeth_u.straight(V(x, bot + 0.02, s * w * 0.86), V(x + 0.03, bot - _fang(i), s * w * 0.9), 0.03, 5, 6)
 	for z: float in [-0.06, 0.06]:
 		teeth_u.straight(V(1.84, -0.03, z), V(1.87, -0.15, z), 0.025, 5, 6)
-	teeth_u.commit(tooth_mat, _head, "TeethUpper", false)
+	_commit_rt(teeth_u, tooth_mat, _head, "TeethUpper", false)
 
 	# mandíbula (gira em torno do eixo z na articulação)
 	_jaw = Node3D.new()
@@ -265,7 +327,7 @@ func _build_head(head_mat: ShaderMaterial, horn_mat: ShaderMaterial, tooth_mat: 
 		[1.1, 0.205, -0.02, -0.115], [1.4, 0.18, -0.02, -0.105], [1.58, 0.14, -0.02, -0.1], [1.68, 0.06, -0.03, -0.06]]
 	var jaw_geo := GeoBuilder.new()
 	jaw_geo.loft(jaw_s)
-	jaw_geo.commit(head_mat, _jaw, "JawBone")
+	_commit_rt(jaw_geo, head_mat, _jaw, "JawBone")
 
 	var teeth_l := GeoBuilder.new()
 	for s: float in [-1.0, 1.0]:
@@ -273,19 +335,19 @@ func _build_head(head_mat: ShaderMaterial, horn_mat: ShaderMaterial, tooth_mat: 
 			var x := 0.48 + i * 0.105
 			var w: float = _interp(jaw_s, x)[1]
 			teeth_l.straight(V(x, -0.03, s * w * 0.82), V(x + 0.02, 0.05 + _fang(i + 3) * 0.8, s * w * 0.86), 0.027, 5, 6)
-	teeth_l.commit(tooth_mat, _jaw, "TeethLower", false)
+	_commit_rt(teeth_l, tooth_mat, _jaw, "TeethLower", false)
 
 	# espinhos do queixo
 	var chin := GeoBuilder.new()
 	for i in 5:
 		chin.straight(V(1.45 - i * 0.24, -0.11 - i * 0.02, 0), V(1.28 - i * 0.25, -0.3 - i * 0.03, 0), 0.045)
-	chin.commit(horn_mat, _jaw, "ChinSpikes")
+	_commit_rt(chin, horn_mat, _jaw, "ChinSpikes")
 
 	# língua
 	var tongue := GeoBuilder.new()
 	tongue.tube([V(0.25, -0.03, 0), V(0.7, 0.0, 0), V(1.1, 0.02, 0), V(1.42, 0.07, 0)],
 		func(t: float) -> Vector2: return Vector2(0.13 * (1.0 - t * 0.8), 0.035 * (1.0 - t * 0.5)), 12, 10)
-	tongue.commit(tongue_mat, _jaw, "Tongue", false)
+	_commit_rt(tongue, tongue_mat, _jaw, "Tongue", false)
 
 	# garganta em brasa
 	var gullet_geo := GeoBuilder.new()
@@ -330,8 +392,8 @@ func _build_legs(limb_mat: ShaderMaterial, horn_mat: ShaderMaterial) -> void:
 			var c2 := tip + d * 0.42
 			c2.y = 0.0
 			claws.spike(tip + V(0, 0.03, 0), c1, c2, 0.09, 8, 7)
-	skin.commit(limb_mat, self, "Legs")
-	claws.commit(horn_mat, self, "LegClaws")
+	_commit_rt(skin, limb_mat, self, "Legs")
+	_commit_rt(claws, horn_mat, self, "LegClaws")
 
 
 # ---- asas --------------------------------------------------------------------
@@ -378,8 +440,8 @@ func _build_wing(s: float, limb_mat: ShaderMaterial, horn_mat: ShaderMaterial, w
 	bones.tube([W, W.lerp(F[0], 0.6), F[0]], func(t: float) -> float: return 0.1 * (1.0 - t * 0.6) + 0.01, 8, 7)
 	horn.spike(F[0], F[0] + V(0.4, 0.05, s * 0.05), F[0] + V(0.62, -0.36, s * 0.05), 0.1, 10, 8)  # garra do polegar
 
-	bones.commit(limb_mat, group, "WingBones")
-	horn.commit(horn_mat, group, "WingClaws")
+	_commit_rt(bones, limb_mat, group, "WingBones")
+	_commit_rt(horn, horn_mat, group, "WingClaws")
 
 	# membrana: painéis em leque com a borda de fuga recortada
 	var membrane := GeoBuilder.new()
@@ -389,7 +451,7 @@ func _build_wing(s: float, limb_mat: ShaderMaterial, horn_mat: ShaderMaterial, w
 	_panel(membrane, W, F[4], A, 0.26, 0.6, 0.8)
 	_panel(membrane, A, W, E, 0.0, 0.8, 0.9)
 	_panel(membrane, A, E, Vector3.ZERO, 0.0, 0.9, 1.0)
-	membrane.commit(wing_mat, group, "Membrane")
+	_commit_rt(membrane, wing_mat, group, "Membrane")
 	return group
 
 

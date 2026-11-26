@@ -154,7 +154,7 @@ func _rebuild(full: Vector2i, color: RID, depth: RID) -> void:
 
 	_march = kit.make_pass("volume_march", [
 		GpuKit.ubo(_params), GpuKit.tex(lin, sim.gas[0]), GpuKit.tex(lin, sim.light[0]), GpuKit.tex(lin, sim.light_far[0]),
-		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.img(_raw)], vol_groups)
+		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.tex(lin, sim.vis[0]), GpuKit.img(_raw)], vol_groups)
 	_copy = kit.make_pass("volume_scene_copy", [GpuKit.img(color), GpuKit.img(_scene_copy)], full_groups)
 	for i in 2:
 		# quadro par: grava em A lendo B; quadro ímpar: o contrário
@@ -180,7 +180,7 @@ func _pack_params(scene_data: RenderSceneData, full: Vector2i) -> PackedByteArra
 		up.x, up.y, up.z, float(_frame % 64),
 		fwd.x, fwd.y, fwd.z, float(steps),
 		FireConfig.BOX_MIN.x, FireConfig.BOX_MIN.y, FireConfig.BOX_MIN.z, FireConfig.LUT_TMAX,
-		FireConfig.BOX_SIZE.x, FireConfig.BOX_SIZE.y, FireConfig.BOX_SIZE.z, 0.0,
+		FireConfig.BOX_SIZE.x, FireConfig.BOX_SIZE.y, FireConfig.BOX_SIZE.z, sim.rt_strength,
 		look.thickness, look.edge, look.flame_body, look.emit_gain,
 		look.front_boost, look.smoke_albedo, look.relief, look.fire_on_smoke,
 		look.far_on_smoke, look.moon_on_smoke, look.hold_hue, look.history,

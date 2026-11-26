@@ -1,0 +1,91 @@
+// Luz do fogo com sombra por ray tracing (hardware, rayQueryEXT).
+//
+// A luz que a simulação difunde (light / far) não sabe que existe dragão nem
+// pedra: ela vaza através deles. Este kernel calcula, para cada célula da grade
+// de luz (1/4), que fração do fogo ela realmente enxerga: dispara raios até
+// pontos do fogo (ao longo do jato e em volta da pedra, pesados pela emissão
+// naquele ponto) e pergunta à TLAS se há geometria sólida no caminho.
+//   vis: r = fração visível do fogo (0 = na sombra, 1 = sem obstáculo) · g = 1 depois da primeira escrita
+// Os raios mudam a cada passe e o resultado é acumulado no tempo. Materiais e o
+// raymarch multiplicam a luz do fogo por essa visibilidade.
+#extension GL_EXT_ray_query : require
+
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform accelerationStructureEXT tlas;
+layout(set = 0, binding = 2) uniform sampler3D source_tex;    // lightSrc: r = emissão
+layout(set = 0, binding = 3) uniform sampler3D history_tex;   // visibilidade do passe anterior
+layout(set = 0, binding = 4, rgba16f) uniform writeonly image3D dst;
+
+#include "inc/sim_common.glslinc"
+
+// raios por célula a cada passe (são dois passes por frame)
+#define RAYS 6
+
+uint pcg(uint v) {
+	uint state = v * 747796405u + 2891336453u;
+	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+	return (word >> 22u) ^ word;
+}
+
+vec3 rand3(inout uint seed) {
+	seed = pcg(seed);
+	uint a = seed;
+	seed = pcg(seed);
+	uint b = seed;
+	seed = pcg(seed);
+	return vec3(float(a), float(b), float(seed)) / 4294967295.0;
+}
+
+// 1 se nada sólido fica entre os dois pontos
+float visible(vec3 from, vec3 to) {
+	vec3 d = to - from;
+	float len = length(d);
+	if (len < 0.06) return 1.0;
+	rayQueryEXT rq;
+	rayQueryInitializeEXT(rq, tlas, gl_RayFlagsTerminateOnFirstHitEXT | gl_RayFlagsOpaqueEXT, 0xFF, from, 0.02, d / len, len - 0.03);
+	while (rayQueryProceedEXT(rq)) {}
+	return rayQueryGetIntersectionTypeEXT(rq, true) == gl_RayQueryCommittedIntersectionNoneEXT ? 1.0 : 0.0;
+}
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 w = (vec3(c) + 0.5) / vec3(N) * BOX_SIZE + BOX_MIN;
+
+	uint seed = uint(c.x) * 73856093u ^ uint(c.y) * 19349663u ^ uint(c.z) * 83492791u ^ floatBitsToUint(TIME) ^ uint(PASS_INDEX) * 2654435761u;
+
+	float weight = 0.0;
+	float seen = 0.0;
+	for (int i = 0; i < RAYS; i++) {
+		vec3 r = rand3(seed);
+		vec3 target;
+		if (i % 3 == 2) {
+			// em volta da pedra: as chamas do impacto e as que a envolvem
+			vec3 dir = normalize(rand3(seed) * 2.0 - 1.0 + vec3(0.0, 0.25, 0.0));
+			target = ROCK_CENTER + dir * (max(ROCK_RADIUS, 0.3) + 0.15 + r.x * 0.9);
+		} else {
+			// ao longo do jato, da boca até um pouco além da pedra
+			float s = (float(i) + r.x) / float(RAYS) * (JET_REACH + 3.5);
+			float radius = mix(JET_R0, JET_R1 * 1.4, clamp(s / JET_REACH, 0.0, 1.0));
+			target = MOUTH + JET_DIR * s + (r.yzx * 2.0 - 1.0) * radius * 0.6;
+		}
+		float e = SAMPLE(source_tex, (target - BOX_MIN) / BOX_SIZE).r;
+		if (e > 0.0004) {
+			weight += e;
+			seen += e * visible(w, target);
+		}
+	}
+
+	vec2 prev = LOAD(history_tex, c).xy;
+	float vis;
+	if (weight > 0.0004) {
+		float now = seen / weight;
+		vis = prev.y > 0.5 ? mix(prev.x, now, 0.22) : now;
+	} else {
+		// sem fogo à vista: a sombra relaxa de volta para "sem obstáculo"
+		vis = prev.y > 0.5 ? mix(prev.x, 1.0, 0.08) : 1.0;
+	}
+	imageStore(dst, c, vec4(vis, 1.0, 0.0, 0.0));
+}

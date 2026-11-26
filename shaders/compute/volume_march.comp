@@ -15,7 +15,8 @@ layout(set = 0, binding = 3) uniform sampler3D far_tex;
 layout(set = 0, binding = 4) uniform sampler3D moon_tex;
 layout(set = 0, binding = 5) uniform sampler2D lut_tex;
 layout(set = 0, binding = 6) uniform sampler2D depth_tex;
-layout(set = 0, binding = 7, rgba16f) uniform writeonly image2D dst;
+layout(set = 0, binding = 7) uniform sampler3D vis_tex;     // sombra da luz do fogo (ray tracing)
+layout(set = 0, binding = 8, rgba16f) uniform writeonly image2D dst;
 
 #include "inc/volume_common.glslinc"
 
@@ -88,7 +89,9 @@ void main() {
 
 				if (sigma > 0.01) {
 					vec3 close = soft_light(textureLod(light_tex, uvw, 0.0).xyz);
-					vec3 fire = close * FIRE_ON_SMOKE + far_s.xyz * FAR_ON_SMOKE;
+					// a luz do fogo só chega onde o dragão e a pedra não fazem sombra
+					float fire_vis = mix(1.0, textureLod(vis_tex, uvw, 0.0).r, V.box_size.w);
+					vec3 fire = (close * FIRE_ON_SMOKE + far_s.xyz * FAR_ON_SMOKE) * fire_vis;
 
 					// o luar apaga onde o fogo manda, para laranja e azul não somarem em lilás
 					float calm = (1.0 - sstep(0.0, 0.4, s.y)) * max(1.0 - close.x * 1.1, 0.0);

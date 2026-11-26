@@ -62,7 +62,26 @@ Os argumentos do projeto vêm depois de `--` (lista completa no topo de `scripts
 godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 ```
 
-`--profile=N` imprime a cada N segundos o fps, os passos por segundo e o tempo de GPU de cada etapa.
+`--profile=N` imprime a cada N segundos o fps, os passos por segundo e o tempo de GPU de cada etapa;
+com `--diag` também a divergência que sobra depois da projeção de pressão.
+
+## Além do original
+
+Três coisas que o projeto em three.js não tem:
+
+- **Sombra da luz do fogo por ray tracing de hardware.** A luz que a simulação difunde atravessava o
+  dragão e a pedra. Com a API de ray tracing do `RenderingDevice` (BLAS/TLAS e `rayQueryEXT` em
+  compute), cada célula da grade de luz dispara raios até o fogo e guarda que fração dele enxerga;
+  materiais e fumaça multiplicam a luz por isso. Custa cerca de 0,3 ms por frame no `inferno`. Em GPU
+  sem ray tracing o efeito se desliga sozinho (`--rt=0` desliga à mão; a força fica no painel, em Cena).
+- **Fumaça na boca ao parar o sopro.** Um fio curto de fuligem morna sai da boca, iluminado pelo resto
+  de brasa na garganta, e some em cerca de dois segundos.
+- **Emissores de brasas 5% mais volumosos** (ajustável no painel, em Brasas).
+
+| | |
+|---|---|
+| ![Sem e com a sombra por ray tracing](docs/media/ray-tracing-comparacao.png) | ![Fumaça saindo da boca depois do sopro](docs/media/fumaca-na-boca.png) |
+| Esquerda sem, direita com ray tracing: a pedra faz sombra dentro da chama e o dragão deixa de receber luz por trás | A boca 0,6 s, 1,3 s e 2,2 s depois do sopro |
 
 ## O que mudou em relação ao original
 
@@ -89,7 +108,7 @@ luz pré-difundida, salto de vazio, cor de corpo negro) são os mesmos do README
 | `scripts/ui` | HUD e painel de ajustes |
 | `shaders/compute` | kernels `.comp` (gás, velocidade, luz, volume, pedra, ruído) |
 | `shaders/spatial`, `particles`, `sky`, `inc` | materiais, partículas, céu e includes |
-| `tools` | sondas de teste (energia de luz, quadros longos) |
+| `tools` | sondas de teste (ray tracing, energia de luz, quadros longos) |
 
 `CLAUDE.md` tem as regras de trabalho, os comandos de teste e o mapa arquivo a arquivo.
 `ASSETS_LICENSES.md` registra a origem das texturas.

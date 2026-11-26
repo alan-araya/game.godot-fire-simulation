@@ -154,6 +154,14 @@ static func tex(sampler: RID, texture: RID) -> RDUniform:
 	return u
 
 
+## estrutura de aceleração de ray tracing (TLAS), para rayQueryEXT
+static func accel(tlas: RID) -> RDUniform:
+	var u := RDUniform.new()
+	u.uniform_type = RenderingDevice.UNIFORM_TYPE_ACCELERATION_STRUCTURE
+	u.add_id(tlas)
+	return u
+
+
 ## imagem de saída (imageStore)
 static func img(texture: RID) -> RDUniform:
 	var u := RDUniform.new()
@@ -196,7 +204,8 @@ func shader(shader_name: String, defines: Dictionary = {}) -> RID:
 	if _shaders.has(key):
 		return _shaders[key]
 
-	var header := "#version 450\n"
+	# 460 por causa do GL_EXT_ray_query (light_rt.comp); os demais kernels são GLSL 450 puro
+	var header := "#version 460\n"
 	for d: String in defines:
 		header += "#define %s %s\n" % [d, str(defines[d])]
 	var source := header + _expand(_read(SHADER_DIR + shader_name + ".comp"))
