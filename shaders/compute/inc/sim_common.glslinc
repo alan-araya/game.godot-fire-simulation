@@ -150,10 +150,28 @@ void beam_at(vec3 w, out float core, out float pulse, out float t) {
 }
 #endif
 
+// Velocidade num ponto qualquer da caixa.
+//  - grade colocada (padrão): o vetor inteiro mora no centro da célula, uma amostra
+//  - grade escalonada (define MAC): cada componente mora numa face (u em x-, v em y-,
+//    w em z-), então cada uma é amostrada meia célula deslocada no seu eixo
+#ifdef MAC
+vec3 vel_at(sampler3D vel_field, vec3 uvw) {
+	vec3 o = 0.5 / vec3(textureSize(vel_field, 0));
+	return vec3(
+		SAMPLE(vel_field, uvw + vec3(o.x, 0.0, 0.0)).x,
+		SAMPLE(vel_field, uvw + vec3(0.0, o.y, 0.0)).y,
+		SAMPLE(vel_field, uvw + vec3(0.0, 0.0, o.z)).z);
+}
+#else
+vec3 vel_at(sampler3D vel_field, vec3 uvw) {
+	return SAMPLE(vel_field, uvw).xyz;
+}
+#endif
+
 // retrocesso RK2 em uvw; scale converte m/s em uvw por passo
 vec3 backtrace(sampler3D vel_field, vec3 uvw, vec3 scale) {
-	vec3 v1 = SAMPLE(vel_field, uvw).xyz;
-	vec3 v2 = SAMPLE(vel_field, uvw - v1 * scale * 0.5).xyz;
+	vec3 v1 = vel_at(vel_field, uvw);
+	vec3 v2 = vel_at(vel_field, uvw - v1 * scale * 0.5);
 	return uvw - v2 * scale;
 }
 

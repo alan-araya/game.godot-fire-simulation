@@ -1,0 +1,42 @@
+// Grade escalonada (MAC): leva para as faces o que as forças mudaram no centro.
+// As forças (jato, empuxo, vento, pedra, vorticidade, turbulência) continuam sendo
+// calculadas no centro das células, com o código de sempre. Aqui cada face recebe
+// a média da variação das duas células vizinhas (centro depois - centro antes),
+// somada à velocidade que a advecção trouxe. Faces coladas em sólido e a face do
+// chão ficam com velocidade zero.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D face_tex;     // faces depois da advecção
+layout(set = 0, binding = 2) uniform sampler3D before_tex;   // centro antes das forças
+layout(set = 0, binding = 3) uniform sampler3D after_tex;    // centro depois das forças (w = expansão)
+layout(set = 0, binding = 4) uniform sampler2D shape_tex;
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;
+
+#define USE_SHAPE
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	float h = BOX_SIZE.x / float(N.x);
+	vec3 w = (vec3(c) + 0.5) / vec3(N) * BOX_SIZE + BOX_MIN;
+
+	vec4 after = LOAD(after_tex, c);
+	vec3 d_me = after.xyz - LOAD(before_tex, c).xyz;
+	ivec3 cx = max(c - ivec3(1, 0, 0), ivec3(0));
+	ivec3 cy = max(c - ivec3(0, 1, 0), ivec3(0));
+	ivec3 cz = max(c - ivec3(0, 0, 1), ivec3(0));
+	float dx = LOAD(after_tex, cx).x - LOAD(before_tex, cx).x;
+	float dy = LOAD(after_tex, cy).y - LOAD(before_tex, cy).y;
+	float dz = LOAD(after_tex, cz).z - LOAD(before_tex, cz).z;
+
+	vec3 face = LOAD(face_tex, c).xyz + 0.5 * (d_me + vec3(dx, dy, dz));
+
+	bool solid = rock_sd(w) < 0.0;
+	if (solid || rock_sd(w - vec3(h, 0.0, 0.0)) < 0.0) face.x = 0.0;
+	if (solid || rock_sd(w - vec3(0.0, h, 0.0)) < 0.0 || c.y == 0) face.y = 0.0;
+	if (solid || rock_sd(w - vec3(0.0, 0.0, h)) < 0.0) face.z = 0.0;
+
+	imageStore(dst, c, vec4(face, after.w));
+}

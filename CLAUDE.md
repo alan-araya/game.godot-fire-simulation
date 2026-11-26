@@ -14,7 +14,7 @@ uma etapa do solver, leia o arquivo correspondente em `FireDemo/src` (tabela no 
   solver, no raymarch ou nas brasas é testada primeiro nele; os outros presets são adaptações.
 - GPU de referência: RTX 4060 Laptop (8 GB), Forward+ com Vulkan, janela 1600×900.
   Medido em 25/11/2026 no `inferno`: 60 passos/s de simulação, 75 a 105 fps conforme a câmera
-  (60 fps com a câmera dentro da fumaça). GPU por passo: gás 2,4 ms, velocidade 4,0 ms,
+  (60 fps com a câmera dentro da fumaça). GPU por passo: gás 2,5 ms, velocidade 4,7 ms (MAC; 4,0 na grade colocada),
   luz 1,0 a 1,2 ms (com a sombra por ray tracing; 0,8 sem), raymarch 3,5 ms. O original fazia
   29 a 35 fps nesse preset, nesta GPU.
 
@@ -147,6 +147,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/core/blackbody.gd` | LUT de corpo negro (Planck) | `lut.js` |
 | `scripts/core/noise_field.gd` + `noise_gen.comp` | ruído 3D sem divergência (Kolmogorov) | `lut.js` |
 | `scripts/sim/fire_sim.gd` + `gas_*.comp`, `vel_*.comp`, `light_*.comp` | solver de fluido | `fireSim.js` |
+| `shaders/compute/mac_*.comp` | velocidade em grade escalonada: advecção nas faces, centro ↔ faces, divergência e projeção | — |
 | `scripts/sim/fire_volume_effect.gd` + `volume_*.comp` | raymarch, filtro temporal, composição | `fireVolume.js`, pós de `main.js` |
 | `scripts/sim/rt_scene.gd` + `light_rt.comp`, `rock_rt.comp` | cena de ray tracing (BLAS/TLAS) e sombra da luz do fogo | — |
 | `shaders/compute/diag_divergence.comp` | diagnóstico da projeção de pressão (`--diag`) | — |
@@ -165,8 +166,11 @@ velocidade e pressão em metade; luz do fogo em 1/4 (perto) e 1/8 (longe, com a 
 alfa); sombra do luar em metade.
 
 Por passo: gás = advecção MacCormack (RK2 + turbulência sub-grade) → fontes e combustão.
-Velocidade = advecção → fontes (jato, empuxo, vento, pedra) → vorticidade → confinamento + turbulência
-+ viscosidade → divergência → Jacobi → projeção. Por frame: TLAS da cena de sombra, sombra do luar,
+Velocidade (grade escalonada, `vel` = faces e `centered` = centro das células) = advecção nas faces →
+centro → fontes (jato, empuxo, vento, pedra) → vorticidade → confinamento + turbulência + viscosidade →
+variação de volta para as faces → divergência → Jacobi amortecido → projeção → centro.
+(Na grade colocada, `--solver=colocada`: advecção → fontes → vorticidade → confinamento → divergência →
+Jacobi → projeção, tudo no centro.) Por frame: TLAS da cena de sombra, sombra do luar,
 coleta da luz, visibilidade do fogo por ray tracing (2 passes × 6 raios por célula, acumulados no tempo)
 e difusão da luz.
 A pedra atualiza a 30 Hz; as brasas, uma vez por frame com o tempo simulado no frame.
@@ -180,12 +184,19 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 - O ruído da forma da pedra usa `FastNoiseLite` (Perlin), não o `ImprovedNoise` do three: as pedras
   têm o mesmo caráter, mas não a mesma forma semente a semente.
 - Não há botão de fogo para toque nem exportação configurada (`export_presets.cfg`).
-- **A projeção de pressão só tira metade da divergência.** Medido com `--diag` no `inferno`: o Jacobi
-  converge (resíduo de 19% / 8,6% / 3,8% / 0,5% com 10 / 20 / 40 / 160 iterações), mas sobra ~50% da
-  divergência com qualquer número de iterações. A grade é colocada: o laplaciano compacto do Jacobi não é
-  a "divergência do gradiente" das diferenças centrais. Trocar pelo laplaciano consistente (vizinhos a 2
-  células) foi testado e desestabiliza a simulação (desacoplamento par/ímpar). O passo certo é uma grade
-  escalonada (MAC) para a velocidade; é mudança grande no solver e ainda não foi feita.
+- **Solver de velocidade: grade escalonada (MAC) é o padrão nesta branch** (`--solver=colocada` volta ao
+  original para comparar). Medido com `--diag`: na grade colocada a projeção deixa ~50% da divergência com
+  qualquer número de iterações (o laplaciano compacto do Jacobi não é a "divergência do gradiente" das
+  diferenças centrais); na escalonada sobra 2% a 6% em todos os presets, que é o resíduo do próprio Jacobi.
+  Custo no `inferno`: velocidade 4,0 → 4,7 ms por passo. O que não mexer sem medir de novo:
+  - o Jacobi do MAC é **amortecido (peso 6/7)**. Com Jacobi puro todos os presets abaixo do `inferno`
+    explodiam, até com o ar parado: o erro em xadrez da pressão volta para a velocidade pelo gradiente;
+  - a última camada de células em +x, +y, +z é **fantasma** (pressão zero), para toda célula ter as 6 faces;
+  - `expansion`, `turbulence` e `confine` têm valores menores no MAC (0,8 / 38 / 18 contra 1,6 / 55 / 26):
+    com a projeção exata a expansão age por inteiro e a chama engolia a pedra;
+  - as forças continuam no centro das células (`vel_sources`, `vel_curl`, `vel_confine`); só a variação
+    delas vai para as faces (`mac_to_faces.comp`);
+  - o laplaciano "largo" (vizinhos a 2 células) na grade colocada foi testado e desestabiliza: não tente de novo.
 - Sombra por ray tracing: a grade de visibilidade tem 1/4 da resolução (células de ~17 cm no `inferno`),
   então a sombra é sempre suave; o corpo do dragão entra como tubo de baixa resolução refeito a cada 3
   frames (sem crista nem quilha) e os espinhos do dorso não entram; os alvos dos raios são pontos ao longo

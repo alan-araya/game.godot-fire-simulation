@@ -77,6 +77,13 @@ Três coisas que o projeto em three.js não tem:
 - **Fumaça na boca ao parar o sopro.** Um fio curto de fuligem morna sai da boca, iluminado pelo resto
   de brasa na garganta, e some em cerca de dois segundos.
 - **Emissores de brasas 5% mais volumosos** (ajustável no painel, em Brasas).
+- **Velocidade em grade escalonada (MAC), nesta branch de experimento.** O original guarda a velocidade
+  no centro das células, e medimos que a projeção de pressão só tirava metade da divergência. Com a
+  velocidade nas faces a projeção fica exata: sobra 2% a 6% (o resíduo do Jacobi), o fogo contorna a
+  pedra como um escoamento de verdade e as línguas de chama ficam mais nítidas. Custa 0,7 ms por passo
+  no `inferno`. `--solver=colocada` volta ao solver original para comparar.
+
+![Grade colocada (esquerda) e escalonada (direita)](docs/media/mac-comparacao.png)
 
 | | |
 |---|---|

@@ -83,6 +83,11 @@ var time := 0.0
 # texturas (RIDs do RenderingDevice)
 var gas: Array[RID] = []
 var vel: Array[RID] = []
+## só na grade escalonada: velocidade no centro das células (antes das forças, depois
+## das fontes, depois do confinamento). centered[0] é o que brasas e materiais leem.
+var centered: Array[RID] = []
+## "mac" = velocidade nas faces (projeção exata) · "colocada" = no centro, como no original
+var solver := "mac"
 var prs: Array[RID] = []
 var light: Array[RID] = []
 var light_far: Array[RID] = []
@@ -123,6 +128,14 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	kit = p_kit
 	quality = p_quality
 	rt = p_rt
+	solver = str(quality.get("solver", "mac"))
+	if solver == "mac":
+		# Com a projeção exata a expansão do gás age por inteiro (na grade colocada cerca
+		# de metade se perdia) e os redemoinhos sobrevivem sozinhos: os valores do
+		# original foram reduzidos olhando o resultado (ver docs/media/mac-comparacao.png).
+		u.expansion = 0.8
+		u.turbulence = 38.0
+		u.confine = 18.0
 	rt_strength = 0.85 if (rt != null and rt.supported) else 0.0
 	grid = quality.grid
 	cells = grid.x * grid.y * grid.z
@@ -140,6 +153,9 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	gas = [_field(grid, "gasA"), _field(grid, "gasB")]
 	gas_tmp = _field(grid, "gasTmp")
 	vel = [_field(half, "velA"), _field(half, "velB")]
+	if solver == "mac":
+		vel.append(_field(half, "velC"))
+		centered = [_field(half, "centerA"), _field(half, "centerB"), _field(half, "centerC")]
 	prs = [_field(half, "prsA", GpuKit.F_R32F), _field(half, "prsB", GpuKit.F_R32F)]
 	rhs_tex = _field(half, "rhs", GpuKit.F_RG32F)
 	curl_tex = _field(half, "curl")
@@ -157,7 +173,7 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	noise_texture = GpuKit.as_texture_3d(noise_tex)
 	light_texture = GpuKit.as_texture_3d(light[0])
 	light_far_texture = GpuKit.as_texture_3d(light_far[0])
-	vel_texture = GpuKit.as_texture_3d(vel[0])
+	vel_texture = GpuKit.as_texture_3d(centered[0] if solver == "mac" else vel[0])
 	vis_texture = GpuKit.as_texture_3d(vis[0])
 
 	_params = kit.uniform_buffer(_pack_params())
@@ -186,30 +202,54 @@ func _build_passes(half: Vector3i, quarter: Vector3i, eighth: Vector3i) -> void:
 	var ubo := func() -> RDUniform: return GpuKit.ubo(_params)
 
 	# ---- gás ---------------------------------------------------------
+	# Na grade escalonada o gás pode ler a velocidade direto das faces (3 amostras por
+	# leitura) ou do campo já levado ao centro (1 amostra). Medido no inferno: o centro
+	# custa 0,7 ms a menos por passo e o resultado visual é equivalente, então é o padrão.
+	var gas_faces: bool = solver == "mac" and str(quality.get("gas_velocity", "centro")) == "faces"
+	var gd := {"MAC": 1} if gas_faces else {}
+	var gv: RID = centered[0] if (solver == "mac" and not gas_faces) else vel[0]
 	if quality.mac:
-		gas_passes.append(kit.make_pass("gas_forward", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(vel[0]), noise.call(), GpuKit.img(gas_tmp)], g, {}, "gasForward"))
-		gas_passes.append(kit.make_pass("gas_correct", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(gas_tmp), T.call(vel[0]), noise.call(), GpuKit.img(gas[1])], g, {}, "gasCorrect"))
+		gas_passes.append(kit.make_pass("gas_forward", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(gv), noise.call(), GpuKit.img(gas_tmp)], g, gd, "gasForward"))
+		gas_passes.append(kit.make_pass("gas_correct", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(gas_tmp), T.call(gv), noise.call(), GpuKit.img(gas[1])], g, gd, "gasCorrect"))
 	else:
 		# presets leves: advecção semi-Lagrangiana direta (um passe a menos, gás um pouco mais borrado)
-		gas_passes.append(kit.make_pass("gas_forward", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(vel[0]), noise.call(), GpuKit.img(gas[1])], g, {}, "gasAdvect"))
-	gas_passes.append(kit.make_pass("gas_sources", [ubo.call(), T.call(light_far[0]), T.call(gas[1]), T.call(vel[0]), noise.call(), shape.call(), GpuKit.img(gas[0])], g, {}, "gasSources"))
+		gas_passes.append(kit.make_pass("gas_forward", [ubo.call(), T.call(light_far[0]), T.call(gas[0]), T.call(gv), noise.call(), GpuKit.img(gas[1])], g, gd, "gasAdvect"))
+	gas_passes.append(kit.make_pass("gas_sources", [ubo.call(), T.call(light_far[0]), T.call(gas[1]), T.call(gv), noise.call(), shape.call(), GpuKit.img(gas[0])], g, gd, "gasSources"))
 
 	# ---- velocidade ----------------------------------------------------
-	vel_passes.append(kit.make_pass("vel_advect", [ubo.call(), T.call(vel[0]), GpuKit.img(vel[1])], v, {}, "advectVel"))
-	vel_passes.append(kit.make_pass("vel_sources", [ubo.call(), T.call(vel[1]), T.call(gas[0]), noise.call(), shape.call(), GpuKit.img(vel[0])], v, {}, "velSources"))
-	vel_passes.append(kit.make_pass("vel_curl", [ubo.call(), T.call(vel[0]), GpuKit.img(curl_tex)], v, {}, "curl"))
-	vel_passes.append(kit.make_pass("vel_confine", [ubo.call(), T.call(curl_tex), T.call(vel[0]), T.call(gas[0]), noise.call(), GpuKit.img(vel[1])], v, {}, "confine"))
 	var near := kit.nearest_clamp
-	vel_passes.append(kit.make_pass("vel_divergence", [ubo.call(), T.call(vel[1]), GpuKit.tex(near, prs[0]), shape.call(), GpuKit.img(prs[1]), GpuKit.img(rhs_tex)], v, {}, "divergence"))
+	var N := func(rid: RID) -> RDUniform: return GpuKit.tex(near, rid)
+	if solver == "mac":
+		# Grade escalonada. vel = faces [0 final, 1 advectado, 2 com as forças];
+		# centered = centro [0 antes das forças, 1 depois das fontes, 2 depois do confinamento].
+		# As forças continuam no centro (mesmos kernels); só a variação delas vai para as faces.
+		vel_passes.append(kit.make_pass("mac_advect", [ubo.call(), T.call(vel[0]), GpuKit.img(vel[1])], v, {}, "macAdvect"))
+		vel_passes.append(kit.make_pass("mac_center", [N.call(vel[1]), GpuKit.img(centered[0])], v, {}, "macCenterAdvected"))
+		vel_passes.append(kit.make_pass("vel_sources", [ubo.call(), T.call(centered[0]), T.call(gas[0]), noise.call(), shape.call(), GpuKit.img(centered[1])], v, {}, "velSources"))
+		vel_passes.append(kit.make_pass("vel_curl", [ubo.call(), T.call(centered[1]), GpuKit.img(curl_tex)], v, {}, "curl"))
+		vel_passes.append(kit.make_pass("vel_confine", [ubo.call(), T.call(curl_tex), T.call(centered[1]), T.call(gas[0]), noise.call(), GpuKit.img(centered[2])], v, {}, "confine"))
+		vel_passes.append(kit.make_pass("mac_to_faces", [ubo.call(), N.call(vel[1]), N.call(centered[0]), N.call(centered[2]), shape.call(), GpuKit.img(vel[2])], v, {}, "macToFaces"))
+		vel_passes.append(kit.make_pass("mac_divergence", [ubo.call(), N.call(vel[2]), N.call(prs[0]), shape.call(), GpuKit.img(prs[1]), GpuKit.img(rhs_tex)], v, {}, "macDivergence"))
+	else:
+		vel_passes.append(kit.make_pass("vel_advect", [ubo.call(), T.call(vel[0]), GpuKit.img(vel[1])], v, {}, "advectVel"))
+		vel_passes.append(kit.make_pass("vel_sources", [ubo.call(), T.call(vel[1]), T.call(gas[0]), noise.call(), shape.call(), GpuKit.img(vel[0])], v, {}, "velSources"))
+		vel_passes.append(kit.make_pass("vel_curl", [ubo.call(), T.call(vel[0]), GpuKit.img(curl_tex)], v, {}, "curl"))
+		vel_passes.append(kit.make_pass("vel_confine", [ubo.call(), T.call(curl_tex), T.call(vel[0]), T.call(gas[0]), noise.call(), GpuKit.img(vel[1])], v, {}, "confine"))
+		vel_passes.append(kit.make_pass("vel_divergence", [ubo.call(), T.call(vel[1]), GpuKit.tex(near, prs[0]), shape.call(), GpuKit.img(prs[1]), GpuKit.img(rhs_tex)], v, {}, "divergence"))
 
-	var odd := kit.make_pass("vel_jacobi", [ubo.call(), GpuKit.tex(near, prs[1]), GpuKit.tex(near, rhs_tex), GpuKit.img(prs[0])], v, {}, "jacobiOdd")
-	var even := kit.make_pass("vel_jacobi", [ubo.call(), GpuKit.tex(near, prs[0]), GpuKit.tex(near, rhs_tex), GpuKit.img(prs[1])], v, {}, "jacobiEven")
+	var jd := {"MAC": 1} if solver == "mac" else {}
+	var odd := kit.make_pass("vel_jacobi", [ubo.call(), GpuKit.tex(near, prs[1]), GpuKit.tex(near, rhs_tex), GpuKit.img(prs[0])], v, jd, "jacobiOdd")
+	var even := kit.make_pass("vel_jacobi", [ubo.call(), GpuKit.tex(near, prs[0]), GpuKit.tex(near, rhs_tex), GpuKit.img(prs[1])], v, jd, "jacobiEven")
 	var iterations: int = quality.jacobi
 	for i in range(0, iterations, 2):
 		vel_passes.append(odd)
 		vel_passes.append(even)
 	vel_passes.append(odd)
-	vel_passes.append(kit.make_pass("vel_project", [ubo.call(), GpuKit.tex(near, prs[0]), GpuKit.tex(near, rhs_tex), T.call(vel[1]), GpuKit.img(vel[0])], v, {}, "project"))
+	if solver == "mac":
+		vel_passes.append(kit.make_pass("mac_project", [ubo.call(), N.call(prs[0]), N.call(rhs_tex), N.call(vel[2]), GpuKit.img(vel[0])], v, {}, "macProject"))
+		vel_passes.append(kit.make_pass("mac_center", [N.call(vel[0]), GpuKit.img(centered[0])], v, {}, "macCenterFinal"))
+	else:
+		vel_passes.append(kit.make_pass("vel_project", [ubo.call(), GpuKit.tex(near, prs[0]), GpuKit.tex(near, rhs_tex), T.call(vel[1]), GpuKit.img(vel[0])], v, {}, "project"))
 
 	# ---- luz -------------------------------------------------------------
 	light_passes.append(kit.make_pass("light_moon", [ubo.call(), T.call(gas[0]), GpuKit.img(moon_tex)], v, {}, "moonShadow"))
@@ -300,7 +340,8 @@ func measure_divergence() -> Dictionary:
 		_diag_buf = kit.storage_buffer(zero.to_byte_array())
 		var near := kit.nearest_clamp
 		_diag_pass = kit.make_pass("diag_divergence", [
-			GpuKit.ubo(_params), GpuKit.tex(near, vel[0]), GpuKit.tex(near, rhs_tex), GpuKit.tex(near, prs[0]), GpuKit.ssbo(_diag_buf)], Vector3i(1, 1, 1))
+			GpuKit.ubo(_params), GpuKit.tex(near, vel[0]), GpuKit.tex(near, rhs_tex), GpuKit.tex(near, prs[0]), GpuKit.ssbo(_diag_buf)],
+			Vector3i(1, 1, 1), {"MAC": 1} if solver == "mac" else {})
 	kit.run(_diag_pass)
 	var f := kit.rd.buffer_get_data(_diag_buf).to_float32_array()
 	var before := 0.0

@@ -1,0 +1,53 @@
+// Grade escalonada (MAC): divergência pelas faces da própria célula e máscara de sólido.
+//   rhs: r divergência (fluxo que sai pelas 6 faces / h, menos a expansão da queima)
+//        g máscara de sólido em bits (1 = esta célula; 2..64 = vizinhos x-, x+, y-, y+, z-, z+)
+// Com as faces, o laplaciano compacto do Jacobi é exatamente "divergência do
+// gradiente": a projeção zera a divergência até onde o Jacobi convergir.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D face_tex;
+layout(set = 0, binding = 2) uniform sampler3D prs_tex;    // prs[0] (passo anterior)
+layout(set = 0, binding = 3) uniform sampler2D shape_tex;
+layout(set = 0, binding = 4, r32f) uniform writeonly image3D prs_dst;   // prs[1]
+layout(set = 0, binding = 5, rg32f) uniform writeonly image3D rhs_dst;
+
+#define USE_SHAPE
+#include "inc/sim_common.glslinc"
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(rhs_dst);
+	if (any(greaterThanEqual(c, N))) return;
+	ivec3 top = N - 1;
+	float h = BOX_SIZE.x / float(N.x);
+	vec3 w = (vec3(c) + 0.5) / vec3(N) * BOX_SIZE + BOX_MIN;
+
+	bool solid = rock_sd(w) < 0.0;
+	int mask = solid ? 1 : 0;
+	const ivec3 DIRS[6] = ivec3[](ivec3(-1, 0, 0), ivec3(1, 0, 0), ivec3(0, -1, 0), ivec3(0, 1, 0), ivec3(0, 0, -1), ivec3(0, 0, 1));
+	for (int i = 0; i < 6; i++) {
+		ivec3 n = c + DIRS[i];
+		bool inside = all(greaterThanEqual(n, ivec3(0))) && all(lessThanEqual(n, top));
+		// para o Jacobi, vizinho fora da grade = a própria célula
+		if (inside ? rock_sd(w + vec3(DIRS[i]) * h) < 0.0 : solid) mask |= 2 << i;
+	}
+
+	// A última camada em +x, +y e +z é fantasma (pressão zero, ver vel_jacobi.comp):
+	// não entra no sistema, só empresta suas faces de entrada às células de verdade.
+	if (any(equal(c, top))) {
+		imageStore(rhs_dst, c, vec4(0.0, float(mask), 0.0, 0.0));
+		imageStore(prs_dst, c, vec4(0.0));
+		return;
+	}
+
+	// faces de entrada são as deste texel; as de saída são as de entrada do vizinho
+	vec4 me = LOAD(face_tex, c);
+	float u1 = LOAD(face_tex, min(c + ivec3(1, 0, 0), top)).x;
+	float v1 = LOAD(face_tex, min(c + ivec3(0, 1, 0), top)).y;
+	float w1 = LOAD(face_tex, min(c + ivec3(0, 0, 1), top)).z;
+	float div = (u1 - me.x + v1 - me.y + w1 - me.z) / h - me.w;
+
+	imageStore(rhs_dst, c, vec4(div, float(mask), 0.0, 0.0));
+	// partida quente: a pressão do passo anterior é um bom chute
+	imageStore(prs_dst, c, vec4(LOAD(prs_tex, c).x * 0.96, 0.0, 0.0, 0.0));
+}

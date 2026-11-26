@@ -1,0 +1,20 @@
+// Grade escalonada (MAC): velocidade no centro da célula = média das duas faces.
+// É o campo que as forças (vel_sources, vorticidade), as brasas e os materiais leem.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 0) uniform sampler3D face_tex;
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image3D dst;
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	ivec3 top = N - 1;
+
+	vec4 me = texelFetch(face_tex, c, 0);
+	// na última célula não há face de saída guardada: repete a de entrada
+	float u1 = texelFetch(face_tex, min(c + ivec3(1, 0, 0), top), 0).x;
+	float v1 = texelFetch(face_tex, min(c + ivec3(0, 1, 0), top), 0).y;
+	float w1 = texelFetch(face_tex, min(c + ivec3(0, 0, 1), top), 0).z;
+	imageStore(dst, c, vec4(0.5 * (me.x + u1), 0.5 * (me.y + v1), 0.5 * (me.z + w1), me.w));
+}

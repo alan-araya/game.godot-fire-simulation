@@ -38,10 +38,18 @@ void main() {
 		if (any(lessThan(c, ivec3(3))) || any(greaterThan(c, N - 4))) continue;
 		vec2 rhs = LOAD(rhs_tex, c).xy;
 		if (rhs.y > 0.5) continue;
+#ifdef MAC
+		// grade escalonada: fluxo pelas faces da própria célula
+		vec4 me = LOAD(vel_tex, c);
+		float after = (LOAD(vel_tex, c + ivec3(1, 0, 0)).x - me.x
+			+ LOAD(vel_tex, c + ivec3(0, 1, 0)).y - me.y
+			+ LOAD(vel_tex, c + ivec3(0, 0, 1)).z - me.z) / h - me.w;
+#else
 		float after = (LOAD(vel_tex, c + ivec3(1, 0, 0)).x - LOAD(vel_tex, c - ivec3(1, 0, 0)).x
 			+ LOAD(vel_tex, c + ivec3(0, 1, 0)).y - LOAD(vel_tex, c - ivec3(0, 1, 0)).y
 			+ LOAD(vel_tex, c + ivec3(0, 0, 1)).z - LOAD(vel_tex, c - ivec3(0, 0, 1)).z) / (2.0 * h)
 			- LOAD(vel_tex, c).w;
+#endif
 		float lap = (LOAD(prs_tex, c + ivec3(1, 0, 0)).x + LOAD(prs_tex, c - ivec3(1, 0, 0)).x
 			+ LOAD(prs_tex, c + ivec3(0, 1, 0)).x + LOAD(prs_tex, c - ivec3(0, 1, 0)).x
 			+ LOAD(prs_tex, c + ivec3(0, 0, 1)).x + LOAD(prs_tex, c - ivec3(0, 0, 1)).x
