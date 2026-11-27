@@ -1,0 +1,64 @@
+// Diagnóstico (só com --diag): quanto de divergência a projeção de pressão deixa
+// sobrar. Para cada célula livre (longe de sólido e das faces da caixa) compara
+//   antes  = divergência que o solver recebeu (rhs.r: campo ainda não projetado, já
+//            descontada a expansão da queima)
+//   depois = divergência do campo projetado (vel[0]), com o mesmo estêncil
+//   solver = resíduo da equação de Poisson (laplaciano compacto da pressão - divergência):
+//            diz se o Jacobi convergiu, independente de a projeção ser exata
+//
+// Medido no inferno (25/11/2026): o Jacobi converge (resíduo de 19% / 8,6% / 3,8% / 0,5% com
+// 10 / 20 / 40 / 160 iterações), mas a projeção deixa ~50% da divergência com qualquer número
+// de iterações. O laplaciano compacto do Jacobi não é "divergência do gradiente" das
+// diferenças centrais usadas em vel_divergence e vel_project (grade colocada). Trocar pelo
+// laplaciano consistente (vizinhos a 2 células) foi testado e desestabiliza a simulação:
+// as oito sub-grades de pressão se desacoplam. A correção de verdade é uma grade escalonada (MAC).
+// 64 threads, cada uma varre uma fatia e grava (soma antes², soma depois², células, soma solver²).
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 1) uniform sampler3D vel_tex;    // vel[0] (projetado)
+layout(set = 0, binding = 2) uniform sampler3D rhs_tex;    // r divergência antes · g máscara de sólido
+layout(set = 0, binding = 3) uniform sampler3D prs_tex;    // prs[0] (pressão final)
+layout(set = 0, binding = 4, std430) buffer Result { vec4 partial[64]; };
+
+#include "inc/sim_common.glslinc"
+
+void main() {
+	uint t = gl_GlobalInvocationID.x;
+	if (t >= 64u) return;
+	ivec3 N = textureSize(vel_tex, 0);
+	float h = BOX_SIZE.x / float(N.x);
+	int total = N.x * N.y * N.z;
+
+	float sum_before = 0.0;
+	float sum_after = 0.0;
+	float count = 0.0;
+	float sum_solver = 0.0;
+	for (int i = int(t); i < total; i += 64) {
+		ivec3 c = ivec3(i % N.x, (i / N.x) % N.y, i / (N.x * N.y));
+		if (any(lessThan(c, ivec3(3))) || any(greaterThan(c, N - 4))) continue;
+		vec2 rhs = LOAD(rhs_tex, c).xy;
+		if (rhs.y > 0.5) continue;
+#ifdef MAC
+		// grade escalonada: fluxo pelas faces da própria célula
+		vec4 me = LOAD(vel_tex, c);
+		float after = (LOAD(vel_tex, c + ivec3(1, 0, 0)).x - me.x
+			+ LOAD(vel_tex, c + ivec3(0, 1, 0)).y - me.y
+			+ LOAD(vel_tex, c + ivec3(0, 0, 1)).z - me.z) / h - me.w;
+#else
+		float after = (LOAD(vel_tex, c + ivec3(1, 0, 0)).x - LOAD(vel_tex, c - ivec3(1, 0, 0)).x
+			+ LOAD(vel_tex, c + ivec3(0, 1, 0)).y - LOAD(vel_tex, c - ivec3(0, 1, 0)).y
+			+ LOAD(vel_tex, c + ivec3(0, 0, 1)).z - LOAD(vel_tex, c - ivec3(0, 0, 1)).z) / (2.0 * h)
+			- LOAD(vel_tex, c).w;
+#endif
+		float lap = (LOAD(prs_tex, c + ivec3(1, 0, 0)).x + LOAD(prs_tex, c - ivec3(1, 0, 0)).x
+			+ LOAD(prs_tex, c + ivec3(0, 1, 0)).x + LOAD(prs_tex, c - ivec3(0, 1, 0)).x
+			+ LOAD(prs_tex, c + ivec3(0, 0, 1)).x + LOAD(prs_tex, c - ivec3(0, 0, 1)).x
+			- 6.0 * LOAD(prs_tex, c).x) / (h * h);
+		float solver = lap - rhs.x;
+		sum_before += rhs.x * rhs.x;
+		sum_after += after * after;
+		sum_solver += solver * solver;
+		count += 1.0;
+	}
+	partial[t] = vec4(sum_before, sum_after, count, sum_solver);
+}

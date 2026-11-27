@@ -1,0 +1,33 @@
+// Grade escalonada (MAC): advecção semi-Lagrangiana da velocidade nas faces.
+// Cada texel guarda u na face esquerda (x-), v na face de baixo (y-) e w na face
+// de trás (z-) da célula; o canal w guarda a expansão do gás (escalar, no centro).
+// Cada componente retrocede a partir da posição da sua própria face (RK2).
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+layout(set = 0, binding = 1) uniform sampler3D face_tex;   // faces[0]
+layout(set = 0, binding = 2, rgba16f) uniform writeonly image3D dst;   // faces[1]
+
+#define MAC
+#include "inc/sim_common.glslinc"
+
+// valor de uma componente trazido pela advecção até a face `off` (meia célula antes do centro)
+vec3 trace(vec3 uvw, vec3 off, vec3 scale) {
+	vec3 at = uvw - off;
+	vec3 v1 = vel_at(face_tex, at);
+	vec3 v2 = vel_at(face_tex, at - v1 * scale * 0.5);
+	return vel_at(face_tex, at - v2 * scale);
+}
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	ivec3 N = imageSize(dst);
+	if (any(greaterThanEqual(c, N))) return;
+	vec3 uvw = (vec3(c) + 0.5) / vec3(N);
+	vec3 half_cell = 0.5 / vec3(N);
+	vec3 scale = DT / BOX_SIZE;
+
+	float u = trace(uvw, vec3(half_cell.x, 0.0, 0.0), scale).x;
+	float v = trace(uvw, vec3(0.0, half_cell.y, 0.0), scale).y;
+	float w = trace(uvw, vec3(0.0, 0.0, half_cell.z), scale).z;
+	imageStore(dst, c, vec4(u, v, w, 0.0));
+}

@@ -6,6 +6,10 @@ global uniform sampler3D fire_light_near : filter_linear, repeat_disable;
 global uniform sampler3D fire_light_far : filter_linear, repeat_disable;
 global uniform sampler3D fire_noise : filter_linear, repeat_enable;
 global uniform sampler2D fire_lut : filter_linear, repeat_disable;
+// fração do fogo que cada ponto enxerga (sombra por ray tracing, light_rt.comp)
+global uniform sampler3D fire_light_vis : filter_linear, repeat_disable;
+// 0 = sem sombra (GPU sem ray tracing ou efeito desligado) · 1 = sombra total
+global uniform float fire_rt_strength;
 global uniform float fire_gi_gain;
 global uniform float fire_time;
 global uniform float fire_studio;
@@ -25,7 +29,8 @@ vec3 fire_gi(vec3 world_pos, vec3 world_normal) {
 	// luz próxima com teto suave (não estoura junto da chama) + luz distante que atravessa a cena
 	vec3 near_light = textureLod(fire_light_near, at, 0.0).rgb;
 	vec3 far_light = textureLod(fire_light_far, at, 0.0).rgb;
-	return (near_light / (near_light.x * 1.6 + 1.0) + far_light * 1.6) * inside * fire_gi_gain;
+	float vis = mix(1.0, textureLod(fire_light_vis, at, 0.0).r, fire_rt_strength);
+	return (near_light / (near_light.x * 1.6 + 1.0) + far_light * 1.6) * inside * fire_gi_gain * vis;
 }
 
 // cor de corpo negro para uma temperatura normalizada

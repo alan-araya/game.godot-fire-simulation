@@ -30,6 +30,12 @@ void main() {
 
 	vl.y += (BUOYANCY * gs.y - WEIGHT * gs.x) * DT;
 
+	// depois do sopro o ar junto à boca acalma: uma expiração lenta, para a frente e
+	// para cima, que deixa o resto de fumaça sair em fio em vez de ser varrido
+	vec3 dm = w - (MOUTH + JET_DIR * 0.2);
+	float exhale = exp(-dot(dm, dm) / (0.3 * 0.3)) * min(MOUTH_SMOKE * 2.0, 1.0);
+	vl = mix(vl, JET_DIR * 0.9 + vec3(0.0, 0.7, 0.0), exhale * 0.85);
+
 	// o ar relaxa para um vento suave ao longo do sopro
 	vec3 wind = WIND_DIR * WIND;
 	vl = mix(wind, vl, exp(-DRAG * DT));

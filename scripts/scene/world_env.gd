@@ -9,7 +9,19 @@ const SKY_SHADER := preload("res://shaders/sky/night_sky.gdshader")
 const GROUND_SHADER := preload("res://shaders/spatial/ground.gdshader")
 const GROUND_TEX := preload("res://assets/textures/ground.png")
 
+## exposição e contraste da curva AgX (ajustáveis por --agx-exposure / --agx-contrast para testar)
+var agx_exposure := 0.5
+var agx_contrast := 1.45
+## luminância média em torno da qual a exposição automática trabalha, e o ganho dela
+const AUTO_EXPOSURE_MID := 0.25
+const AUTO_EXPOSURE_SCALE := 0.22
+
 var environment: Environment
+## "aces" (o do original) ou "agx" (preserva o matiz do fogo quando ele estoura)
+var tonemapper := "agx"
+## 0 = exposição fixa · 1 = o olho se adapta por inteiro ao brilho da cena
+var auto_exposure := 1.0
+var camera_attributes: CameraAttributesPractical
 var ground_material: ShaderMaterial
 var scorch := 0.0
 
@@ -30,10 +42,7 @@ func build(root: Node3D, world_env: WorldEnvironment, moon: DirectionalLight3D, 
 	# ambiente e reflexo vêm dos materiais (scene_ambient + fire_gi), não do céu
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	environment.tonemap_mode = Environment.TONE_MAPPER_ACES
-	# three: cor × exposição(0.9) / 0.6 antes da curva ACES; Godot: cor × exposição × 1.8.
-	environment.tonemap_exposure = 0.9 / 0.6 / 1.8
-	environment.tonemap_white = 16.0
+	set_tonemapper(tonemapper)
 	environment.glow_enabled = true
 	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	environment.glow_intensity = 0.32
@@ -46,6 +55,14 @@ func build(root: Node3D, world_env: WorldEnvironment, moon: DirectionalLight3D, 
 	for i in 7:
 		environment.set_glow_level(i, 0.6 if i < 5 else 0.0)
 	world_env.environment = environment
+
+	# ---- qualidade de imagem -------------------------------------------------
+	# SMAA nas bordas da geometria (o volume de fogo já é filtrado no tempo), debanding
+	# para os degradês escuros do céu não quebrarem em faixas, anisotrópico no máximo.
+	var viewport := root.get_viewport()
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+	viewport.use_debanding = true
+	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
 
 	# ---- luzes -------------------------------------------------------------
 	var shadow_size: int = quality.shadow
@@ -83,6 +100,45 @@ func build(root: Node3D, world_env: WorldEnvironment, moon: DirectionalLight3D, 
 	root.add_child(ground)
 
 	root.add_child(_build_ridge())
+
+
+## Tone mapping. A exposição de cada curva foi acertada para o mesmo cinza médio.
+func set_tonemapper(mapper: String) -> void:
+	tonemapper = "aces" if mapper == "aces" else "agx"
+	if tonemapper == "aces":
+		environment.tonemap_mode = Environment.TONE_MAPPER_ACES
+		# three: cor × exposição(0.9) / 0.6 antes da curva ACES; Godot: cor × exposição × 1.8.
+		environment.tonemap_exposure = 0.9 / 0.6 / 1.8
+		environment.tonemap_white = 16.0
+	else:
+		environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+		environment.tonemap_exposure = agx_exposure
+		environment.tonemap_agx_white = 16.29
+		environment.tonemap_agx_contrast = agx_contrast
+	# o AgX leva o brilho forte para o branco; um toque de saturação devolve o laranja das bordas
+	environment.adjustment_enabled = tonemapper == "agx"
+	environment.adjustment_saturation = 1.1
+
+
+## Adaptação do olho: a exposição cai quando o fogo toma a tela e sobe de volta no escuro.
+func setup_camera(camera: Camera3D) -> void:
+	camera_attributes = CameraAttributesPractical.new()
+	camera.attributes = camera_attributes
+	set_auto_exposure(auto_exposure)
+
+
+func set_auto_exposure(amount: float) -> void:
+	auto_exposure = clampf(amount, 0.0, 1.0)
+	if camera_attributes == null:
+		return
+	camera_attributes.auto_exposure_enabled = auto_exposure > 0.01
+	camera_attributes.auto_exposure_scale = AUTO_EXPOSURE_SCALE
+	camera_attributes.auto_exposure_speed = 0.9
+	# a luminância média é presa entre estes limites (ISO / 100) antes de virar exposição:
+	# quanto mais perto um do outro, menos o olho se adapta
+	var mid := AUTO_EXPOSURE_MID
+	camera_attributes.auto_exposure_min_sensitivity = 100.0 * mid * pow(2.0, -0.7 * auto_exposure)
+	camera_attributes.auto_exposure_max_sensitivity = 100.0 * mid * pow(2.0, 2.2 * auto_exposure)
 
 
 func set_scorch(value: float) -> void:

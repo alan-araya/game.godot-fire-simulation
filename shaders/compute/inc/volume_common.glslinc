@@ -7,13 +7,14 @@ layout(set = 0, binding = 0, std140) uniform VolumeParams {
 	vec4 cam_y;      // cima × tan(fov_y / 2) · w = quadro (0..63)
 	vec4 cam_z;      // frente · w = passos do raymarch
 	vec4 box_min;    // xyz · w = LUT_TMAX
-	vec4 box_size;   // xyz
+	vec4 box_size;   // xyz · w = força da sombra por ray tracing (0..1)
 	vec4 look0;      // espessura, borda, corpo da chama, brilho da chama
 	vec4 look1;      // frente de chama, claridade da fumaça, relevo, fogo na fumaça (perto)
 	vec4 look2;      // fogo na fumaça (longe), luar na fumaça, teto de brilho, filtro temporal
 	vec4 moon_dir;   // xyz
 	vec4 post;       // miragem de calor, vinheta, grão, tempo
 	vec4 sizes;      // largura e altura do alvo do raymarch · largura e altura da tela
+	vec4 lens;       // aberração cromática, risco anamórfico, cor da fuligem no fundo, anisotropia da fumaça (g)
 } V;
 
 #define THICKNESS     V.look0.x
@@ -28,6 +29,10 @@ layout(set = 0, binding = 0, std140) uniform VolumeParams {
 #define MOON_ON_SMOKE V.look2.y
 #define HOLD_HUE      V.look2.z
 #define HISTORY       V.look2.w
+#define LENS_CHROMA     V.lens.x
+#define LENS_STREAK     V.lens.y
+#define LENS_SOOT_TINT  V.lens.z
+#define SMOKE_PHASE_G   V.lens.w
 
 float sstep(float e0, float e1, float x) {
 	float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);

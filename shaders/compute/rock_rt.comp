@@ -1,0 +1,15 @@
+// Pedra: grava a posição atual (já derretida) de cada vértice no buffer de vértices
+// do BLAS de ray tracing, para a sombra da luz do fogo acompanhar a pedra que some.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#include "inc/rock_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2) uniform sampler2D state_tex;
+layout(set = 0, binding = 3, std430) writeonly buffer RtVertices { vec4 rt_position[]; };
+
+void main() {
+	int i = int(gl_GlobalInvocationID.x);
+	if (i >= COUNT) return;
+	rt_position[i] = vec4(displaced(base_jitter[i].xyz, texelFetch(state_tex, texel_of(i), 0).y), 1.0);
+}

@@ -39,8 +39,14 @@ void main() {
 	float presence = s.x + s.y + s.z
 		+ core
 		+ exp(dot(offc, offc) * -0.6) * IMPACT
-		+ sstep(0.8, 0.2, rock_sd(w)) * min(ROCK_SMOKE, 1.0);
+		+ sstep(0.8, 0.2, rock_sd(w)) * min(ROCK_SMOKE, 1.0)
+		+ exp(-dot(w - MOUTH, w - MOUTH) * 4.0) * MOUTH_SMOKE;
+
+	// a garganta ainda em brasa ilumina de leve a fumaça que sai da boca (sem isso o
+	// fio de fumaça fica invisível à noite: a luz do volume só vem do gás quente)
+	vec3 dm = w - MOUTH;
+	float throat = exp(-dot(dm, dm) / (0.35 * 0.35)) * MOUTH_SMOKE * 0.25;
 
 	float dim = exp(-extinction(s) * h * 0.1);
-	imageStore(dst, c, vec4(lut_r(s.y) * 0.07, dim * 0.992, 0.0, presence));
+	imageStore(dst, c, vec4(lut_r(s.y) * 0.07 + throat, dim * 0.992, 0.0, presence));
 }

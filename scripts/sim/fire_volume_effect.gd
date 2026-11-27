@@ -34,6 +34,17 @@ var look: Dictionary = {
 	"history": 0.55,
 }
 var post: Dictionary = {"haze": 0.012, "vignette": 0.55, "grain": 0.035}
+## Modelo de lente e de fumaça que o original não tem (0 em tudo = imagem do original).
+var lens: Dictionary = {
+	"chroma": 0.008,      # aberração cromática nas bordas (fração da tela)
+	"streak": 0.035,      # risco anamórfico do miolo do fogo
+	"soot_tint": 1.0,     # quanto a fumaça esquenta a cor do que está atrás dela
+	"phase_g": 0.35,      # anisotropia do espalhamento do luar na fumaça
+}
+const LENS_TUNABLES: Array = [
+	["chroma", "aberração cromática", 0.0, 0.06], ["streak", "risco anamórfico", 0.0, 0.4],
+	["soot_tint", "cor da fuligem no fundo", 0.0, 2.0], ["phase_g", "espalhamento da fumaça", 0.0, 0.8],
+]
 var post_time := 0.0
 var cam_near := 0.1
 var cam_far := 900.0
@@ -54,11 +65,15 @@ var _depth: RID
 var _raw: RID
 var _history: Array[RID] = []
 var _scene_copy: RID
+var _streak: Array[RID] = []
+var _lens_passes: Array[GpuKit.Pass] = []
 var _march: GpuKit.Pass
 var _resolve: Array[GpuKit.Pass] = []
 var _copy: GpuKit.Pass
 var _composite: Array[GpuKit.Pass] = []
 var _frame := 0
+var _streak_size := Vector2i(8, 8)
+var _lens_bright: Array[GpuKit.Pass] = []
 var _disposed := false
 
 
@@ -73,7 +88,7 @@ func setup(p_sim: FireSim, quality: Dictionary) -> void:
 	render_scale = quality.scale
 	max_width = quality.max_width
 	var zero := PackedFloat32Array()
-	zero.resize(12 * 4)
+	zero.resize(13 * 4)
 	zero.fill(0.0)
 	_params = kit.uniform_buffer(zero.to_byte_array())
 
@@ -116,6 +131,8 @@ func _render_callback(_effect_callback_type: int, render_data: RenderData) -> vo
 	kit.rd.capture_timestamp("fire:resolve")
 	kit.run(_resolve[i])
 	kit.run(_copy)
+	kit.run(_lens_bright[i])
+	kit.run_all(_lens_passes)
 	kit.run(_composite[i])
 	kit.rd.capture_timestamp("fire:volume_end")
 	_frame += 1
@@ -125,15 +142,23 @@ func _render_callback(_effect_callback_type: int, render_data: RenderData) -> vo
 func _rebuild(full: Vector2i, color: RID, depth: RID) -> void:
 	kit.release_pass(_march)
 	kit.release_pass(_copy)
+	for p in _lens_passes:
+		kit.release_pass(p)
+	_lens_passes.clear()
 	for p in _resolve:
 		kit.release_pass(p)
 	for p in _composite:
 		kit.release_pass(p)
+	for p in _lens_bright:
+		kit.release_pass(p)
+	_lens_bright.clear()
 	_resolve.clear()
 	_composite.clear()
 	if full != _full_size:
 		kit.release(_raw)
 		kit.release(_scene_copy)
+		for rid in _streak:
+			kit.release(rid)
 		for rid in _history:
 			kit.release(rid)
 		var s := minf(render_scale, float(max_width) / float(full.x))
@@ -141,6 +166,8 @@ func _rebuild(full: Vector2i, color: RID, depth: RID) -> void:
 		_raw = kit.texture_2d(volume_size, GpuKit.F_RGBA16F, "volumeRaw")
 		_history = [kit.texture_2d(volume_size, GpuKit.F_RGBA16F, "volumeA"), kit.texture_2d(volume_size, GpuKit.F_RGBA16F, "volumeB")]
 		_scene_copy = kit.texture_2d(full, GpuKit.F_RGBA16F, "sceneCopy")
+		_streak_size = Vector2i(maxi(8, ceili(full.x / 4.0)), maxi(8, ceili(full.y / 4.0)))
+		_streak = [kit.texture_2d(_streak_size, GpuKit.F_RGBA16F, "streakA"), kit.texture_2d(_streak_size, GpuKit.F_RGBA16F, "streakB")]
 		for rid in _history:
 			kit.clear_2d(rid, volume_size)
 	_full_size = full
@@ -154,15 +181,26 @@ func _rebuild(full: Vector2i, color: RID, depth: RID) -> void:
 
 	_march = kit.make_pass("volume_march", [
 		GpuKit.ubo(_params), GpuKit.tex(lin, sim.gas[0]), GpuKit.tex(lin, sim.light[0]), GpuKit.tex(lin, sim.light_far[0]),
-		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.img(_raw)], vol_groups)
+		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.tex(lin, sim.vis[0]), GpuKit.img(_raw)], vol_groups)
 	_copy = kit.make_pass("volume_scene_copy", [GpuKit.img(color), GpuKit.img(_scene_copy)], full_groups)
+	# risco anamórfico: brilho forte em 1/4 da resolução, desfocado só na horizontal
+	# (4 passes com passo crescente; começa e termina em _streak[0])
+	var streak_groups := GpuKit.groups_2d(_streak_size)
+	for i in 2:
+		_lens_bright.append(kit.make_pass("lens_bright", [GpuKit.ubo(_params), GpuKit.tex(lin, _scene_copy), GpuKit.tex(lin, _history[i]), GpuKit.img(_streak[0])], streak_groups, {}, "lensBright%d" % i))
+	var blur_step := 1
+	for i in 4:
+		_lens_passes.append(kit.make_pass("lens_blur", [GpuKit.tex(lin, _streak[i % 2]), GpuKit.img(_streak[(i + 1) % 2])], streak_groups, {"STEP": blur_step}, "lensBlur%d" % blur_step))
+		blur_step *= 3
+
 	for i in 2:
 		# quadro par: grava em A lendo B; quadro ímpar: o contrário
 		var out := _history[i]
 		var prev := _history[1 - i]
 		_resolve.append(kit.make_pass("volume_resolve", [GpuKit.ubo(_params), GpuKit.tex(near, _raw), GpuKit.tex(near, prev), GpuKit.img(out)], vol_groups))
 		_composite.append(kit.make_pass("volume_composite", [
-			GpuKit.ubo(_params), GpuKit.tex(lin, _scene_copy), GpuKit.tex(lin, out), GpuKit.tex(kit.linear_repeat, sim.noise_tex), GpuKit.img(color)], full_groups))
+			GpuKit.ubo(_params), GpuKit.tex(lin, _scene_copy), GpuKit.tex(lin, out), GpuKit.tex(kit.linear_repeat, sim.noise_tex),
+			GpuKit.tex(lin, _streak[0]), GpuKit.img(color)], full_groups))
 
 
 ## Espelho do bloco VolumeParams de inc/volume_common.glslinc (std140, só vec4).
@@ -180,12 +218,13 @@ func _pack_params(scene_data: RenderSceneData, full: Vector2i) -> PackedByteArra
 		up.x, up.y, up.z, float(_frame % 64),
 		fwd.x, fwd.y, fwd.z, float(steps),
 		FireConfig.BOX_MIN.x, FireConfig.BOX_MIN.y, FireConfig.BOX_MIN.z, FireConfig.LUT_TMAX,
-		FireConfig.BOX_SIZE.x, FireConfig.BOX_SIZE.y, FireConfig.BOX_SIZE.z, 0.0,
+		FireConfig.BOX_SIZE.x, FireConfig.BOX_SIZE.y, FireConfig.BOX_SIZE.z, sim.rt_strength,
 		look.thickness, look.edge, look.flame_body, look.emit_gain,
 		look.front_boost, look.smoke_albedo, look.relief, look.fire_on_smoke,
 		look.far_on_smoke, look.moon_on_smoke, look.hold_hue, look.history,
 		moon.x, moon.y, moon.z, 0.0,
 		post.haze, post.vignette, post.grain, post_time,
 		float(volume_size.x), float(volume_size.y), float(full.x), float(full.y),
+		lens.chroma, lens.streak, lens.soot_tint, lens.phase_g,
 	])
 	return f.to_byte_array()

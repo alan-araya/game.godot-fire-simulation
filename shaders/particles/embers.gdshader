@@ -23,6 +23,9 @@ uniform vec3 jet_dir = vec3(1.0, 0.0, 0.0);
 uniform vec3 rock_center = vec3(2.4, 1.2, 0.0);
 uniform float rock_radius = 1.35;
 uniform float jet_speed = 34.0;
+// Volume dos emissores: 1.05 = regiões de nascimento 5% maiores e 5% mais brasas
+// por segundo (a quantidade de partículas sobe junto, em embers.gd).
+uniform float emitter_volume = 1.05;
 
 uint pcg(uint v) {
 	uint state = v * 747796405u + 2891336453u;
@@ -60,26 +63,26 @@ void process() {
 		float w_impact = impact * 0.55;
 		float w_jet = fire * 0.3;
 		float w_glow = glow * 0.12;
-		float chance = (w_impact + w_jet + w_glow) * dt * 1.1;
+		float chance = (w_impact + w_jet + w_glow) * dt * 1.1 * emitter_volume;
 
 		if (rnd(INDEX, 12u) < chance) {
 			float sel = rnd(INDEX, 11u) * (w_impact + w_jet + w_glow);
 			if (sel < w_impact) {
 				// faíscas arrancadas da pedra no ponto de impacto
 				vec3 d = normalize(rnd_dir(INDEX, 20u) - jet_dir * 1.2);
-				pos = rock_center + d * (rock_radius * 0.95);
+				pos = rock_center + d * (rock_radius * 0.95 * emitter_volume);
 				vel = d * (rnd(INDEX, 24u) * 9.0 + 2.0) + vec3(0.0, rnd(INDEX, 25u) * 5.0, 0.0) + jet_dir * 4.0;
 				total = rnd(INDEX, 26u) * 1.6 + 0.5;
 			} else if (sel < w_impact + w_jet) {
 				// fagulhas dentro do jato
 				float along = rnd(INDEX, 30u) * 5.0;
-				pos = mouth + jet_dir * along + rnd_dir(INDEX, 31u) * (along * 0.12 + 0.15);
+				pos = mouth + jet_dir * along + rnd_dir(INDEX, 31u) * ((along * 0.12 + 0.15) * emitter_volume);
 				vel = jet_dir * (jet_speed * (rnd(INDEX, 34u) * 0.5 + 0.35)) + rnd_dir(INDEX, 35u) * 3.0;
 				total = rnd(INDEX, 38u) * 0.9 + 0.35;
 			} else {
 				// brasas subindo da pedra / lava
 				vec3 d = normalize(rnd_dir(INDEX, 40u));
-				pos = rock_center + d * (rock_radius * 0.8) * vec3(1.0, 0.5, 1.0);
+				pos = rock_center + d * (rock_radius * 0.8 * emitter_volume) * vec3(1.0, 0.5, 1.0);
 				vel = vec3(d.x, rnd(INDEX, 43u) * 2.0 + 0.6, d.z);
 				total = rnd(INDEX, 44u) * 2.4 + 1.0;
 			}

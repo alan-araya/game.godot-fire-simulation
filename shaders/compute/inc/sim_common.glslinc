@@ -18,7 +18,7 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 	vec4 force2;       // empurrão, confinamento, sub-grade, viscosidade
 	vec4 force3;       // turbulência, abraço na pedra, raio da pedra, fumaça da pedra
 	vec4 rock_base;    // xyz · w = LUT_TMAX
-	vec4 rock_center;  // xyz
+	vec4 rock_center;  // xyz · w = fumaça saindo da boca (0..1)
 	vec4 moon_dir;     // xyz
 	vec4 wind_dir;     // xyz
 } P;
@@ -58,6 +58,7 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 #define ROCK_BASE    P.rock_base.xyz
 #define LUT_TMAX     P.rock_base.w
 #define ROCK_CENTER  P.rock_center.xyz
+#define MOUTH_SMOKE  P.rock_center.w
 #define MOON_DIR     P.moon_dir.xyz
 #define WIND_DIR     P.wind_dir.xyz
 
@@ -120,6 +121,17 @@ float rock_sd(vec3 w) {
 }
 #endif
 
+#ifdef USE_NOISE
+// Fumaça que escapa da boca depois que o sopro para: uma bolha pequena logo à
+// frente dos dentes, rasgada por ruído para sair em fios e não como uma bola.
+float mouth_puff(vec3 w) {
+	vec3 d = w - (MOUTH + JET_DIR * 0.2);
+	float blob = exp(-dot(d, d) / (0.15 * 0.15));
+	float wisp = noise_a(w * 1.7 + vec3(TIME * 0.33, TIME * -0.55, 0.2));
+	return blob * MOUTH_SMOKE * (0.25 + wisp * 1.2);
+}
+#endif
+
 #ifdef USE_BEAM
 // o sopro: um cone da boca até a pedra, que serpenteia e "respira"
 void beam_at(vec3 w, out float core, out float pulse, out float t) {
@@ -138,10 +150,28 @@ void beam_at(vec3 w, out float core, out float pulse, out float t) {
 }
 #endif
 
+// Velocidade num ponto qualquer da caixa.
+//  - grade colocada (padrão): o vetor inteiro mora no centro da célula, uma amostra
+//  - grade escalonada (define MAC): cada componente mora numa face (u em x-, v em y-,
+//    w em z-), então cada uma é amostrada meia célula deslocada no seu eixo
+#ifdef MAC
+vec3 vel_at(sampler3D vel_field, vec3 uvw) {
+	vec3 o = 0.5 / vec3(textureSize(vel_field, 0));
+	return vec3(
+		SAMPLE(vel_field, uvw + vec3(o.x, 0.0, 0.0)).x,
+		SAMPLE(vel_field, uvw + vec3(0.0, o.y, 0.0)).y,
+		SAMPLE(vel_field, uvw + vec3(0.0, 0.0, o.z)).z);
+}
+#else
+vec3 vel_at(sampler3D vel_field, vec3 uvw) {
+	return SAMPLE(vel_field, uvw).xyz;
+}
+#endif
+
 // retrocesso RK2 em uvw; scale converte m/s em uvw por passo
 vec3 backtrace(sampler3D vel_field, vec3 uvw, vec3 scale) {
-	vec3 v1 = SAMPLE(vel_field, uvw).xyz;
-	vec3 v2 = SAMPLE(vel_field, uvw - v1 * scale * 0.5).xyz;
+	vec3 v1 = vel_at(vel_field, uvw);
+	vec3 v2 = vel_at(vel_field, uvw - v1 * scale * 0.5);
 	return uvw - v2 * scale;
 }
 

@@ -35,6 +35,9 @@ var vertex_count := 0
 
 var kit: GpuKit
 var sim: FireSim
+var rt: RtScene
+var _rt_id := -1
+var _rt_pass: GpuKit.Pass
 
 var _base_point: Vector3
 var _dirs := PackedVector3Array()
@@ -80,9 +83,10 @@ var _drip_size := PackedFloat32Array()
 var _drip_cursor := 0
 
 
-func setup(p_kit: GpuKit, p_sim: FireSim) -> void:
+func setup(p_kit: GpuKit, p_sim: FireSim, p_rt: RtScene = null) -> void:
 	kit = p_kit
 	sim = p_sim
+	rt = p_rt
 	_base_point = Vector3(FireConfig.ROCK_CENTER.x, 0.0, FireConfig.ROCK_CENTER.z)
 
 	_noise.noise_type = FastNoiseLite.TYPE_PERLIN
@@ -271,6 +275,14 @@ func _create_gpu() -> void:
 		GpuKit.ubo(_params), GpuKit.ssbo(_static_buf), GpuKit.tex(near, _base_normal_tex),
 		GpuKit.tex(near, _state[0]), GpuKit.ssbo(_stats_buf)], Vector3i(1, 1, 1))
 
+	# ray tracing: a pedra entra na cena de sombra com os vértices já derretidos
+	if rt != null and rt.supported:
+		_rt_id = rt.add_dynamic(n, 16, _indices, null)
+		if _rt_id >= 0:
+			_rt_pass = kit.make_pass("rock_rt", [
+				GpuKit.ubo(_params), GpuKit.ssbo(_static_buf), GpuKit.tex(near, _state[0]),
+				GpuKit.ssbo(rt.vertex_buffer(_rt_id))], Vector3i(ceili(n / 64.0), 1, 1))
+
 	var bin_groups := GpuKit.groups_2d(FireSim.SHAPE_SIZE)
 	for mode in 4:
 		var g := Vector3i(ceili(n / 64.0), 1, 1) if mode == 1 else bin_groups
@@ -413,6 +425,7 @@ func _gpu_reset(static_bytes: PackedByteArray) -> void:
 	kit.clear_2d(_state[1], _tex_size, GpuKit.F_RGBA32F)
 	kit.run(_finalize_base_pass)
 	kit.run_all(_shape_passes)
+	_gpu_rt_vertices()
 
 
 func reset() -> void:
@@ -431,6 +444,8 @@ func reset() -> void:
 	_stats_pending = false
 	_hide_all_drips()
 	_pool.visible = false
+	if rt != null:
+		rt.set_enabled(_rt_id, true)
 	_build_shape()
 	_update_obstacle()
 
@@ -455,10 +470,18 @@ func _gpu_update(params: PackedByteArray, write_shape: bool, epoch: int) -> void
 	kit.run(_finalize_pass)
 	if write_shape:
 		kit.run_all(_shape_passes)
+		_gpu_rt_vertices()
 	if not _stats_pending:
 		kit.run(_stats_pass)
 		_stats_pending = true
 		kit.rd.buffer_get_data_async(_stats_buf, _on_stats.bind(epoch))
+
+
+func _gpu_rt_vertices() -> void:
+	if _rt_id < 0:
+		return
+	kit.run(_rt_pass)
+	rt.mark_dirty(_rt_id)
 
 
 func _gpu_shape(params: PackedByteArray) -> void:
@@ -510,6 +533,8 @@ func update(dt: float, time: float, impact: float, jet_dir: Vector3) -> void:
 		_mesh_instance.visible = false
 		_finish = 0.0
 		_hot_valid = false
+		if rt != null:
+			rt.set_enabled(_rt_id, false)
 		RenderingServer.call_on_render_thread(_gpu_shape.bind(_pack_params(dt, impact, jet_dir, time)))
 
 	_update_drips(dt)

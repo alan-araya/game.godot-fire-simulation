@@ -54,7 +54,7 @@ void main() {
 
 	// gás que desacelera (em relação ao vento) perde calor mais rápido, e o calor
 	// perdido vira fuligem: o jato rápido fica limpo, a fumaça nasce das chamas
-	vec3 air = SAMPLE(vel_tex, uvw).xyz - WIND_DIR * WIND;
+	vec3 air = vel_at(vel_tex, uvw) - WIND_DIR * WIND;
 	float slow = 1.0 - sstep(5.0, 16.0, length(air));
 	float before = T;
 	T = max(T * exp(-COOL * (slow * 1.2 + 1.0) * DT) - T * T * T * T * DT * 0.4, 0.0);
@@ -65,6 +65,13 @@ void main() {
 	float sd = rock_sd(w);
 	float n = noise_a(w * 0.9 + vec3(0.0, TIME * -0.2, 0.0));
 	soot += sstep(0.35, 0.05, sd) * ROCK_SMOKE * n * DT;
+
+	// resto de fumaça na boca quando ele para de cuspir: pouca fuligem, morna o
+	// bastante para subir e com um fundo de brasa bem fraco junto aos dentes
+	// (a LUT começa a acender em ~0,1; aqui o miolo fica em ~0,2)
+	float puff = mouth_puff(w);
+	soot += puff * 16.0 * DT;
+	T = max(T, puff * 0.4);
 
 	// piso: resíduo invisível some de vez, senão a região nunca volta a ficar inativa
 	soot = max(soot - 0.0004, 0.0);

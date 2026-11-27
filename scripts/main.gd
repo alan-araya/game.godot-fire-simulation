@@ -9,6 +9,11 @@ extends Node3D
 ##   --studio              liga a luz de estúdio
 ##   --hud=0               esconde o HUD
 ##   --shot=<png>          grava um screenshot; --shot-after=<s> (padrão 6); --quit-after-shot
+##   --shot-times=t1,t2,...  com --shot: grava um screenshot em cada instante (<png>_<t>.png)
+##   --solver=mac|colocada   grade da velocidade: escalonada (faces) ou colocada (centro, original)
+##   --gasvel=faces|centro   (só MAC) de onde o gás lê a velocidade: faces (fiel) ou centro (barato)
+##   --jacobi=<n>            troca o número de iterações do solver de pressão (para comparar)
+##   --diag                  com --profile: imprime também a divergência antes/depois da projeção
 ##   --profile=<s>         imprime fps, passos/s e tempo de GPU por etapa a cada s segundos
 ##   --quit-after=<s>      fecha sozinho
 ##   --vsync=<0..3>        modo de vsync · --max-fps=<n> limite de quadros
@@ -16,6 +21,12 @@ extends Node3D
 ##   --switch-to=<preset> --switch-after=<s>   troca de preset em execução
 ##   --window=<LxA> --window-after=<s>         redimensiona a janela
 ##   --reset-after=<s>                         nova rocha (tecla R)
+##   --set=chave=valor[,chave=valor]            muda parâmetros do solver (FireSim.u) na partida
+##   --tonemap=aces|agx      curva de tone mapping (padrão agx)
+##   --auto-exposure=<0..1>  adaptação do olho (padrão 1; 0 = exposição fixa)
+##   --lens=0                desliga o modelo de lente (aberração, risco, cor da fuligem, espalhamento)
+##   --fullscreen            tela cheia (F11 alterna)
+##   --rt=0                                    desliga a sombra por ray tracing (para comparar)
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
 const SIM_DT := FireConfig.SIM_DT
@@ -32,6 +43,7 @@ var args: Dictionary = {}
 var quality: Dictionary
 var kit: GpuKit
 var sim: FireSim
+var rt: RtScene
 var volume: FireVolumeEffect
 var world: WorldEnv
 var rock: Rock
@@ -48,6 +60,8 @@ var fire_mid := 0.0
 var impact := 0.0
 var jet_front := 0.0
 var jet_tail := 0.0
+## quanto a garganta "aqueceu" com o sopro: alimenta a fumaça que sai da boca ao parar
+var throat_heat := 0.0
 var sim_time := 0.0
 
 var _acc := 0.0
@@ -64,6 +78,9 @@ var _sim_steps := 0
 var _profile_every := 0.0
 var _profile_clock := 0.0
 var _shot_done := false
+var _shot_times: Array[float] = []
+var _shot_index := 0
+var _shot_busy := false
 var _cpu_sim_ms := 0.0
 var _gi_gain := 2.2
 var _dbg_process_ms := 0.0
@@ -73,6 +90,13 @@ var _dbg_t0 := 0
 func _ready() -> void:
 	args = _parse_args()
 	quality = FireConfig.resolve(FireConfig.requested if FireConfig.requested != "" else str(args.get("q", "")))
+
+	if args.has("solver"):
+		quality["solver"] = "colocada" if str(args.solver) == "colocada" else "mac"
+	if args.has("gasvel"):
+		quality["gas_velocity"] = "centro" if str(args.gasvel) == "centro" else "faces"
+	if args.has("jacobi"):
+		quality["jacobi"] = maxi(2, int(args.jacobi) & ~1)
 
 	# o HUD entra primeiro, com a tela de abertura, enquanto os shaders compilam
 	hud = Hud.new()
@@ -95,7 +119,11 @@ func _ready() -> void:
 	if not kit.ok:
 		return
 	var t0 := Time.get_ticks_msec()
-	sim = FireSim.new(kit, quality)
+	# ray tracing por hardware (opcional: --rt=0 desliga; sem suporte, segue sem sombra do fogo)
+	rt = RtScene.new(kit)
+	if str(args.get("rt", "1")) == "0":
+		rt.supported = false
+	sim = FireSim.new(kit, quality, rt)
 	if not sim.ready:
 		push_error("Dracarys: a simulação não iniciou (veja os erros de shader acima).")
 		return
@@ -105,22 +133,32 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set(&"fire_light_far", sim.light_far_texture.get_rid())
 	RenderingServer.global_shader_parameter_set(&"fire_noise", sim.noise_texture.get_rid())
 	RenderingServer.global_shader_parameter_set(&"fire_lut", sim.lut_texture.get_rid())
+	RenderingServer.global_shader_parameter_set(&"fire_light_vis", sim.vis_texture.get_rid())
+	RenderingServer.global_shader_parameter_set(&"fire_rt_strength", sim.rt_strength)
 	RenderingServer.global_shader_parameter_set(&"fire_gi_gain", 2.2)
 	RenderingServer.global_shader_parameter_set(&"fire_studio", 0.0)
 	RenderingServer.global_shader_parameter_set(&"fire_breath", 0.0)
 
 	world = WorldEnv.new()
+	world.tonemapper = str(args.get("tonemap", "agx"))
+	world.auto_exposure = float(args.get("auto-exposure", 1.0))
+	world.agx_exposure = float(args.get("agx-exposure", world.agx_exposure))
+	world.agx_contrast = float(args.get("agx-contrast", world.agx_contrast))
 	world.build(self, world_environment, moon, studio_key, quality)
+	world.setup_camera(camera)
+	if args.has("fullscreen"):
+		get_window().mode = Window.MODE_FULLSCREEN
 	_setup_lights()
 
 	rock = Rock.new()
 	rock.name = "Rock"
 	add_child(rock)
-	rock.setup(kit, sim)
+	rock.setup(kit, sim, rt)
 
 	dragon = Dragon.new()
 	add_child(dragon)
 	dragon.setup()
+	dragon.register_rt(rt)
 	dragon.visible = not args.has("no-dragon")
 
 	embers = Embers.new()
@@ -133,10 +171,19 @@ func _ready() -> void:
 	volume.setup(sim, quality)
 	volume.cam_near = camera.near
 	volume.cam_far = camera.far
+	if str(args.get("lens", "1")) == "0":
+		volume.lens = {"chroma": 0.0, "streak": 0.0, "soot_tint": 0.0, "phase_g": 0.0}
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [volume]
 	if not args.has("no-volume"):
 		camera.compositor = compositor
+
+	for pair in str(args.get("set", "")).split(",", false):
+		var kv := pair.split("=")
+		if kv.size() == 2 and sim.u.has(kv[0]):
+			sim.u[kv[0]] = float(kv[1])
+		else:
+			push_warning("--set: parâmetro desconhecido: " + pair)
 
 	_apply_camera_arg(str(args.get("cam", "")))
 	if args.has("studio"):
@@ -147,9 +194,10 @@ func _ready() -> void:
 	if args.has("panel"):
 		hud.toggle_panel()
 
-	print("Dracarys: preset %s%s · grade %dx%dx%d (%.1f M voxels) · GPU %s · shaders em %d ms" % [
-		quality.name, " (auto)" if quality.auto else "", sim.grid.x, sim.grid.y, sim.grid.z, sim.cells / 1e6,
-		RenderingServer.get_video_adapter_name(), Time.get_ticks_msec() - t0])
+	print("Dracarys: preset %s%s · grade %dx%dx%d (%.1f M voxels) · solver %s · GPU %s · ray tracing %s · shaders em %d ms" % [
+		quality.name, " (auto)" if quality.auto else "", sim.grid.x, sim.grid.y, sim.grid.z, sim.cells / 1e6, sim.solver,
+		RenderingServer.get_video_adapter_name(), ("ligado (%d malhas)" % rt.items.size()) if rt.supported else "desligado",
+		Time.get_ticks_msec() - t0])
 	_booted = true
 
 
@@ -160,7 +208,7 @@ func _exit_tree() -> void:
 		camera.compositor = null
 	if volume != null:
 		volume.dispose()
-	for key: StringName in [&"fire_light_near", &"fire_light_far", &"fire_noise", &"fire_lut"]:
+	for key: StringName in [&"fire_light_near", &"fire_light_far", &"fire_light_vis", &"fire_noise", &"fire_lut"]:
 		RenderingServer.global_shader_parameter_set(key, RID())
 	# os materiais guardam Texture*RD: solte-as antes de liberar as texturas do RD
 	if embers != null:
@@ -187,12 +235,32 @@ func _build_panel() -> void:
 	var env := world.environment
 	hud.panel.add_section("Fluido", TunablesPanel.items_for(sim.u, FireSim.TUNABLES))
 	hud.panel.add_section("Aparência do gás", TunablesPanel.items_for(volume.look, FireVolumeEffect.TUNABLES))
+	hud.panel.add_section("Brasas", [
+		{"label": "volume dos emissores", "lo": 0.5, "hi": 2.0,
+			"getter": func() -> float: return embers.emitter_volume,
+			"setter": func(v: float) -> void: embers.emitter_volume = v},
+	])
+	var lens_items := TunablesPanel.items_for(volume.lens, FireVolumeEffect.LENS_TUNABLES)
+	lens_items.append_array([
+		{"label": "tone mapping (0 ACES · 1 AgX)", "lo": 0.0, "hi": 1.0,
+			"getter": func() -> float: return 1.0 if world.tonemapper == "agx" else 0.0,
+			"setter": func(v: float) -> void: world.set_tonemapper("agx" if v >= 0.5 else "aces")},
+		{"label": "exposição automática", "lo": 0.0, "hi": 1.0,
+			"getter": func() -> float: return world.auto_exposure,
+			"setter": func(v: float) -> void: world.set_auto_exposure(v)},
+	])
+	hud.panel.add_section("Lente e cor", lens_items)
 	hud.panel.add_section("Cena", [
 		{"label": "luz do fogo na cena", "lo": 0.0, "hi": 8.0,
 			"getter": func() -> float: return _gi_gain,
 			"setter": func(v: float) -> void:
 				_gi_gain = v
 				RenderingServer.global_shader_parameter_set(&"fire_gi_gain", v)},
+		{"label": "sombra do fogo (ray tracing)", "lo": 0.0, "hi": 1.0,
+			"getter": func() -> float: return sim.rt_strength,
+			"setter": func(v: float) -> void:
+				sim.rt_strength = v if rt.supported else 0.0
+				RenderingServer.global_shader_parameter_set(&"fire_rt_strength", sim.rt_strength)},
 		{"label": "exposição", "lo": 0.2, "hi": 3.0,
 			"getter": func() -> float: return env.tonemap_exposure * 0.6 * 1.8,
 			"setter": func(v: float) -> void: env.tonemap_exposure = v / 0.6 / 1.8},
@@ -252,6 +320,8 @@ func _apply_camera_arg(cam_name: String) -> void:
 			camera.place(Vector3(-1.0, 16.0, 9.0), Vector3(-1.0, 1.5, 0.0))
 		"ref":
 			camera.place(Vector3(-3.0, 3.0, 13.5), Vector3(-2.0, 2.4, 0.0))
+		"behind":
+			camera.place(Vector3(-11.0, 10.5, 15.0), Vector3(-4.5, 1.2, 0.0))
 		"dragon":
 			camera.place(Vector3(-1.5, 4.2, 13.0), Vector3(-9.5, 3.4, 0.0))
 		"head":
@@ -284,6 +354,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.toggle_panel()
 				KEY_H:
 					hud.toggle_hidden()
+				KEY_F11:
+					var window := get_window()
+					window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 				KEY_ESCAPE:
 					get_tree().quit()
 
@@ -320,6 +393,14 @@ func _sim_step() -> void:
 
 	var impact_on := 1.0 if (jet_front >= reach - 0.4 and jet_tail < reach) else 0.0
 	impact += (impact_on - impact) * minf(1.0, dt * 5.0)
+
+	# garganta: aquece em ~1,5 s de sopro; ao soltar, o resto vira um fio de fumaça
+	# que some em poucos segundos (só depois que a cauda do jato deixou a boca)
+	if firing:
+		throat_heat = minf(1.0, throat_heat + dt / 1.5)
+	else:
+		throat_heat *= exp(-dt / 1.3)
+	sim.u.mouth_smoke = 0.0 if firing else throat_heat * smoothstep(0.3, 1.2, jet_tail if jet_front > 0.0 else 9.0)
 
 	sim.u.jet_front = jet_front
 	sim.u.jet_tail = jet_tail
@@ -370,6 +451,11 @@ func _process(delta: float) -> void:
 		_acc -= SIM_DT
 		steps += 1
 	if steps > 0:
+		# cena de sombra: corpo do dragão a cada 3 frames, TLAS com as poses atuais todo frame
+		if rt.supported:
+			if _frame % 3 == 0:
+				RenderingServer.call_on_render_thread(rt.update_vertices.bind(dragon.rt_body_id(), dragon.rt_body_vertices()))
+			RenderingServer.call_on_render_thread(rt.build.bind(rt.capture_transforms()))
 		RenderingServer.call_on_render_thread(sim.relight)
 	_cpu_sim_ms = lerpf(_cpu_sim_ms, (Time.get_ticks_usec() - cpu0) / 1000.0, 0.1)
 
@@ -442,6 +528,10 @@ func _measure(dt: float) -> void:
 			_profile_clock = 0.0
 			print("PERF t=%.1fs fps=%.1f sim=%.1f Hz frame=%.2f ms volume=%dx%d | %s" % [
 				_clock, fps, sim_rate, 1000.0 / maxf(fps, 0.001), volume.volume_size.x, volume.volume_size.y, _gpu_times()])
+			if args.has("diag"):
+				var d := sim.measure_divergence()
+				print("DIAG divergência RMS antes=%.3f depois=%.3f 1/s (sobra %.1f%%) · resíduo do Jacobi %.3f (%.1f%%) · %d células livres · %d iterações" % [
+					d.before, d.after, 100.0 * d.after / maxf(d.before, 1e-9), d.solver, 100.0 * d.solver / maxf(d.before, 1e-9), d.cells, int(quality.jacobi)])
 			print("ROCK derretida=%.3f calor médio=%.3f pico=%.3f fumaça=%.2f brilho=%.2f impacto=%.2f" % [
 				rock.melted, rock.avg_heat, rock.peak_heat, rock.smoke, rock.glow, impact])
 
@@ -465,6 +555,9 @@ func _gpu_times() -> String:
 func _auto_shot() -> void:
 	if _shot_done or not args.has("shot"):
 		return
+	if args.has("shot-times"):
+		_auto_shot_series()
+		return
 	if _clock < float(args.get("shot-after", 6.0)):
 		return
 	_shot_done = true
@@ -476,3 +569,26 @@ func _auto_shot() -> void:
 	print("SHOT %s (%dx%d) err=%d fps=%.1f sim=%.1f Hz" % [path, image.get_width(), image.get_height(), err, fps, sim_rate])
 	if args.has("quit-after-shot"):
 		get_tree().quit()
+
+
+## Série de screenshots numa execução só (para acompanhar a simulação no tempo).
+func _auto_shot_series() -> void:
+	if _shot_times.is_empty():
+		for t in str(args["shot-times"]).split(",", false):
+			_shot_times.append(float(t))
+	if _shot_busy or _shot_index >= _shot_times.size() or _clock < _shot_times[_shot_index]:
+		return
+	_shot_busy = true
+	var stamp := _shot_times[_shot_index]
+	await RenderingServer.frame_post_draw
+	var image := get_viewport().get_texture().get_image()
+	var path := "%s_%05.1f.png" % [str(args.shot).get_basename(), stamp]
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	image.save_png(path)
+	print("SHOT %s fps=%.1f sim=%.1f Hz derretida=%.2f" % [path.get_file(), fps, sim_rate, rock.melted])
+	_shot_index += 1
+	_shot_busy = false
+	if _shot_index >= _shot_times.size():
+		_shot_done = true
+		if args.has("quit-after-shot"):
+			get_tree().quit()

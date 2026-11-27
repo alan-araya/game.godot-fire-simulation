@@ -1,16 +1,36 @@
-// Composição do gás sobre a cena, direto no buffer de cor HDR (antes do glow e
-// do tone mapping do Godot):
+// Composição do gás sobre a cena, direto no buffer de cor HDR (antes da exposição
+// automática, do glow e do tone mapping do Godot), com o modelo de lente:
 //   - miragem de calor: o ar quente distorce o que está atrás do fogo
-//   - vol.a = quanto do fundo sobra depois do gás
+//   - vol.a = quanto do fundo sobra depois do gás; a fumaça tira mais azul do que
+//     vermelho do que está atrás dela (fuligem), então o fundo sai puxado para o quente
+//   - aberração cromática: vermelho e azul focam um pouco fora do verde nas bordas
+//   - risco anamórfico do miolo do fogo
 //   - vinheta e grão
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
 layout(set = 0, binding = 1) uniform sampler2D scene_tex;   // cópia da cena
 layout(set = 0, binding = 2) uniform sampler2D vol_tex;     // raymarch filtrado
 layout(set = 0, binding = 3) uniform sampler3D noise_tex;
-layout(set = 0, binding = 4, rgba16f) uniform writeonly image2D dst;   // cor da cena
+layout(set = 0, binding = 4) uniform sampler2D streak_tex;  // risco anamórfico (1/4 da resolução)
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image2D dst;   // cor da cena
 
 #include "inc/volume_common.glslinc"
+
+// expoente da transmissão por canal: exp(-τ·k) = a^k, com a = exp(-τ) vindo do raymarch
+const vec3 SOOT_SPECTRUM = vec3(0.86, 1.0, 1.22);
+
+float g_aspect;
+
+// cena + gás num ponto da tela
+vec3 shade(vec2 uv) {
+	float time = V.post.w;
+	vec4 vol = textureLod(vol_tex, uv, 0.0);
+	vec2 haze_noise = textureLod(noise_tex, vec3(uv * vec2(g_aspect, 1.0) * 2.6 + vec2(0.0, time * 0.35), time * 0.23), 0.0).xy - 0.5;
+	float heat = sstep(0.0, 0.5, (1.0 - vol.a) + dot(vol.rgb, vec3(0.05)));
+	vec3 background = textureLod(scene_tex, uv + haze_noise * heat * V.post.x, 0.0).rgb;
+	vec3 through = pow(vec3(max(vol.a, 1e-5)), mix(vec3(1.0), SOOT_SPECTRUM, LENS_SOOT_TINT));
+	return background * through + vol.rgb;
+}
 
 void main() {
 	ivec2 c = ivec2(gl_GlobalInvocationID.xy);
@@ -18,25 +38,27 @@ void main() {
 	if (any(greaterThanEqual(c, size))) return;
 
 	vec2 uv = (vec2(c) + 0.5) / vec2(size);
-	float haze = V.post.x;
-	float vignette_amount = V.post.y;
-	float grain = V.post.z;
-	float time = V.post.w;
-	float aspect = float(size.x) / float(size.y);
-
-	vec4 vol = textureLod(vol_tex, uv, 0.0);
-
-	vec2 haze_noise = textureLod(noise_tex, vec3(uv * vec2(aspect, 1.0) * 2.6 + vec2(0.0, time * 0.35), time * 0.23), 0.0).xy - 0.5;
-	float heat = sstep(0.0, 0.5, (1.0 - vol.a) + dot(vol.rgb, vec3(0.05)));
-	vec3 background = textureLod(scene_tex, uv + haze_noise * heat * haze, 0.0).rgb;
-
-	vec3 hdr = background * vol.a + vol.rgb;
-
+	g_aspect = float(size.x) / float(size.y);
 	vec2 centered = uv - 0.5;
-	float vignette = 1.0 - dot(centered, centered) * vignette_amount * 1.6;
-	float grain_noise = fract(sin(dot(uv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	float r2 = dot(centered, centered);
+
+	vec3 hdr;
+	float spread = LENS_CHROMA * r2;
+	if (spread > 1e-5) {
+		hdr = vec3(shade(uv - centered * spread).r, shade(uv).g, shade(uv + centered * spread).b);
+	} else {
+		hdr = shade(uv);
+	}
+
+	hdr += textureLod(streak_tex, uv, 0.0).rgb * LENS_STREAK;
+
+	float vignette = 1.0 - r2 * V.post.y * 1.6;
 	vec3 graded = hdr * vignette;
-	graded += (graded + 0.02) * grain_noise * grain * 4.0;
+
+	// grão: ruído por pixel que muda a cada quadro, mais forte nos tons médios e escuros
+	float time = V.post.w;
+	float grain_noise = fract(sin(dot(uv + fract(time), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+	graded += (graded + 0.02) * grain_noise * V.post.z * 4.0;
 
 	imageStore(dst, c, vec4(max(graded, vec3(0.0)), 1.0));
 }
