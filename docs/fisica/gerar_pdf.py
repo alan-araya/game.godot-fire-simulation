@@ -1,4 +1,4 @@
-"""Gera docs/FISICA.pdf a partir de docs/FISICA.md (mesmo conteúdo).
+"""Gera docs/FISICA.pdf e docs/PHYSICS.pdf a partir de docs/FISICA.md e docs/PHYSICS.md.
 
 O Markdown vira HTML (python-markdown), as fórmulas são desenhadas pelo KaTeX e o
 Chrome sem janela imprime o PDF.
@@ -15,8 +15,11 @@ import tempfile
 import markdown
 
 DOCS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(DOCS, "FISICA.md")
-OUT = os.path.join(DOCS, "FISICA.pdf")
+# (Markdown, PDF, idioma da página, título)
+DOCUMENTOS = [
+    ("FISICA.md", "FISICA.pdf", "pt-BR", "A Física por trás de Project Dracarys"),
+    ("PHYSICS.md", "PHYSICS.pdf", "en", "The Physics Behind Project Dracarys"),
+]
 
 CHROMES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -52,6 +55,8 @@ pre { background: #1f1712; color: #fde6c8; padding: 10pt 12pt; border-radius: 6p
       line-height: 1.45; break-inside: avoid; white-space: pre-wrap; }
 pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
 em { color: var(--muted); }
+blockquote { margin: 8pt 0; padding: 6pt 12pt; background: var(--soft); border-left: 3px solid var(--fire); border-radius: 4pt; }
+blockquote p { margin: 2pt 0; }
 a { color: var(--fire); text-decoration: none; }
 .math-display { margin: 8pt 0; overflow: hidden; break-inside: avoid; }
 .katex { font-size: 1.08em; }
@@ -91,28 +96,33 @@ def convert(md_text):
     return body
 
 
-def main():
-    with open(SRC, encoding="utf-8") as f:
+def gerar(src, out, lang, title):
+    with open(os.path.join(DOCS, src), encoding="utf-8") as f:
         body = convert(f.read())
+    out = os.path.join(DOCS, out)
     base = "file:///" + DOCS.replace("\\", "/") + "/"
-    page = f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>A física do Dracarys</title>
+    page = f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+<title>{title}</title>
 <base href="{base}">
 <link rel="stylesheet" href="{KATEX}/katex.min.css">
 <script src="{KATEX}/katex.min.js"></script>
 <style>{CSS}</style></head><body>{body}{SCRIPT}</body></html>"""
 
-    tmp = os.path.join(tempfile.mkdtemp(prefix="fisica_pdf_"), "fisica.html")
+    tmp = os.path.join(tempfile.mkdtemp(prefix="fisica_pdf_"), "doc.html")
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(page)
 
     chrome = next((c for c in CHROMES if os.path.exists(c)), None) or CHROMES[-1]
     cmd = [chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
            "--allow-file-access-from-files", "--virtual-time-budget=20000",
-           f"--print-to-pdf={OUT}", "file:///" + tmp.replace("\\", "/")]
+           f"--print-to-pdf={out}", "file:///" + tmp.replace("\\", "/")]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print(OUT, os.path.getsize(OUT), "bytes")
-    print("html:", tmp)
+    print(out, os.path.getsize(out), "bytes")
+
+
+def main():
+    for doc in DOCUMENTOS:
+        gerar(*doc)
 
 
 if __name__ == "__main__":

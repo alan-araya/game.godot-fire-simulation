@@ -1,10 +1,17 @@
-# A física do Dracarys
+# A Física por trás de Project Dracarys
 
-**Como simular o sopro de fogo de um dragão, 60 vezes por segundo, numa GPU de notebook.**
+**Como simular fogo em GPU no Godot com altíssimo nível de fidelidade e realismo**
+
+*[English version](PHYSICS.md) · [PDF](FISICA.pdf)*
+
+> O Project Dracarys nasceu de um projeto Web do mesmo autor:
+> **[Dracarys em three.js + WebGPU](https://github.com/alan-araya/ai.fable5_2.fire-simulation)**.
+> Este porte para o Godot segue o solver, as constantes e a cena de lá, etapa por etapa, e
+> acrescenta a grade escalonada, a sombra por ray tracing e o pós-processamento de cinema.
 
 ![O dragão cuspindo fogo no preset inferno](media/inferno-perfil.png)
 
-O fogo do Dracarys não é um vídeo nem uma animação pronta. É **ar quente simulado**
+O fogo do Project Dracarys não é um vídeo nem uma animação pronta. É **ar quente simulado**
 com equações usadas para estudar escoamentos. A tela mostra o resultado dessas contas.
 
 Cada quadro resolve, ao mesmo tempo:
@@ -371,7 +378,72 @@ Duas regras sustentam o projeto inteiro:
 
 ---
 
-## 11. Quanto custa
+## 11. Cada etapa, com e sem
+
+O jeito mais fácil de entender o algoritmo é desligar uma etapa e ver o que se perde.
+Cada par abaixo é a mesma cena, no mesmo instante (9 s depois do primeiro sopro; 12 s
+no par da fuligem), no `inferno`, com a exposição travada. À esquerda falta uma etapa;
+à direita está tudo ligado.
+
+### Gás: a advecção MacCormack
+
+Sem a correção, cada passo da advecção borra um pouco o gás, e 60 passos por segundo
+apagam os detalhes. Com o MacCormack, as dobras e as línguas de fogo continuam nítidas
+na mesma grade.
+
+![Advecção semi-Lagrangiana simples (esquerda) e com MacCormack (direita)](media/etapas/gas-maccormack.jpg)
+
+### Gás: a combustão que cria fuligem
+
+Com a luz de estúdio ligada para a fumaça aparecer, fica claro de onde ela vem: do calor
+que o gás lento perde (seção 5). Sem essa regra, a chama queima limpa e nada sobe.
+
+![Sem fuligem (esquerda) e com fuligem (direita)](media/etapas/gas-fuligem.jpg)
+
+### Velocidade: vorticidade e turbulência
+
+Sem o confinamento de vorticidade e o ruído sem divergência, o jato vira um tubo liso
+e a bola de fogo parece um borrão. São essas forças que enrolam a chama.
+
+![Sem vorticidade e turbulência (esquerda) e com (direita)](media/etapas/vel-vorticidade.jpg)
+
+### Velocidade: a projeção de pressão
+
+Com só 2 iterações do Jacobi, quase nada da compressão sai do campo. O ar se acumula
+contra a pedra em vez de contorná-la, e o fogo fica preso no impacto. Com 40 iterações,
+ele se abre em volta da pedra.
+
+![Pressão com 2 iterações (esquerda) e com 40 (direita)](media/etapas/vel-pressao.jpg)
+
+### Luz: a luz do fogo espalhada pelo volume
+
+Desligando a luz difundida (na fumaça e nos materiais), a borda da chama fica vermelha
+e escura, e o chão perto da pedra perde o brilho. É essa etapa que faz o fogo iluminar
+a própria fumaça.
+
+![Sem a luz do fogo (esquerda) e com (direita)](media/etapas/luz-fogo.jpg)
+
+### Raymarch: o desenho do volume
+
+Sem o raymarch, a simulação continua rodando, mas fica invisível: sobram as brasas, a
+pedra incandescente e a luz que o fogo joga na cena.
+
+![Sem o raymarch (esquerda) e com (direita)](media/etapas/raymarch.jpg)
+
+Com poucos passos por pixel, o raio pula pedaços do gás. O início aleatório de cada raio
+troca as faixas por um ruído em grade, visível no miolo do impacto. Com 176 passos, o
+volume fica liso.
+
+![24 passos por pixel (esquerda) e 176 (direita), ampliado](media/etapas/raymarch-passos.jpg)
+
+Os prints são refeitos com [`fisica/gerar_comparacoes.py`](fisica/gerar_comparacoes.py),
+que roda o projeto com os argumentos `--maccormack=0`, `--set=soot_yield=0`,
+`--set=confine=0,turbulence=0,subgrid=0`, `--jacobi=2`, `--look=fire_on_smoke=0,far_on_smoke=0 --gi=0`,
+`--no-volume` e `--steps=24`.
+
+---
+
+## 12. Quanto custa
 
 ![Tempo de GPU por passo no inferno e quadros por segundo em cada preset](fisica/desempenho.png)
 
@@ -383,14 +455,51 @@ No `inferno`, um passo completo, com gás, velocidade, luz e desenho do volume, 
 
 ## Referências
 
-- Stam, J. **Stable Fluids**. SIGGRAPH, 1999.
-- Fedkiw, R.; Stam, J.; Jensen, H. W. **Visual Simulation of Smoke**. SIGGRAPH, 2001.
-- Feldman, B. E.; O'Brien, J. F.; Arikan, O. **Animating Suspended Particle Explosions**. SIGGRAPH, 2003.
-- Selle, A. et al. **An Unconditionally Stable MacCormack Method**. Journal of Scientific Computing, 2008.
-- Harlow, F. H.; Welch, J. E. **Numerical Calculation of Time-Dependent Viscous Incompressible Flow of Fluid with Free Surface**. Physics of Fluids, 1965.
-- Crane, K.; Llamas, I.; Tariq, S. **Real-Time Simulation and Rendering of 3D Fluids**. GPU Gems 3, 2007.
-- Henyey, L. G.; Greenstein, J. L. **Diffuse Radiation in the Galaxy**. Astrophysical Journal, 1941.
-- Wyman, C.; Sloan, P.-P.; Shirley, P. **Simple Analytic Approximations to the CIE XYZ Color Matching Functions**. JCGT, 2013.
+### Projetos que serviram de base
+
+- [**Dracarys em three.js + WebGPU**](https://github.com/alan-araya/ai.fable5_2.fire-simulation):
+  o projeto Web original, do mesmo autor, de onde vêm o solver, as constantes e a cena. Este porte segue o
+  comportamento dele etapa por etapa.
+- [**lejrimostfa/force-field-vfx-threejs**](https://github.com/lejrimostfa/force-field-vfx-threejs) (MIT):
+  a estrutura do solver do original (duas grades, MacCormack só no gás, pressão de 32 bits
+  com a marca de sólido embutida, fuligem a partir do calor perdido, raymarch em compute
+  com filtro temporal).
+- [**three.js `webgpu_volume_fire`**](https://github.com/mrdoob/three.js/blob/dev/examples/webgpu_volume_fire.html):
+  o exemplo oficial de fogo volumétrico em TSL, consultado no original.
+- [**NVIDIA FlameWorks**](https://developer.nvidia.com/gtc-fire-demo) (Green e Chentanez, GTC
+  e SIGGRAPH 2014): referência de fogo em grade na GPU com combustão e raymarch.
+- **Ignis Divinus** (projeto da disciplina CS184 de Berkeley, 2025): a tabela de cores de
+  corpo negro usada no raymarch.
+
+### Documentação do Godot e especificações
+
+- [Usar compute shaders](https://docs.godotengine.org/en/latest/tutorials/shaders/compute_shaders.html)
+  e a classe [`RenderingDevice`](https://docs.godotengine.org/en/latest/classes/class_renderingdevice.html):
+  base do `GpuKit`, que compila os `.comp`, cria as texturas 3D e despacha os passes.
+- [Compositor](https://docs.godotengine.org/en/latest/tutorials/rendering/compositor.html) e
+  [`CompositorEffect`](https://docs.godotengine.org/en/latest/classes/class_compositoreffect.html):
+  como o raymarch escreve no buffer HDR lendo a profundidade do quadro atual.
+- [`Texture3DRD`](https://docs.godotengine.org/en/latest/classes/class_texture3drd.html):
+  as grades da simulação lidas pelos materiais e pelas partículas.
+- [Shaders de partícula](https://docs.godotengine.org/en/latest/tutorials/shaders/shader_reference/particle_shader.html):
+  as brasas em `GPUParticles3D` que leem a velocidade do fluido.
+- [Ambiente e pós-processamento](https://docs.godotengine.org/en/latest/tutorials/3d/environment_and_post_processing.html):
+  glow, tone mapping AgX e exposição automática.
+- [GLSL_EXT_ray_query](https://github.com/KhronosGroup/GLSL/blob/main/extensions/ext/GLSL_EXT_ray_query.txt)
+  (Khronos): a extensão de `rayQueryEXT` usada na sombra da luz do fogo.
+
+### Artigos e estudos
+
+- Stam, J. [**Stable Fluids**](https://doi.org/10.1145/311535.311548). SIGGRAPH, 1999.
+- Fedkiw, R.; Stam, J.; Jensen, H. W. [**Visual Simulation of Smoke**](https://doi.org/10.1145/383259.383260). SIGGRAPH, 2001.
+- Feldman, B. E.; O'Brien, J. F.; Arikan, O. [**Animating Suspended Particle Explosions**](https://doi.org/10.1145/1201775.882336). SIGGRAPH, 2003.
+- Selle, A. et al. [**An Unconditionally Stable MacCormack Method**](https://doi.org/10.1007/s10915-007-9166-4). Journal of Scientific Computing, 2008.
+- Harlow, F. H.; Welch, J. E. [**Numerical Calculation of Time-Dependent Viscous Incompressible Flow of Fluid with Free Surface**](https://doi.org/10.1063/1.1761178). Physics of Fluids, 1965.
+- Bridson, R.; Müller-Fischer, M. [**Fluid Simulation**](https://www.cs.ubc.ca/~rbridson/fluidsimulation/fluids_notes.pdf). Notas do curso da SIGGRAPH, 2007: grade escalonada e projeção de pressão.
+- Crane, K.; Llamas, I.; Tariq, S. [**Real-Time Simulation and Rendering of 3D Fluids**](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids). GPU Gems 3, 2007.
+- Green, S.; Chentanez, N. [**NVIDIA FlameWorks: Real-Time Fire Simulation**](https://doi.org/10.1145/2633956.2658828). SIGGRAPH, 2014.
+- Henyey, L. G.; Greenstein, J. L. [**Diffuse Radiation in the Galaxy**](https://doi.org/10.1086/144246). Astrophysical Journal, 1941.
+- Wyman, C.; Sloan, P.-P.; Shirley, P. [**Simple Analytic Approximations to the CIE XYZ Color Matching Functions**](https://jcgt.org/published/0002/02/01/). JCGT, 2013.
 
 Os gráficos são gerados por [`fisica/gerar_graficos.py`](fisica/gerar_graficos.py) com as
 mesmas equações e constantes dos shaders. O diagrama vem de [`fisica/algoritmo.d2`](fisica/algoritmo.d2).

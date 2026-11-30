@@ -1,0 +1,93 @@
+direction: down
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 30
+  }
+}
+
+classes: {
+  step: {
+    style: {
+      fill: "#fff7ed"
+      stroke: "#c2410c"
+      border-radius: 8
+      font-color: "#2b2118"
+      font-size: 15
+    }
+  }
+  hot: {
+    style: {
+      fill: "#f97316"
+      stroke: "#7a1e05"
+      border-radius: 8
+      font-color: "#ffffff"
+      font-size: 15
+      bold: true
+    }
+  }
+  side: {
+    style: {
+      fill: "#eef2fa"
+      stroke: "#4f6fa8"
+      border-radius: 8
+      font-color: "#2b2118"
+      font-size: 14
+    }
+  }
+}
+
+passo: "1 · Simulation step (fixed, 1/60 s, repeats every step)" {
+  grid-columns: 2
+  horizontal-gap: 60
+  style: {fill: "#fffbf5"; stroke: "#c2410c"; stroke-dash: 0; font-size: 18; bold: true; border-radius: 12}
+
+  gas: "Gas · 14.2 M cells" {
+    grid-rows: 2
+    vertical-gap: 50
+    style: {fill: "#ffffff"; stroke: "#fbbf24"; font-size: 16; border-radius: 10}
+    adv: "MacCormack advection\n(RK2 + fine eddies)" {class: step}
+    src: "Jet, combustion\nand soot" {class: hot}
+    adv -> src
+  }
+
+  vel: "Velocity · 1.8 M cells (MAC grid)" {
+    grid-columns: 3
+    horizontal-gap: 40
+    vertical-gap: 50
+    style: {fill: "#ffffff"; stroke: "#fbbf24"; font-size: 16; border-radius: 10}
+    adv: "Advection on faces" {class: step}
+    forces: "Jet, buoyancy, wind,\nrock boundary" {class: step}
+    vort: "Vorticity +\nturbulence" {class: step}
+    div: "Divergence\n(− combustion expansion)" {class: step}
+    jac: "Damped Jacobi\n× 40 iterations" {class: hot}
+    proj: "Projection:\nu ← u − ∇p" {class: step}
+    adv -> forces -> vort -> div -> jac -> proj
+  }
+
+  gas.src -> vel.forces: "heat and\nexpansion" {style: {stroke: "#8a7a6c"; font-size: 12}}
+}
+
+quadro: "2 · Every frame" {
+  grid-columns: 5
+  horizontal-gap: 40
+  style: {fill: "#fffbf5"; stroke: "#c2410c"; font-size: 18; bold: true; border-radius: 12}
+
+  luz: "Fire light\n(gather 1/4 → diffusion, ray-traced shadow)" {class: step}
+  march: "Volumetric raymarch\n176 steps per pixel, blackbody emission" {class: hot}
+  temporal: "Temporal filter" {class: step}
+  lente: "Lens: aberration, anamorphic streak,\nsoot tint" {class: step}
+  godot: "Godot: auto exposure →\nglow → AgX → SMAA" {class: step}
+  luz -> march -> temporal -> lente -> godot
+}
+
+lado: "In parallel" {
+  grid-columns: 2
+  style: {fill: "#f8fafc"; stroke: "#4f6fa8"; font-size: 16; border-radius: 12}
+  brasas: "80k embers carried\nby the fluid velocity" {class: side}
+  pedra: "Rock: per-vertex heat,\nmelting at 30 Hz" {class: side}
+}
+
+passo -> quadro: "gas and velocity grids" {style: {stroke: "#2b2118"; font-size: 13}}
+passo -> lado {style: {stroke: "#4f6fa8"; stroke-dash: 4}}

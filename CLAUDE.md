@@ -1,4 +1,4 @@
-# CLAUDE.md — Dracarys (Godot 4.8, GDScript + compute shaders)
+# CLAUDE.md — Project Dracarys (Godot 4.8, GDScript + compute shaders)
 
 Simulador de fogo 3D em tempo real: um dragão cospe fogo numa pedra até ela derreter.
 Não é jogo. O que importa é a **simulação de fluido** (gás, fumaça, combustível) e as
@@ -39,6 +39,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   Jacobi; `--jacobi=N` troca o número de iterações para comparar.
 - Experimentar parâmetro do solver sem editar código: `--set=chave=valor[,chave=valor]` (chaves de `FireSim.u`).
 - Comparar com e sem a sombra por ray tracing: `--rt=0`.
+- Desligar uma etapa para comparar: `--maccormack=0`, `--steps=N` (raymarch), `--look=chave=valor`
+  (`FireVolumeEffect.look`), `--gi=0` (luz do fogo nos materiais). `python docs/fisica/gerar_comparacoes.py`
+  refaz os prints com e sem do `docs/FISICA.md`.
 - Imagem: `--tonemap=aces|agx`, `--auto-exposure=0..1`, `--lens=0` (desliga o modelo de lente),
   `--agx-exposure=`, `--agx-contrast=`, `--fullscreen`. A imagem do original é
   `--tonemap=aces --lens=0 --auto-exposure=0`: use para comparar antes de mexer em pós-processamento.
