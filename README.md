@@ -1,140 +1,201 @@
-# 🔥 Dracarys (Godot)
+# 🔥 Project Dracarys
 
-**Simulação de fogo 3D em tempo real no Godot 4.8, com compute shaders**
+**Real-time 3D fire simulation in Godot 4.8, with compute shaders**
 
-Porte para Godot do [Dracarys em three.js + WebGPU](https://github.com/alan-araya/ai.fable5_2.fire-simulation). Um dragão cospe fogo numa pedra até
-ela derreter. O fogo não é sprite nem sistema de partículas: é uma **simulação de fluido 3D** (gás
-quente, fumaça e combustível) rodando inteira na GPU, renderizada por **raymarching volumétrico** com a
-cor de um corpo negro aquecido. As brasas são partículas de GPU arrastadas pelo próprio campo de
-velocidade do fluido.
+*English · [Português](README.pt-BR.md)*
 
-**Autor:** Alan Araya. Código e porte produzidos pelo Claude Fable 5.2 em sessões do Claude Code.
+> **Origin:** Project Dracarys grew out of my web project
+> **[Dracarys in three.js + WebGPU](https://github.com/alan-araya/ai.fable5_2.fire-simulation)**.
+> This repository is its port to Godot: same solver, same constants and same scene, plus a
+> staggered grid, ray-traced shadows and cinematic post-processing.
+
+A dragon breathes fire on a rock until it melts. The fire is not a sprite or a particle system:
+it is a **3D fluid simulation** (hot gas, smoke and fuel) running entirely on the GPU, rendered by
+**volumetric raymarching** with the color of a heated blackbody. The embers are GPU particles carried
+by the fluid's own velocity field.
+
+**Author:** Alan Araya. Code and port produced by Claude Fable 5.2 in Claude Code sessions.
+
+**[The Physics Behind Project Dracarys](docs/PHYSICS.md)** ([PDF](docs/PHYSICS.pdf)): how to simulate
+fire on the GPU in Godot with very high fidelity and realism. The equations, the charts, the core
+algorithm and with/without shots of each step, explained simply. Also in Portuguese:
+[FISICA.md](docs/FISICA.md) ([PDF](docs/FISICA.pdf)).
 
 | | |
 |---|---|
-| ![Dragão cuspindo fogo, de perfil](docs/media/inferno-perfil.png) | ![De frente, com a fumaça iluminada pelo fogo](docs/media/inferno-frontal.png) |
-| De perfil, preset `inferno` (14,2 M voxels) | De frente: fumaça iluminada pelo próprio fogo |
-| ![Pedra incandescente derretendo](docs/media/inferno-rocha.png) | |
-| A pedra racha, brilha e escorre em lava | |
+| ![Dragon breathing fire, side view](docs/media/inferno-perfil.png) | ![Front view, with the smoke lit by the fire](docs/media/inferno-frontal.png) |
+| Side view, `inferno` preset (14.2 M voxels) | Front view: smoke lit by the fire itself |
+| ![Glowing rock melting](docs/media/inferno-rocha.png) | |
+| The rock cracks, glows and runs as lava | |
 
-## Rodar
+## The algorithm in one minute
 
-Precisa do Godot 4.8 (testado no 4.8-beta3), renderizador Forward+ e uma GPU com Vulkan.
-Abra a pasta no editor e aperte F5, ou rode pela linha de comando a partir da pasta do projeto:
+The fire is air simulated in a 16 × 8 × 8 m box divided into small cubes (14.2 million in `inferno`).
+The simulation takes fixed 1/60 s steps, and every frame turns the state into an image:
+
+1. **Gas** (full resolution): soot, heat and fuel are carried by the wind (MacCormack advection);
+   the breath injects fuel, which burns above ignition, heats the gas and turns into smoke as it cools.
+2. **Velocity** (half resolution, staggered grid): the wind carries its own motion; the jet, the
+   buoyancy of hot air, the wind, the rock, vorticity and turbulence are added; 40 Jacobi iterations
+   compute the pressure that removes compression from the air (Navier-Stokes).
+3. **Light** (1/4 and 1/8 resolution): blackbody emission (Planck) spreads through the volume, with
+   the dragon and the rock casting shadows via hardware ray tracing.
+4. **Raymarch**: one ray per pixel crosses the volume in up to 176 steps, adding emission, scattered
+   light and absorption (Beer-Lambert), and Godot finishes with exposure, glow, AgX and SMAA.
+5. **In parallel**: 80,000 embers carried by the simulation's wind and a rock that heats up and
+   melts, both on the GPU.
+
+![Each step with and without: vorticity and turbulence](docs/media/etapas/vel-vorticidade.en.jpg)
+
+*Without (left) and with (right) vorticity and turbulence. The physics document has a pair for
+every step: advection, soot, pressure, fire light and raymarch.*
+
+## Running
+
+Requires Godot 4.8 (tested on 4.8-beta3), the Forward+ renderer and a GPU with Vulkan.
+Open the folder in the editor and press F5, or run from the command line in the project folder:
 
 ```powershell
 godot --path .
 ```
 
-| Tecla | Ação |
+| Key | Action |
 |---|---|
-| `ESPAÇO` (segurar) | cuspir fogo |
-| arrastar / scroll | orbitar / zoom (botão direito desloca o alvo) |
-| `C` | câmera cinema (órbita automática) |
-| `R` | nova rocha |
-| `L` | luz de estúdio (para ver o dragão e a pedra fora da noite) |
-| `G` | painel de ajustes (fluido, aparência do gás, cena) |
-| `H` | ocultar HUD |
-| `F11` | tela cheia |
-| `Esc` | sair |
+| `SPACE` (hold) | breathe fire |
+| drag / scroll | orbit / zoom (right button pans the target) |
+| `C` | cinema camera (automatic orbit) |
+| `R` | new rock |
+| `L` | studio light (to see the dragon and the rock outside the night) |
+| `G` | tuning panel (fluid, gas look, scene) |
+| `H` | hide HUD |
+| `F11` | fullscreen |
+| `Esc` | quit |
 
-### Qualidade
+The in-game interface is in Brazilian Portuguese.
 
-Clique no nome do preset no canto superior direito, ou passe `-- --q=<preset>` na linha de comando.
-Sem escolha, GPU dedicada começa no `inferno`, GPU integrada no `low`.
+### Quality
 
-| preset | grade de gás | voxels | passos do raymarch | advecção do gás | fps (RTX 4060 Laptop, 1600×900) |
+Click the preset name in the top-right corner, or pass `-- --q=<preset>` on the command line.
+Without a choice, a dedicated GPU starts at `inferno` and an integrated GPU at `low`.
+
+| preset | gas grid | voxels | raymarch steps | gas advection | fps (RTX 4060 Laptop, 1600×900) |
 |---|---|---|---|---|---|
-| potato | 96×48×48 | 0,2 M | 40 | semi-Lagrangiana | 240 (limite do monitor) |
-| low | 128×64×64 | 0,5 M | 56 | semi-Lagrangiana | 240 |
-| medium | 192×96×96 | 1,8 M | 72 | MacCormack | 240 |
-| high | 256×128×128 | 4,2 M | 96 | MacCormack | 240 |
-| ultra | 320×160×160 | 8,2 M | 128 | MacCormack | ~145 |
-| **inferno** | 384×192×192 | 14,2 M | 176, resolução cheia | MacCormack | 65 a 90 (45 com a câmera dentro da fumaça) |
-| cataclismo | 512×256×256 | 33,6 M | 224, resolução cheia | MacCormack | ~33, com a simulação a ~33 passos/s (câmera lenta) |
+| potato | 96×48×48 | 0.2 M | 40 | semi-Lagrangian | 240 (monitor limit) |
+| low | 128×64×64 | 0.5 M | 56 | semi-Lagrangian | 240 |
+| medium | 192×96×96 | 1.8 M | 72 | MacCormack | 240 |
+| high | 256×128×128 | 4.2 M | 96 | MacCormack | 240 |
+| ultra | 320×160×160 | 8.2 M | 128 | MacCormack | ~145 |
+| **inferno** | 384×192×192 | 14.2 M | 176, full resolution | MacCormack | 65 to 90 (45 with the camera inside the smoke) |
+| cataclismo | 512×256×256 | 33.6 M | 224, full resolution | MacCormack | ~33, with the simulation at ~33 steps/s (slow motion) |
 
-Até o `inferno` a simulação fica em 60 passos por segundo. O original em three.js fazia 29 a 35 fps no
-`inferno` nesta mesma GPU.
+Up to `inferno` the simulation holds 60 steps per second. The three.js original ran at 29 to 35 fps
+in `inferno` on the same GPU.
 
-### Linha de comando
+### Command line
 
-Os argumentos do projeto vêm depois de `--` (lista completa no topo de `scripts/main.gd`):
+Project arguments come after `--` (full list at the top of `scripts/main.gd`):
 
 ```powershell
 godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 ```
 
-`--profile=N` imprime a cada N segundos o fps, os passos por segundo e o tempo de GPU de cada etapa;
-com `--diag` também a divergência que sobra depois da projeção de pressão.
+`--profile=N` prints the fps, steps per second and GPU time of each stage every N seconds; with
+`--diag` it also prints the divergence left after the pressure projection.
 
-## Além do original
+To compare steps: `--maccormack=0` (plain advection), `--jacobi=N` (pressure iterations),
+`--set=key=value` (solver parameters), `--look=key=value` (volume look), `--gi=0` (no fire light
+on materials), `--steps=N` (raymarch steps) and `--no-volume`.
 
-Três coisas que o projeto em three.js não tem:
+## Beyond the original
 
-- **Sombra da luz do fogo por ray tracing de hardware.** A luz que a simulação difunde atravessava o
-  dragão e a pedra. Com a API de ray tracing do `RenderingDevice` (BLAS/TLAS e `rayQueryEXT` em
-  compute), cada célula da grade de luz dispara raios até o fogo e guarda que fração dele enxerga;
-  materiais e fumaça multiplicam a luz por isso. Custa cerca de 0,3 ms por frame no `inferno`. Em GPU
-  sem ray tracing o efeito se desliga sozinho (`--rt=0` desliga à mão; a força fica no painel, em Cena).
-- **Fumaça na boca ao parar o sopro.** Um fio curto de fuligem morna sai da boca, iluminado pelo resto
-  de brasa na garganta, e some em cerca de dois segundos.
-- **Emissores de brasas 5% mais volumosos** (ajustável no painel, em Brasas).
-- **Imagem de cinema.** Tone mapping AgX (o fogo estoura para o creme em vez de virar uma mancha
-  laranja), exposição automática (o olho se acostuma com o escuro e fecha quando o fogo toma a tela),
-  SMAA, debanding e um modelo de lente no nosso passe HDR: aberração cromática, risco anamórfico do
-  miolo do fogo, fundo tingido pela fuligem e luar espalhado pela fumaça (Henyey-Greenstein). Tudo
-  ajustável no painel, em "Lente e cor"; `--tonemap=aces --lens=0 --auto-exposure=0` devolve a imagem
-  do original.
-- **Preset `cataclismo`** (512×256×256, 33,6 M voxels), acima do `inferno`, para captura.
+What the three.js project does not have:
 
-![Imagem do original (esquerda) e com o pós-processamento novo (direita)](docs/media/pos-processamento-comparacao.png)
+- **Hardware ray-traced shadows for the fire light.** The light the simulation diffuses used to pass
+  through the dragon and the rock. With the `RenderingDevice` ray tracing API (BLAS/TLAS and
+  `rayQueryEXT` in compute), each cell of the light grid casts rays toward the fire and stores how much
+  of it it can see; materials and smoke multiply the light by that. It costs about 0.3 ms per frame in
+  `inferno`. On GPUs without ray tracing the effect turns itself off (`--rt=0` turns it off by hand; the
+  strength is in the panel, under "Cena").
+- **Smoke from the mouth when the breath stops.** A short wisp of warm soot leaves the mouth, lit by the
+  embers left in the throat, and fades in about two seconds.
+- **Ember emitters 5% larger** (adjustable in the panel, under "Brasas").
+- **Cinematic image.** AgX tone mapping (the fire blows out to cream instead of an orange blob), auto
+  exposure (the eye adapts to the dark and closes down when fire fills the screen), SMAA, debanding and
+  a lens model in our HDR pass: chromatic aberration, an anamorphic streak from the fire's core, background
+  tinted by the soot, and moonlight scattered by the smoke (Henyey-Greenstein). All adjustable in the
+  panel, under "Lente e cor"; `--tonemap=aces --lens=0 --auto-exposure=0` restores the original's image.
+- **`cataclismo` preset** (512×256×256, 33.6 M voxels), above `inferno`, for captures.
 
-- **Velocidade em grade escalonada (MAC).** O original guarda a velocidade
-  no centro das células, e medimos que a projeção de pressão só tirava metade da divergência. Com a
-  velocidade nas faces a projeção fica exata: sobra 2% a 6% (o resíduo do Jacobi), o fogo contorna a
-  pedra como um escoamento de verdade e as línguas de chama ficam mais nítidas. Custa 0,7 ms por passo
-  no `inferno`. `--solver=colocada` volta ao solver original para comparar.
+![The original's image (left) and with the new post-processing (right)](docs/media/pos-processamento-comparacao.png)
 
-![Grade colocada (esquerda) e escalonada (direita)](docs/media/mac-comparacao.png)
+- **Velocity on a staggered (MAC) grid.** The original stores velocity at cell centers, and we measured
+  that the pressure projection removed only half of the divergence. With velocity on the faces the
+  projection is exact: 2% to 6% is left (the Jacobi residual), the fire flows around the rock like a
+  real flow and the tongues of flame get sharper. It costs 0.7 ms per step in `inferno`.
+  `--solver=colocada` switches back to the original solver for comparison.
+
+![Collocated grid (left) and staggered grid (right)](docs/media/mac-comparacao.png)
 
 | | |
 |---|---|
-| ![Sem e com a sombra por ray tracing](docs/media/ray-tracing-comparacao.png) | ![Fumaça saindo da boca depois do sopro](docs/media/fumaca-na-boca.png) |
-| Esquerda sem, direita com ray tracing: a pedra faz sombra dentro da chama e o dragão deixa de receber luz por trás | A boca 0,6 s, 1,3 s e 2,2 s depois do sopro |
+| ![Without and with ray-traced shadows](docs/media/ray-tracing-comparacao.png) | ![Smoke leaving the mouth after the breath](docs/media/fumaca-na-boca.png) |
+| Left without, right with ray tracing: the rock casts a shadow inside the flame and the dragon is no longer lit from behind | The mouth 0.6 s, 1.3 s and 2.2 s after the breath |
 
-## O que mudou em relação ao original
+## What changed from the original
 
 | original (three.js + WebGPU) | Godot |
 |---|---|
-| kernels em TSL | compute shaders GLSL (`shaders/compute/*.comp`) no `RenderingDevice` |
-| raymarch lia a profundidade do frame anterior | `CompositorEffect` lê a profundidade do frame atual e compõe no buffer HDR antes do glow |
-| calor da pedra por vértice na CPU | compute shaders (calor, derretimento, normais, mapa de forma) |
-| corpo do dragão refeito na CPU a cada frame | tubo montado no shader de vértice sobre a espinha animada |
-| brasas em `instancedArray` + compute | `GPUParticles3D` com shader de partícula que lê a velocidade do fluido |
-| pressão, divergência e sólido numa textura RGBA32F | pressão em R32F e o resto em RG32F: etapa de velocidade 2,7× mais rápida no `inferno` (10,7 → 4,0 ms), mesma conta |
-| botão e tutorial de GPU do navegador | não se aplica: o HUD mostra a GPU em uso |
+| TSL kernels | GLSL compute shaders (`shaders/compute/*.comp`) on the `RenderingDevice` |
+| raymarch read the previous frame's depth | a `CompositorEffect` reads the current frame's depth and composites into the HDR buffer before glow |
+| per-vertex rock heat on the CPU | compute shaders (heat, melting, normals, shape map) |
+| dragon body rebuilt on the CPU every frame | tube built in the vertex shader over the animated spine |
+| embers in an `instancedArray` + compute | `GPUParticles3D` with a particle shader that reads the fluid velocity |
+| pressure, divergence and solid in one RGBA32F texture | pressure in R32F and the rest in RG32F: velocity stage 2.7× faster in `inferno` (10.7 → 4.0 ms), same math |
+| browser GPU button and tutorial | not applicable: the HUD shows the GPU in use |
 
-Os conceitos (fluido incompressível, duas grades, MacCormack, vorticidade, combustão com expansão,
-luz pré-difundida, salto de vazio, cor de corpo negro) são os mesmos do README do original.
+The concepts (incompressible fluid, two grids, MacCormack, vorticity, combustion with expansion,
+pre-diffused light, empty-space skipping, blackbody color) are the same as in the original's README.
 
-## Arquivos
+## Files
 
-| pasta | conteúdo |
+| folder | contents |
 |---|---|
-| `scripts/core` | presets e layout (`fire_config.gd`), camada de compute (`gpu_kit.gd`), LUT e ruído |
-| `scripts/sim` | solver de fluido, raymarch, pedra, brasas |
-| `scripts/scene` | dragão procedural, céu e chão, câmera orbital |
-| `scripts/ui` | HUD e painel de ajustes |
-| `shaders/compute` | kernels `.comp` (gás, velocidade, luz, volume, pedra, ruído) |
-| `shaders/spatial`, `particles`, `sky`, `inc` | materiais, partículas, céu e includes |
-| `tools` | sondas de teste (ray tracing, energia de luz, quadros longos) |
+| `scripts/core` | presets and layout (`fire_config.gd`), compute layer (`gpu_kit.gd`), LUT and noise |
+| `scripts/sim` | fluid solver, raymarch, rock, embers |
+| `scripts/scene` | procedural dragon, sky and ground, orbit camera |
+| `scripts/ui` | HUD and tuning panel |
+| `shaders/compute` | `.comp` kernels (gas, velocity, light, volume, rock, noise) |
+| `shaders/spatial`, `particles`, `sky`, `inc` | materials, particles, sky and includes |
+| `tools` | test probes (ray tracing, light energy, long frames) |
+| `docs` | [`PHYSICS.md`](docs/PHYSICS.md) and [`PHYSICS.pdf`](docs/PHYSICS.pdf) (the project's physics; in Portuguese, [`FISICA.md`](docs/FISICA.md) and [`FISICA.pdf`](docs/FISICA.pdf)), images in `docs/media` |
+| `docs/fisica` | document generators: `gerar_graficos.py` (charts), `gerar_comparacoes.py` (with/without shots of each step), `gerar_pdf.py` (both PDFs), `algoritmo.d2` and `algoritmo.en.d2` (diagram) and `divergencia-medida.txt` (measurements) |
 
-`CLAUDE.md` tem as regras de trabalho, os comandos de teste e o mapa arquivo a arquivo.
-`ASSETS_LICENSES.md` registra a origem das texturas.
+`CLAUDE.md` has the working rules, test commands and a file-by-file map (in Portuguese).
+`ASSETS_LICENSES.md` records where the textures come from.
 
-## Referências
+## References
 
-- [lejrimostfa/force-field-vfx-threejs](https://github.com/lejrimostfa/force-field-vfx-threejs) (MIT): estrutura do solver
-- Stam, "Stable Fluids", SIGGRAPH 1999
-- Crane et al., "Real-Time Simulation and Rendering of 3D Fluids", GPU Gems 3
-- Fedkiw et al. 2001 (confinamento de vorticidade); Selle et al. 2008 (MacCormack); Feldman & O'Brien 2003 (expansão do gás)
+Projects this work builds on:
+
+- [Dracarys in three.js + WebGPU](https://github.com/alan-araya/ai.fable5_2.fire-simulation): my web project that this port grew out of
+- [lejrimostfa/force-field-vfx-threejs](https://github.com/lejrimostfa/force-field-vfx-threejs) (MIT): structure of the original's solver
+- [three.js `webgpu_volume_fire`](https://github.com/mrdoob/three.js/blob/dev/examples/webgpu_volume_fire.html): official TSL volumetric fire example
+- [NVIDIA FlameWorks](https://developer.nvidia.com/gtc-fire-demo) (GTC and SIGGRAPH 2014): grid-based GPU fire with combustion and raymarching
+- Ignis Divinus (CS184, UC Berkeley, 2025): blackbody color table
+
+Godot documentation and specifications:
+
+- [Compute shaders](https://docs.godotengine.org/en/latest/tutorials/shaders/compute_shaders.html), [`RenderingDevice`](https://docs.godotengine.org/en/latest/classes/class_renderingdevice.html), [Compositor](https://docs.godotengine.org/en/latest/tutorials/rendering/compositor.html), [`Texture3DRD`](https://docs.godotengine.org/en/latest/classes/class_texture3drd.html), [particle shaders](https://docs.godotengine.org/en/latest/tutorials/shaders/shader_reference/particle_shader.html), [environment and post-processing](https://docs.godotengine.org/en/latest/tutorials/3d/environment_and_post_processing.html)
+- [GLSL_EXT_ray_query](https://github.com/KhronosGroup/GLSL/blob/main/extensions/ext/GLSL_EXT_ray_query.txt) (Khronos): ray queries in compute
+
+Papers and studies:
+
+- Stam, [Stable Fluids](https://doi.org/10.1145/311535.311548), SIGGRAPH 1999
+- Fedkiw, Stam and Jensen, [Visual Simulation of Smoke](https://doi.org/10.1145/383259.383260), SIGGRAPH 2001 (vorticity confinement)
+- Feldman, O'Brien and Arikan, [Animating Suspended Particle Explosions](https://doi.org/10.1145/1201775.882336), SIGGRAPH 2003 (gas expansion)
+- Selle et al., [An Unconditionally Stable MacCormack Method](https://doi.org/10.1007/s10915-007-9166-4), 2008
+- Harlow and Welch, [staggered (MAC) grid](https://doi.org/10.1063/1.1761178), Physics of Fluids 1965
+- Bridson and Müller-Fischer, [Fluid Simulation](https://www.cs.ubc.ca/~rbridson/fluidsimulation/fluids_notes.pdf), SIGGRAPH course 2007
+- Crane, Llamas and Tariq, [Real-Time Simulation and Rendering of 3D Fluids](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids), GPU Gems 3
+- Henyey and Greenstein, [Diffuse Radiation in the Galaxy](https://doi.org/10.1086/144246), 1941 (scattering in smoke)
+- Wyman, Sloan and Shirley, [approximations of the CIE 1931 curves](https://jcgt.org/published/0002/02/01/), JCGT 2013 (blackbody color)

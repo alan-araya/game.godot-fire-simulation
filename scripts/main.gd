@@ -13,6 +13,10 @@ extends Node3D
 ##   --solver=mac|colocada   grade da velocidade: escalonada (faces) ou colocada (centro, original)
 ##   --gasvel=faces|centro   (só MAC) de onde o gás lê a velocidade: faces (fiel) ou centro (barato)
 ##   --jacobi=<n>            troca o número de iterações do solver de pressão (para comparar)
+##   --maccormack=0          advecção do gás semi-Lagrangiana simples, sem a correção MacCormack
+##   --steps=<n>             passos do raymarch por pixel (padrão: o do preset)
+##   --look=chave=valor[,..] muda a aparência do volume (FireVolumeEffect.look) na partida
+##   --gi=<ganho>            luz do fogo nos materiais (dragão, pedra, chão; padrão 2,2; 0 desliga)
 ##   --diag                  com --profile: imprime também a divergência antes/depois da projeção
 ##   --profile=<s>         imprime fps, passos/s e tempo de GPU por etapa a cada s segundos
 ##   --quit-after=<s>      fecha sozinho
@@ -97,6 +101,10 @@ func _ready() -> void:
 		quality["gas_velocity"] = "centro" if str(args.gasvel) == "centro" else "faces"
 	if args.has("jacobi"):
 		quality["jacobi"] = maxi(2, int(args.jacobi) & ~1)
+	if str(args.get("maccormack", "1")) == "0":
+		quality["mac"] = false
+	if args.has("steps"):
+		quality["steps"] = maxi(4, int(args.steps))
 
 	# o HUD entra primeiro, com a tela de abertura, enquanto os shaders compilam
 	hud = Hud.new()
@@ -135,7 +143,8 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set(&"fire_lut", sim.lut_texture.get_rid())
 	RenderingServer.global_shader_parameter_set(&"fire_light_vis", sim.vis_texture.get_rid())
 	RenderingServer.global_shader_parameter_set(&"fire_rt_strength", sim.rt_strength)
-	RenderingServer.global_shader_parameter_set(&"fire_gi_gain", 2.2)
+	_gi_gain = float(args.get("gi", 2.2))
+	RenderingServer.global_shader_parameter_set(&"fire_gi_gain", _gi_gain)
 	RenderingServer.global_shader_parameter_set(&"fire_studio", 0.0)
 	RenderingServer.global_shader_parameter_set(&"fire_breath", 0.0)
 
@@ -173,6 +182,12 @@ func _ready() -> void:
 	volume.cam_far = camera.far
 	if str(args.get("lens", "1")) == "0":
 		volume.lens = {"chroma": 0.0, "streak": 0.0, "soot_tint": 0.0, "phase_g": 0.0}
+	for pair in str(args.get("look", "")).split(",", false):
+		var lv := pair.split("=")
+		if lv.size() == 2 and volume.look.has(lv[0]):
+			volume.look[lv[0]] = float(lv[1])
+		else:
+			push_warning("--look: parâmetro desconhecido: " + pair)
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [volume]
 	if not args.has("no-volume"):
