@@ -10,6 +10,9 @@ velocidade do fluido.
 
 **Autor:** Alan Araya. Código e porte produzidos pelo Claude Fable 5.2 em sessões do Claude Code.
 
+**[A física do Dracarys](docs/FISICA.md)** ([PDF](docs/FISICA.pdf)): as equações, os gráficos e o
+algoritmo central explicados de forma simples.
+
 | | |
 |---|---|
 | ![Dragão cuspindo fogo, de perfil](docs/media/inferno-perfil.png) | ![De frente, com a fumaça iluminada pelo fogo](docs/media/inferno-frontal.png) |

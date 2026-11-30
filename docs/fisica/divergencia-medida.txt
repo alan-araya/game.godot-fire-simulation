@@ -1,0 +1,13 @@
+# % da divergência que sobra depois da projeção de pressão.
+# Preset inferno, RTX 4060 Laptop, 30/11/2026:
+#   godot --path . -- --q=inferno --autofire=1 --profile=3 --diag --solver=<s> --jacobi=<n> --quit-after=13
+# média das leituras em t = 6, 9 e 12 s (fogo aceso).
+# solver iterações porcentagem
+colocada 10 53.0
+colocada 20 50.9
+colocada 40 50.1
+colocada 80 50.0
+mac 10 24.1
+mac 20 12.7
+mac 40 6.1
+mac 80 2.7
