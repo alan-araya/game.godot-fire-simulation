@@ -1,24 +1,24 @@
-# Origem e licença dos assets
+# Asset origin and licensing
 
-| asset | origem | licença / observação |
+| asset | origin | license / notes |
 |---|---|---|
-| `assets/textures/rock.png` | copiado de `FireDemo/public/textures`; gerado no Codex (GPT image) para o projeto original | do autor (Alan Araya) |
-| `assets/textures/ground.png` | idem | do autor |
-| `assets/textures/scales.png` | idem | do autor |
-| `assets/textures/belly.png` | idem (escudos da barriga, sem emenda) | do autor |
-| `assets/textures/wing.png` | idem (membrana da asa, sem emenda) | do autor |
-| `icon.svg` | desenhado à mão neste projeto (SVG) | do autor |
-| dragão, pedra, montanhas | geometria procedural gerada em código (`scripts/scene/dragon.gd`, `scripts/sim/rock.gd`, `scripts/scene/world_env.gd`) | do autor |
-| ruído 3D e LUT de corpo negro | gerados na partida (`noise_gen.comp`, `scripts/core/blackbody.gd`) | do autor |
-| `docs/media/*.png` | capturas deste projeto | do autor |
-| fontes do HUD | fontes do sistema (Georgia / Times New Roman, Cascadia Mono / Consolas) via `SystemFont`, mais a fonte padrão do Godot | nada é redistribuído no projeto |
+| `assets/textures/rock.png` | copied from `FireDemo/public/textures`; generated in Codex (GPT image) for the original project | by the author (Alan Araya) |
+| `assets/textures/ground.png` | same as above | by the author |
+| `assets/textures/scales.png` | same as above | by the author |
+| `assets/textures/belly.png` | same as above (belly scutes, seamless) | by the author |
+| `assets/textures/wing.png` | same as above (wing membrane, seamless) | by the author |
+| `icon.svg` | hand-drawn in this project (SVG) | by the author |
+| dragon, rock, mountains | procedural geometry generated in code (`scripts/scene/dragon.gd`, `scripts/sim/rock.gd`, `scripts/scene/world_env.gd`) | by the author |
+| 3D noise and blackbody LUT | generated at startup (`noise_gen.comp`, `scripts/core/blackbody.gd`) | by the author |
+| `docs/media/*.png` | screenshots from this project | by the author |
+| HUD fonts | system fonts (Georgia / Times New Roman, Cascadia Mono / Consolas) via `SystemFont`, plus the default Godot font | nothing is redistributed in the project |
 
-Nenhum asset de terceiros é distribuído com o projeto.
+No third-party assets are distributed with the project.
 
-## Código de referência
+## Reference code
 
-- A estrutura do solver (duas grades, MacCormack só no gás, fuligem a partir do calor perdido, raymarch
-  em compute com filtro temporal) segue o estudo do projeto
-  [lejrimostfa/force-field-vfx-threejs](https://github.com/lejrimostfa/force-field-vfx-threejs) (MIT),
-  como no original em three.js.
+- The solver structure (two grids, MacCormack on gas only, soot from lost heat, compute
+  raymarch with temporal filter) follows the study of the
+  [lejrimostfa/force-field-vfx-threejs](https://github.com/lejrimostfa/force-field-vfx-threejs) (MIT) project,
+  as in the original three.js version.
 - Engine: Godot 4.8 (MIT).
