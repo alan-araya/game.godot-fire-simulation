@@ -2,6 +2,13 @@
 
 **Simulação de fogo 3D em tempo real no Godot 4.8, com compute shaders**
 
+[![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf?style=for-the-badge&logo=godotengine&logoColor=white)](https://godotengine.org/)
+[![Vulkan compute](https://img.shields.io/badge/Vulkan-compute%20shaders-ac162c?style=for-the-badge&logo=vulkan&logoColor=white)](docs/PHYSICS.md)
+[![Hardware ray tracing](https://img.shields.io/badge/ray%20tracing-hardware-76b900?style=for-the-badge&logo=nvidia&logoColor=white)](#além-do-original)
+[![Feito com Claude Fable 5.2](https://img.shields.io/badge/feito%20com-Claude%20Fable%205.2-d97757?style=for-the-badge&logo=anthropic&logoColor=white)](https://claude.ai/code)
+[![Demo ao vivo do original](https://img.shields.io/badge/versão%20web-demo%20ao%20vivo-ff7a1a?style=for-the-badge&logo=vercel&logoColor=white)](https://ai-fable5-2-fire-simulation.vercel.app/)
+
+
 *[English](README.md) · Português*
 
 > **Origem:** o Project Dracarys nasceu do meu projeto Web
