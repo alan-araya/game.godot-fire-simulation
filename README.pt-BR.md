@@ -204,3 +204,7 @@ Artigos e estudos:
 - Crane, Llamas e Tariq, [Real-Time Simulation and Rendering of 3D Fluids](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids), GPU Gems 3
 - Henyey e Greenstein, [Diffuse Radiation in the Galaxy](https://doi.org/10.1086/144246), 1941 (espalhamento na fumaça)
 - Wyman, Sloan e Shirley, [aproximações das curvas CIE 1931](https://jcgt.org/published/0002/02/01/), JCGT 2013 (cor de corpo negro)
+
+## Licença
+
+MIT, veja o [`LICENSE`](LICENSE). Pode usar, alterar e redistribuir à vontade, mantendo o aviso de copyright.
