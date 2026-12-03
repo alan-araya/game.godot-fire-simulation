@@ -13,7 +13,7 @@
 | `docs/media/*.png` | screenshots from this project | by the author |
 | HUD fonts | system fonts (Georgia / Times New Roman, Cascadia Mono / Consolas) via `SystemFont`, plus the default Godot font | nothing is redistributed in the project |
 
-No third-party assets are distributed with the project.
+No third-party assets are distributed with the project. The assets above, like the code, are released under the MIT license in [`LICENSE`](LICENSE).
 
 ## Reference code
 

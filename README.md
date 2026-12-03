@@ -206,3 +206,7 @@ Papers and studies:
 - Crane, Llamas and Tariq, [Real-Time Simulation and Rendering of 3D Fluids](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids), GPU Gems 3
 - Henyey and Greenstein, [Diffuse Radiation in the Galaxy](https://doi.org/10.1086/144246), 1941 (scattering in smoke)
 - Wyman, Sloan and Shirley, [approximations of the CIE 1931 curves](https://jcgt.org/published/0002/02/01/), JCGT 2013 (blackbody color)
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). Use, change and redistribute freely, keeping the copyright notice.
