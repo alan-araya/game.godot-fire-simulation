@@ -31,9 +31,12 @@ extends Node3D
 ##   --lens=0                desliga o modelo de lente (aberração, risco, cor da fuligem, espalhamento)
 ##   --fullscreen            tela cheia (F11 alterna)
 ##   --rt=0                                    desliga a sombra por ray tracing (para comparar)
+##   --rt-demo                                 duas colunas de pedra ao lado do jato, para a sombra por ray tracing
+##                                             aparecer na imagem (compare com e sem --rt=0; câmera --cam=rtdemo)
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
 const SIM_DT := FireConfig.SIM_DT
+const RtDemo := preload("res://scripts/scene/rt_demo.gd")
 
 @onready var camera: OrbitCamera = $Camera
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
@@ -169,6 +172,12 @@ func _ready() -> void:
 	dragon.setup()
 	dragon.register_rt(rt)
 	dragon.visible = not args.has("no-dragon")
+
+	if args.has("rt-demo"):
+		var demo := RtDemo.new()
+		demo.name = "RtDemo"
+		add_child(demo)
+		demo.setup(rt)
 
 	embers = Embers.new()
 	add_child(embers)
@@ -341,6 +350,9 @@ func _apply_camera_arg(cam_name: String) -> void:
 			camera.place(Vector3(-1.5, 4.2, 13.0), Vector3(-9.5, 3.4, 0.0))
 		"head":
 			camera.place(Vector3(-2.2, 3.6, 4.6), Vector3(-5.8, 3.4, 0.0))
+		"rtdemo":
+			# de cima e da frente, olhando a coluna de +z: a sombra dela cai no chão em direção à câmera
+			camera.place(Vector3(2.5, 6.5, 9.5), Vector3(-1.2, 0.6, 2.2))
 		"cinema":
 			camera.cinematic = true
 
