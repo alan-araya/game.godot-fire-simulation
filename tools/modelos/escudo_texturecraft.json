@@ -1,0 +1,43 @@
+{
+  "open": "D:/Godot Global/GodotFireDemo/assets/models/escudo/escudo.glb",
+  "steps": [
+    {"id": "textureSet.resolution", "params": {"resolution": 2048}},
+    {"id": "bake.run", "params": {"ts": "all"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/escudo/ref/ferro_martelado.png"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/escudo/ref/escudo_pintura.png"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/escudo/ref/escudo_rebites.png"}},
+    {"id": "layer.remove", "params": {"layer": 1}},
+
+    {"id": "layer.add.fill", "params": {"name": "ferro martelado (Codex)", "roughness": 0.55, "metallic": 0.75}},
+    {"id": "layer.fill.set", "params": {"channel": "baseColor", "image": "ferro_martelado.png"}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "image": "ferro_martelado.png"}},
+    {"id": "layer.fill.projection", "params": {"projection": "triplanar", "scale": 1.5, "sharpness": 8}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.22}},
+
+    {"id": "layer.add.fill", "params": {"name": "clarear o ferro", "color": "#555555"}},
+    {"id": "layer.fill.set", "params": {"channel": "roughness", "enabled": false}},
+    {"id": "layer.fill.set", "params": {"channel": "metallic", "enabled": false}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "enabled": false}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "mode": "screen"}},
+
+    {"id": "layer.add.decal", "params": {"image": "escudo_pintura.png", "channel": "baseColor", "name": "brasão pintado",
+      "position": [-0.0566, 1.3534, 0.0], "normal": [-0.9903, 0.1392, 0.0], "up": [0.1392, 0.9903, 0.0],
+      "size": [1.62, 2.02], "depth": 0.25}},
+
+    {"id": "layer.add.decal", "params": {"image": "escudo_rebites.png", "channel": "height", "name": "rebites",
+      "position": [-0.0566, 1.3534, 0.0], "normal": [-0.9903, 0.1392, 0.0], "up": [0.1392, 0.9903, 0.0],
+      "size": [1.62, 2.02], "depth": 0.25}},
+
+    {"id": "layer.add.fill", "params": {"name": "ferrugem e fuligem", "color": "#4a2a18", "roughness": 0.9, "metallic": 0.2}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "dirt", "level": 0.85}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.4}},
+    {"id": "layer.blend", "params": {"channel": "roughness", "opacity": 0.6}},
+    {"id": "layer.blend", "params": {"channel": "metallic", "opacity": 0.6}},
+
+    {"id": "layer.list", "params": {}},
+    {"id": "file.exportTextures", "params": {"dir": "D:/Godot Global/GodotFireDemo/build/modelos/escudo_tex", "preset": "Godot 4 (ORM)", "format": "png", "padding": "infinite"}}
+  ],
+  "save": "D:/Godot Global/GodotFireDemo/build/modelos/escudo.tcraft"
+}

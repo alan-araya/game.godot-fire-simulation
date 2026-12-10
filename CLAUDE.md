@@ -1,6 +1,7 @@
 # CLAUDE.md — Project Dracarys (Godot 4.8, GDScript + compute shaders)
 
-Simulador de fogo 3D em tempo real: um dragão cospe fogo numa pedra até ela derreter.
+Simulador de fogo 3D em tempo real: um dragão cospe fogo num alvo (pedra, tora de madeira ou escudo
+de ferro, tecla T) até ele derreter, virar cinza ou ficar em brasa.
 Não é jogo. O que importa é a **simulação de fluido** (gás, fumaça, combustível) e as
 **partículas** (brasas) rodando na GPU, vistas de qualquer ângulo.
 
@@ -29,14 +30,16 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 - Screenshot sem mexer em nada:
   `-- --q=inferno --autofire=1 --cam=ref --shot=<png absoluto> --shot-after=8 --quit-after-shot`
   - `--autofire=N` cospe fogo a partir de N segundos; `--fire-for=S` solta depois de S segundos.
-  - `--cam=ref|front|side|rock|top|dragon|head|cinema`, `--studio` (luz de estúdio), `--hud=0`, `--panel`.
+  - `--cam=ref|front|side|rock|alvo|top|dragon|head|cinema`, `--studio` (luz de estúdio), `--hud=0`, `--panel`.
+  - `--alvo=rocha|tora|escudo` escolhe o corpo que queima (tecla T troca; `--next-after=S` troca sozinho).
 - Série no tempo numa execução só: `--shot=<base.png> --shot-times=3,6,10,16,24 --quit-after-shot`
   grava `<base>_<t>.png` em cada instante (junte com `--cam=cinema` para variar o ângulo).
 - Medir: `-- --q=inferno --autofire=1 --profile=4 --quit-after=14 > log.txt 2>&1` imprime a cada 4 s
   fps, passos/s e o tempo de GPU entre as marcas `fire:*` (gás, velocidade, luz, raymarch), o estado
-  da pedra e cada quadro de mais de 50 ms (`HITCH`). Mande para arquivo e leia o arquivo.
+  do alvo (`ALVO`: consumido, calor, °C, aceso) e cada quadro de mais de 50 ms (`HITCH`). Mande para arquivo e leia o arquivo.
   Com `--diag` imprime também a divergência antes e depois da projeção de pressão e o resíduo do
-  Jacobi; `--jacobi=N` troca o número de iterações para comparar.
+  Jacobi; `--jacobi=N` troca o número de iterações para comparar. O `--diag` também lê o volume de
+  distância do alvo (`DIAG corpo`) e grava duas fatias dele em `user://body_slice.png` (vermelho dentro, azul fora).
 - Experimentar parâmetro do solver sem editar código: `--set=chave=valor[,chave=valor]` (chaves de `FireSim.u`).
 - Comparar com e sem a sombra por ray tracing: `--rt=0`.
 - Desligar uma etapa para comparar: `--maccormack=0`, `--steps=N` (raymarch), `--look=chave=valor`
@@ -78,21 +81,23 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
    bindings declarados (mesmo os que uma variante `#if` não usa). Mudou um, mude o outro.
 7. **Blocos de uniform são std140 e existem em dois lugares.** `SimParams` (`inc/sim_common.glslinc`
    ↔ `FireSim._pack_params`), `VolumeParams` (`inc/volume_common.glslinc` ↔ `FireVolumeEffect._pack_params`),
-   `RockParams` (`inc/rock_common.glslinc` ↔ `Rock._pack_params`). Só `vec4`, para não haver surpresa de alinhamento.
+   `BodyParams` (`inc/body_common.glslinc` ↔ `Burnable._pack_params`). Só `vec4`, para não haver surpresa de
+   alinhamento. Campo de bloco não pode ter nome de tipo GLSL (`mat2`, `mat3` quebram a compilação).
 8. **`smoothstep` com borda invertida é indefinido em GLSL.** Nos `.comp` use `sstep(a, b, x)` do
    include; em `.gdshader` idem (`inc/surface.gdshaderinc`). O original usa bordas invertidas em vários pontos.
 9. **Passo fixo de 1/60 s**, no máximo um passo por frame (dois só em frame rápido). Se a GPU não
    segura, o fogo anda em câmera lenta. Não troque por passo variável nem por vários passos por frame.
-10. **Nada de laço por vértice ou por voxel em GDScript a cada frame.** A pedra (calor por vértice), o
+10. **Nada de laço por vértice ou por voxel em GDScript a cada frame.** O alvo (calor por vértice), o
     tubo do corpo do dragão e as brasas foram para a GPU por isso. CPU por frame fica restrita a dezenas
     ou centenas de itens (espinha do dragão, 58 espinhos, 220 gotas de lava).
 11. **Leitura de volta da GPU só assíncrona** (`buffer_get_data_async`), e só para estatística (quanto
-    da pedra derreteu). Leitura síncrona trava o pipeline inteiro. A única síncrona é a do ruído, na partida.
+    do alvo derreteu). Leitura síncrona trava o pipeline inteiro. A única síncrona é a do ruído, na partida
+    (e as de diagnóstico do `--diag`). Laço por vértice na CPU só uma vez, ao montar o alvo (soldar, vizinhança).
 12. **Vsync fica em `mailbox`** (`project.godot`, `window/vsync/vsync_mode=3`) com `Engine.max_fps` na taxa
     do monitor. Com o vsync comum (FIFO) este notebook derruba o clock da GPU e qualquer preset cai para
     ~10 fps (medido: o tempo de GPU de cada etapa dobra ou triplica). Não volte para `vsync_mode=1`.
 13. **Textura do RD usada em material ou partícula** vai embrulhada em `Texture2DRD` / `Texture3DRD`. Antes de
-    liberar a textura, zere o `texture_rd_rid` do embrulho (`dispose()` de `FireSim`, `Rock`, `Embers`),
+    liberar a textura, zere o `texture_rd_rid` do embrulho (`dispose()` de `FireSim`, `Burnable`, `Embers`),
     senão o Godot tenta refazer o uniform set do material com uma textura morta.
 14. GDScript, tropeços já vistos aqui: não use `:=` com valor Variant (item de Dictionary/Array);
     não chame variável de `_process`, `basis` ou outro nome de membro da classe base; chave de Dictionary
@@ -102,9 +107,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 16. Compute shader usa a extensão **`.comp`** (includes: `.glslinc`), carregado como texto pelo
     `GpuKit`, que resolve `#include` e injeta `#define`. Não use `.glsl`: o importador do Godot tentaria
     importá-lo. Em build exportado, o filtro de exportação precisa incluir `*.comp, *.glslinc`.
-17. Constantes do mundo (caixa da simulação, boca, pedra) moram em `FireConfig`. Os shaders de material
-    repetem a caixa em `shaders/inc/fire_gi.gdshaderinc`, e `displaced()` da pedra existe em
-    `inc/rock_common.glslinc` e em `spatial/rock.gdshader`: mudou um, mude o outro.
+17. Constantes do mundo (caixa da simulação, boca, posição do alvo) moram em `FireConfig`. Os shaders de material
+    repetem a caixa em `shaders/inc/fire_gi.gdshaderinc`, e `displaced()` do alvo (modos escorre, erode, cede)
+    existe em `inc/body_common.glslinc` e em `shaders/inc/burnable_deform.gdshaderinc`: mudou um, mude o outro.
 18. Texto de interface em português do Brasil, com acentuação.
 19. **Ray tracing é opcional e a API é experimental.** Tudo que usa a TLAS passa por `RtScene` e respeita
     `rt.supported`; sem suporte (ou com `--rt=0`) `sim.rt_strength` é 0 e materiais e raymarch seguem
@@ -126,6 +131,15 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
     quem cria gás em `gas_sources.comp` tem de somar presença em `light_gather.comp` (foi assim com a
     fumaça da boca). E fumaça fria só aparece à noite se algo a iluminar.
 
+22. **Alvos que queimam são `Burnable` + `BurnableMaterial` + prefab** (`scenes/burnables/`). Um só fica ativo e
+    escreve o volume de distância que a simulação lê (`FireSim.body_tex`, 64³, caixa alinhada aos eixos em
+    `FireSim.body`); trocar de alvo guarda o estado do anterior. O volume sai dos vértices (jump flooding) e o
+    sinal dentro/fora vem de uma varredura por coluna (`body_resolve.comp`): o sinal pela normal do vértice
+    mais próximo errava longe da pele e criava sólido solto no ar, no caminho do jato. Para um alvo novo:
+    modelo fechado (2-variedade, normais para fora), arestas de 2 a 4 cm, 10 a 30 mil vértices depois de
+    soldar, com o centro na altura do jato (~1,35 m) e do tamanho do jato (~2 m) se for para desviá-lo; um
+    `.tres` de material; um prefab; uma entrada em `BURNABLES`. A pedra mantém o centro e o raio nominais do
+    original (`RockBody`), porque o fogo foi ajustado em volta deles.
 ## Como o original virou Godot
 
 | three.js / TSL | Godot 4.8 |
@@ -141,7 +155,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `texture3D(sim.light)` nos materiais | `Texture3DRD` + uniforms globais de shader (`fire_light_near`, `fire_light_far`, `fire_noise`, `fire_lut`, `fire_time`, `fire_breath`, `fire_studio`, `fire_gi_gain`) |
 | `bumpMap(altura, escala)` | `bump_normal()` reavaliando a altura em `p + dFdx(p)` e `p + dFdy(p)` (no three o bump de altura que não vem de textura não tem efeito: os anéis dos chifres ficaram sem relevo de propósito) |
 | `instancedArray` + compute (brasas) | `GPUParticles3D` com shader de partícula que amostra o campo de velocidade da simulação |
-| pedra: calor por vértice na CPU | compute (`rock_*.comp`): calor, derretimento, normais, mapa de forma e estatística |
+| pedra: calor por vértice na CPU | compute (`body_*.comp`): calor, derretimento, queima, normais, volume de distância e estatística, para qualquer malha (pedra, tora, escudo) |
 | corpo do dragão: tubo refeito na CPU | shader de vértice que monta o tubo sobre a espinha (uniform com 200 amostras) |
 | ruído 3D somado em JS | `noise_gen.comp` (mesmas ondas, mesmo gerador mulberry32) |
 | pressão em RGBA32F (pressão, divergência, sólido) | `prs` R32F + `rhs` RG32F (divergência e máscara de sólido em bits): mesma conta, velocidade de 10,7 para 4,0 ms no `inferno` |
@@ -161,9 +175,13 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/sim/fire_sim.gd` + `gas_*.comp`, `vel_*.comp`, `light_*.comp` | solver de fluido | `fireSim.js` |
 | `shaders/compute/mac_*.comp` | velocidade em grade escalonada: advecção nas faces, centro ↔ faces, divergência e projeção | — |
 | `scripts/sim/fire_volume_effect.gd` + `volume_*.comp`, `lens_*.comp` | raymarch, filtro temporal, lente e composição | `fireVolume.js`, pós de `main.js` |
-| `scripts/sim/rt_scene.gd` + `light_rt.comp`, `rock_rt.comp` | cena de ray tracing (BLAS/TLAS) e sombra da luz do fogo | — |
+| `scripts/sim/rt_scene.gd` + `light_rt.comp`, `body_rt.comp` | cena de ray tracing (BLAS/TLAS) e sombra da luz do fogo | — |
 | `shaders/compute/diag_divergence.comp` | diagnóstico da projeção de pressão (`--diag`) | — |
-| `scripts/sim/rock.gd` + `rock_*.comp` + `spatial/rock.gdshader`, `lava_pool.gdshader` | pedra que derrete, lava, gotas | `rock.js` |
+| `scripts/burn/burnable.gd` + `body_*.comp` + `spatial/burnable.gdshader`, `lava_pool.gdshader` | corpo que queima (genérico): calor, derretimento, queima e erosão por vértice, volume de distância para o fluido, poça, gotas | `rock.js` |
+| `scripts/burn/burnable_material.gd` + `assets/burnables/*.tres` | física e aparência de cada material (pedra, madeira, ferro) | — |
+| `scripts/burn/rock_body.gd` | a pedra procedural (um `Burnable` com a malha gerada) | `rock.js` |
+| `scenes/burnables/*.tscn` | prefabs dos alvos (Burnable + modelo + material); a lista da tecla T está em `main.gd` (`BURNABLES`) | — |
+| `assets/models/tora`, `assets/models/escudo` + `tools/modelos/` | modelos (Codex + Blender + TextureCraft) e os scripts que os refazem | — |
 | `scripts/sim/embers.gd` + `particles/embers.gdshader`, `spatial/ember_draw.gdshader` | brasas | `embers.js` |
 | `scripts/scene/dragon.gd`, `geo_builder.gd` + `spatial/dragon_*.gdshader` | dragão procedural | `dragon.js` |
 | `scripts/scene/world_env.gd` + `sky/night_sky.gdshader`, `spatial/ground.gdshader` | céu, lua, chão, montanhas, pós | `environment.js` |
@@ -179,13 +197,13 @@ alfa); sombra do luar em metade.
 
 Por passo: gás = advecção MacCormack (RK2 + turbulência sub-grade) → fontes e combustão.
 Velocidade (grade escalonada, `vel` = faces e `centered` = centro das células) = advecção nas faces →
-centro → fontes (jato, empuxo, vento, pedra) → vorticidade → confinamento + turbulência + viscosidade →
+centro → fontes (jato, empuxo, vento, alvo) → vorticidade → confinamento + turbulência + viscosidade →
 variação de volta para as faces → divergência → Jacobi amortecido → projeção → centro.
 (Na grade colocada, `--solver=colocada`: advecção → fontes → vorticidade → confinamento → divergência →
 Jacobi → projeção, tudo no centro.) Por frame: TLAS da cena de sombra, sombra do luar,
 coleta da luz, visibilidade do fogo por ray tracing (2 passes × 6 raios por célula, acumulados no tempo)
 e difusão da luz.
-A pedra atualiza a 30 Hz; as brasas, uma vez por frame com o tempo simulado no frame.
+O alvo atualiza a 30 Hz (o volume de distância a 10 Hz); as brasas, uma vez por frame com o tempo simulado no frame.
 
 Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 
@@ -220,10 +238,16 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 - Sombra por ray tracing: a grade de visibilidade tem 1/4 da resolução (células de ~17 cm no `inferno`),
   então a sombra é sempre suave; o corpo do dragão entra como tubo de baixa resolução refeito a cada 3
   frames (sem crista nem quilha) e os espinhos do dorso não entram; os alvos dos raios são pontos ao longo
-  do jato e em volta da pedra, não a emissão real do gás inteiro.
-- A poça de lava e as brasas não iluminam a cena (só a luz pontual do impacto acompanha o brilho da pedra).
+  do jato e em volta do alvo, não a emissão real do gás inteiro.
+- A poça de lava e as brasas não iluminam a cena (só a luz pontual do impacto acompanha o brilho do alvo).
+- Corpo mais fino que ~2 células de velocidade (17 cm no `inferno`) vaza no fluido: a advecção a 34 m/s
+  pula 0,57 m por passo. Chapa fina precisa de `solid_margin` no material (o escudo usa 5 cm de cada lado).
+- O alvo não cai nem tomba: a tora consumida afina por erosão e vira cinza no lugar; o ferro derretido
+  desce na vertical (modo "cede").
 
 ## Arte
 
-Texturas em `assets/textures` vieram do `FireDemo/public/textures` (geradas no Codex). Origem e
+Texturas em `assets/textures` vieram do `FireDemo/public/textures` (geradas no Codex). A tora e o escudo
+(`assets/models/`) foram feitos com Codex (referências e texturas), Blender (`tools/modelos/*.py`) e
+TextureCraft (`tools/modelos/texturizar.sh`). Origem e
 licença de cada asset em `ASSETS_LICENSES.md`: registre ali qualquer asset novo.

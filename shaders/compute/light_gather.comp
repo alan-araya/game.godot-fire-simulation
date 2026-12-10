@@ -5,12 +5,12 @@ layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 
 layout(set = 0, binding = 1) uniform sampler3D gas_tex;    // gas[0]
 layout(set = 0, binding = 2) uniform sampler3D noise_tex;
-layout(set = 0, binding = 3) uniform sampler2D shape_tex;
+layout(set = 0, binding = 3) uniform sampler3D body_tex;
 layout(set = 0, binding = 4) uniform sampler2D lut_tex;
 layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;   // lightSrc
 
 #define USE_NOISE
-#define USE_SHAPE
+#define USE_BODY
 #define USE_BEAM
 #define USE_LUT
 #include "inc/sim_common.glslinc"
@@ -31,15 +31,17 @@ void main() {
 	}
 	s *= 0.125;
 
-	// presença: gás aqui, ou uma fonte que vai criar gás (sopro, impacto, casca da pedra)
+	// presença: gás aqui, ou uma fonte que vai criar gás (sopro, impacto, casca do corpo)
 	float core, pulse, t;
 	beam_at(w, core, pulse, t);
-	vec3 to_mouth = normalize(MOUTH - ROCK_CENTER);
-	vec3 offc = w - (ROCK_CENTER + to_mouth * (ROCK_RADIUS + 0.3));
+	vec3 to_mouth = normalize(MOUTH - BODY_CENTER);
+	vec3 offc = w - (BODY_CENTER + to_mouth * (BODY_FRONT + 0.3));
+	// (a madeira que queima solta gás sozinha: a superfície acesa também conta)
+	vec4 body = body_sample(w);
 	float presence = s.x + s.y + s.z
 		+ core
 		+ exp(dot(offc, offc) * -0.6) * IMPACT
-		+ sstep(0.8, 0.2, rock_sd(w)) * min(ROCK_SMOKE, 1.0)
+		+ sstep(0.8, 0.2, body.r - BODY_MARGIN) * (min(BODY_SMOKE, 1.0) + body.b * 2.0)
 		+ exp(-dot(w - MOUTH, w - MOUTH) * 4.0) * MOUTH_SMOKE;
 
 	// a garganta ainda em brasa ilumina de leve a fumaça que sai da boca (sem isso o

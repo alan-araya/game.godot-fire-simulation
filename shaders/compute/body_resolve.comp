@@ -1,0 +1,52 @@
+// Corpo: transforma o vértice mais próximo de cada voxel (jump flooding) no volume que
+// a simulação lê (FireSim.body_tex):
+//   r distância com sinal (m, negativa por dentro) · g calor desse vértice ·
+//   b queima desse vértice (madeira acesa solta gás) · a 0
+//
+// O sinal sai de uma varredura por coluna: cada thread desce uma coluna vertical a partir
+// do topo da caixa (que é sempre fora) e só troca dentro/fora ao cruzar a pele, onde a
+// distância ao plano tangente do vértice mais próximo é confiável. Longe da pele, o lado
+// da normal do vértice mais próximo erra (numa reentrância a normal aponta de lado) e
+// criava "sólido" solto no meio do ar, justo onde o jato passa.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Positions { vec4 cur_pos[]; };
+layout(set = 0, binding = 2, std430) readonly buffer Seeds { int seeds[]; };
+layout(set = 0, binding = 3) uniform sampler2D state_tex;
+layout(set = 0, binding = 4) uniform sampler2D normal_tex;
+layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D body_dst;
+
+// perto da pele (m): vale a distância ao plano tangente e o sinal dela
+#define NEAR_SKIN 0.06
+#define FAR_SKIN  0.16
+
+void main() {
+	ivec2 xz = ivec2(gl_GlobalInvocationID.xy);
+	if (any(greaterThanEqual(xz, ivec2(VOL_RES)))) return;
+
+	float state = 1.0;
+	for (int y = VOL_RES - 1; y >= 0; y--) {
+		ivec3 c = ivec3(xz.x, y, xz.y);
+		int s = seeds[(c.z * VOL_RES + c.y) * VOL_RES + c.x];
+		if (DONE || s < 0) {
+			imageStore(body_dst, c, vec4(9.0, 0.0, 0.0, 0.0));
+			continue;
+		}
+		vec3 w = VOL_MIN + (vec3(c) + 0.5) / float(VOL_RES) * VOL_SIZE;
+		vec3 d = w - cur_pos[s].xyz;
+		ivec2 t = texel_of(s);
+		vec3 n = texelFetch(normal_tex, t, 0).xyz;
+		float plane = dot(d, n);
+		float len = length(d);
+		if (len < NEAR_SKIN) state = plane < 0.0 ? -1.0 : 1.0;
+		// perto: plano tangente (a distância ao vértice nunca chega a zero) · longe: |d|, e só é
+		// "dentro" quando a coluna e a normal concordam (sólido falso no ar bloqueia o jato;
+		// um furo falso dentro do corpo não faz mal)
+		float far_sign = (state < 0.0 && plane < 0.0) ? -1.0 : 1.0;
+		float sd = mix(plane, far_sign * len, smoothstep(NEAR_SKIN, FAR_SKIN, len));
+		vec3 st = texelFetch(state_tex, t, 0).xyz;
+		imageStore(body_dst, c, vec4(sd, st.x, st.z, 0.0));
+	}
+}

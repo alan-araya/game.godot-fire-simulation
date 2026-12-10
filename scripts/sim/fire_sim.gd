@@ -20,7 +20,8 @@ extends RefCounted
 ##
 ## Todas as cadeias começam e terminam no índice 0 de cada par de texturas.
 
-const SHAPE_SIZE := Vector2i(64, 24)
+## volume de distância do corpo que queima (igual a VOL_RES em inc/body_common.glslinc)
+const BODY_RES := Vector3i(64, 64, 64)
 
 ## Ajustes expostos no painel (tecla G): [chave, rótulo, mínimo, máximo]
 const TUNABLES: Array = [
@@ -69,7 +70,7 @@ var u: Dictionary = {
 	"turbulence": 55.0,
 	"wrap": 22.0,
 	# pedra
-	"rock_radius": FireConfig.ROCK_RADIUS,
+	"rock_radius": FireConfig.ROCK_RADIUS,  # raio da frente do corpo (da superfície até o centro, do lado da boca)
 	"rock_smoke": 0.0,
 	# boca
 	"mouth_smoke": 0.0,       # envelope (0..1) calculado no main quando o sopro para
@@ -78,6 +79,13 @@ var u: Dictionary = {
 var mouth: Vector3 = FireConfig.MOUTH_POS
 var jet_dir: Vector3 = FireConfig.JET_DIR
 var rock_center: Vector3 = FireConfig.ROCK_CENTER
+## O corpo que queima, visto pela simulação (atualizado pelo main a partir do Burnable ativo).
+## min/size: caixa do volume body_tex · margin: folga sólida (m) · bounce: ricochete do
+## fluxo na pele · fuel/soot: gás e fuligem que a superfície em chamas solta · active: há corpo
+var body := {
+	"min": Vector3(-1, -1, -1), "size": Vector3(2, 2, 2), "margin": 0.0,
+	"bounce": 0.0, "fuel": 0.0, "soot": 0.0, "wrap_gain": 1.0, "active": false,
+}
 var time := 0.0
 
 # texturas (RIDs do RenderingDevice)
@@ -97,7 +105,8 @@ var curl_tex: RID
 var rhs_tex: RID
 var moon_tex: RID
 var light_src: RID
-var shape_tex: RID
+var body_tex: RID
+var body_texture: Texture3DRD
 var noise_tex: RID
 var lut_rd: RID
 
@@ -165,10 +174,10 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	light_far = [_field(eighth, "farA"), _field(eighth, "farB")]
 	vis = [_field(quarter, "visA"), _field(quarter, "visB")]
 
-	# forma real da pedra: raio (m) por direção a partir da base (azimute × elevação),
-	# gravado pela pedra que derrete -> o fogo contorna o que sobrou dela
-	shape_tex = kit.texture_2d(SHAPE_SIZE, GpuKit.F_RGBA16F, "rockShape")
-	kit.clear_2d(shape_tex, SHAPE_SIZE)
+	# forma real do corpo que queima: distância com sinal num volume 3D, escrito pelo
+	# corpo ativo (jump flooding a partir dos vértices) -> o fogo contorna o que sobrou dele
+	body_tex = _field(BODY_RES, "body")
+	body_texture = GpuKit.as_texture_3d(body_tex)
 
 	noise_texture = GpuKit.as_texture_3d(noise_tex)
 	light_texture = GpuKit.as_texture_3d(light[0])
@@ -197,7 +206,7 @@ func _build_passes(half: Vector3i, quarter: Vector3i, eighth: Vector3i) -> void:
 	var q8 := GpuKit.groups_3d(eighth)
 	var T := func(rid: RID) -> RDUniform: return GpuKit.tex(lin, rid)
 	var noise := func() -> RDUniform: return GpuKit.tex(rep, noise_tex)
-	var shape := func() -> RDUniform: return GpuKit.tex(kit.linear_wrap_u, shape_tex)
+	var shape := func() -> RDUniform: return GpuKit.tex(lin, body_tex)
 	var lut := func() -> RDUniform: return GpuKit.tex(lin, lut_rd)
 	var ubo := func() -> RDUniform: return GpuKit.ubo(_params)
 
@@ -277,8 +286,9 @@ func _build_passes(half: Vector3i, quarter: Vector3i, eighth: Vector3i) -> void:
 func _pack_params() -> PackedByteArray:
 	var b := FireConfig.BOX_MIN
 	var s := FireConfig.BOX_SIZE
-	var base := Vector3(FireConfig.ROCK_CENTER.x, 0.0, FireConfig.ROCK_CENTER.z)
 	var moon := FireConfig.MOON_DIR
+	var bmin: Vector3 = body.min
+	var bsize: Vector3 = body.size
 	var f := PackedFloat32Array([
 		b.x, b.y, b.z, FireConfig.SIM_DT,
 		s.x, s.y, s.z, time,
@@ -289,9 +299,11 @@ func _pack_params() -> PackedByteArray:
 		u.soot_yield, u.expansion, u.cool, u.soot_fade,
 		u.buoyancy, u.weight, u.drag, u.wind,
 		u.push, u.confine, u.subgrid, u.viscosity,
-		u.turbulence, u.wrap, u.rock_radius, u.rock_smoke,
-		base.x, base.y, base.z, FireConfig.LUT_TMAX,
+		u.turbulence, u.wrap * float(body.wrap_gain), u.rock_radius, u.rock_smoke,
+		bmin.x, bmin.y, bmin.z, FireConfig.LUT_TMAX,
+		bsize.x, bsize.y, bsize.z, float(body.margin),
 		rock_center.x, rock_center.y, rock_center.z, u.mouth_smoke * u.mouth_smoke_gain,
+		float(body.bounce), float(body.fuel), float(body.soot), 1.0 if body.active else 0.0,
 		moon.x, moon.y, moon.z, 0.0,
 		_wind_dir.x, _wind_dir.y, _wind_dir.z, 0.0,
 	])
@@ -301,7 +313,7 @@ func _pack_params() -> PackedByteArray:
 ## Solta as Texture3DRD antes de o kit liberar as texturas do RD.
 func dispose() -> void:
 	ready = false
-	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture]:
+	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture, body_texture]:
 		if t != null:
 			t.texture_rd_rid = RID()
 
@@ -355,6 +367,40 @@ func measure_divergence() -> Dictionary:
 		solver += f[t * 4 + 3]
 	count = maxf(count, 1.0)
 	return {"before": sqrt(before / count), "after": sqrt(after / count), "solver": sqrt(solver / count), "cells": int(count)}
+
+
+## Diagnóstico do volume do corpo (--diag): leitura síncrona, só para teste.
+func measure_body() -> Dictionary:
+	var bytes := kit.rd.texture_get_data(body_tex, 0)
+	var inside := 0
+	var empty := 0
+	var near_surface := 0
+	var lo := INF
+	var hi := -INF
+	var burning := 0
+	for i in range(0, bytes.size(), 8):
+		var sd := bytes.decode_half(i)
+		lo = minf(lo, sd)
+		hi = maxf(hi, sd)
+		if sd < 0.0:
+			inside += 1
+		elif sd < 0.1:
+			near_surface += 1
+		if sd >= 8.9:
+			empty += 1
+		if bytes.decode_half(i + 4) > 0.05:
+			burning += 1
+	# fatia horizontal na metade da altura e vertical no meio (vermelho dentro, azul fora)
+	var res := BODY_RES
+	var img := Image.create(res.x * 2, res.z, false, Image.FORMAT_RGB8)
+	for a in res.x:
+		for b in res.z:
+			var h := bytes.decode_half(((b * res.y + res.y / 2) * res.x + a) * 8)
+			var v := bytes.decode_half(((res.z / 2 * res.y + (res.y - 1 - b)) * res.x + a) * 8)
+			img.set_pixel(a, b, Color(clampf(-h, 0, 1), clampf(1.0 - absf(h) * 8.0, 0, 1) * 0.6, clampf(h, 0, 1)))
+			img.set_pixel(res.x + a, b, Color(clampf(-v, 0, 1), clampf(1.0 - absf(v) * 8.0, 0, 1) * 0.6, clampf(v, 0, 1)))
+	img.save_png("user://body_slice.png")
+	return {"inside": inside, "near": near_surface, "empty": empty, "min": lo, "max": hi, "burning": burning}
 
 
 ## Só o gás ou só a velocidade (para medir cada etapa em separado).

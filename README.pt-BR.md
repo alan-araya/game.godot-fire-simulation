@@ -16,7 +16,7 @@
 > Este repositório é o porte dele para o Godot: mesmo solver, mesmas constantes e mesma cena,
 > com grade escalonada, sombra por ray tracing e pós-processamento de cinema a mais.
 
-Um dragão cospe fogo numa pedra até ela derreter. O fogo não é sprite nem sistema de partículas: é uma **simulação de fluido 3D** (gás
+Um dragão cospe fogo num alvo (uma pedra, uma tora de madeira ou um escudo de ferro) até ele derreter, virar cinza ou ficar em brasa. O fogo não é sprite nem sistema de partículas: é uma **simulação de fluido 3D** (gás
 quente, fumaça e combustível) rodando inteira na GPU, renderizada por **raymarching volumétrico** com a
 cor de um corpo negro aquecido. As brasas são partículas de GPU arrastadas pelo próprio campo de
 velocidade do fluido.
@@ -57,6 +57,28 @@ A simulação dá passos fixos de 1/60 s, e cada quadro transforma o estado em i
 *Sem (esquerda) e com (direita) a vorticidade e a turbulência. O documento da física traz o par
 de cada etapa: advecção, fuligem, pressão, luz do fogo e raymarch.*
 
+## O que queimar
+
+A tecla **T** troca o alvo. Cada um reage ao fogo com a sua própria física, definida num arquivo de material:
+
+![Pedra, tora de madeira e escudo de ferro no fogo](docs/media/alvos.jpg)
+
+| alvo | o que o fogo faz | física (do `BurnableMaterial`) |
+|---|---|---|
+| **pedra** | esquenta do lado onde o jato bate, racha, brilha e escorre em lava | o calor conduz pela malha; acima do ponto de fusão ela escorre para uma poça de lava |
+| **tora de madeira** | pega fogo em segundos, continua queimando sozinha depois do sopro, vira carvão e depois cinza | conduz pouco (a superfície esquenta sozinha); acima da ignição a madeira queima, se aquece, é consumida e solta gás combustível na simulação, e as chamas sobem pela tora |
+| **escudo de ferro** | reflete a maior parte do calor, desvia o jato para os lados, as brasas quicam forte nele; depois de um sopro longo fica em brasa, cede e derrete | absorve pouco e conduz muito; o fluxo que entra ricocheteia na pele; a tinta queima e o óxido mostra cores de revenido que ficam depois de esfriar |
+
+O fluido enxerga o que está queimando por um volume 3D de distância com sinal, montado na GPU a partir
+dos vértices da própria malha (jump flooding): o fogo contorna uma tora ou um escudo como contorna a
+pedra. As brasas batem nesse volume.
+
+**Reaproveitar um alvo:** cada um é um prefab em `scenes/burnables/` (um nó `Burnable`, o modelo importado
+e um `BurnableMaterial` `.tres` em `assets/burnables/`). Para criar outro, modele uma malha fechada (10 a
+30 mil vértices, arestas de 2 a 4 cm), duplique um prefab e um material, ajuste os números e acrescente-o a
+`BURNABLES` em `scripts/main.gd`. A tora e o escudo foram feitos com Codex (referências e texturas),
+Blender (`tools/modelos/*.py`) e ArtCraft TextureCraft (`tools/modelos/texturizar.sh`).
+
 ## Rodar
 
 Precisa do Godot 4.8 (testado no 4.8-beta3), renderizador Forward+ e uma GPU com Vulkan.
@@ -71,7 +93,8 @@ godot --path .
 | `ESPAÇO` (segurar) | cuspir fogo |
 | arrastar / scroll | orbitar / zoom (botão direito desloca o alvo) |
 | `C` | câmera cinema (órbita automática) |
-| `R` | nova rocha |
+| `T` | trocar o alvo (pedra, tora, escudo) |
+| `R` | recomeçar o alvo (uma pedra nova) |
 | `L` | luz de estúdio (para ver o dragão e a pedra fora da noite) |
 | `G` | painel de ajustes (fluido, aparência do gás, cena) |
 | `H` | ocultar HUD |
@@ -106,6 +129,8 @@ godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 
 `--profile=N` imprime a cada N segundos o fps, os passos por segundo e o tempo de GPU de cada etapa;
 com `--diag` também a divergência que sobra depois da projeção de pressão.
+
+Escolha o alvo com `--alvo=rocha|tora|escudo` e olhe para ele com `--cam=alvo`.
 
 Para comparar etapas: `--maccormack=0` (advecção simples), `--jacobi=N` (iterações da pressão),
 `--set=chave=valor` (parâmetros do solver), `--look=chave=valor` (aparência do volume),
@@ -152,7 +177,7 @@ O que o projeto em three.js não tem:
 |---|---|
 | kernels em TSL | compute shaders GLSL (`shaders/compute/*.comp`) no `RenderingDevice` |
 | raymarch lia a profundidade do frame anterior | `CompositorEffect` lê a profundidade do frame atual e compõe no buffer HDR antes do glow |
-| calor da pedra por vértice na CPU | compute shaders (calor, derretimento, normais, mapa de forma) |
+| calor da pedra por vértice na CPU | compute shaders para qualquer malha (calor, derretimento, queima, normais, volume de distância para o fluido) |
 | corpo do dragão refeito na CPU a cada frame | tubo montado no shader de vértice sobre a espinha animada |
 | brasas em `instancedArray` + compute | `GPUParticles3D` com shader de partícula que lê a velocidade do fluido |
 | pressão, divergência e sólido numa textura RGBA32F | pressão em R32F e o resto em RG32F: etapa de velocidade 2,7× mais rápida no `inferno` (10,7 → 4,0 ms), mesma conta |
@@ -166,10 +191,13 @@ luz pré-difundida, salto de vazio, cor de corpo negro) são os mesmos do README
 | pasta | conteúdo |
 |---|---|
 | `scripts/core` | presets e layout (`fire_config.gd`), camada de compute (`gpu_kit.gd`), LUT e ruído |
-| `scripts/sim` | solver de fluido, raymarch, pedra, brasas |
+| `scripts/sim` | solver de fluido, raymarch, brasas |
+| `scripts/burn` | o que queima: `Burnable` (qualquer malha), `BurnableMaterial`, a pedra procedural |
 | `scripts/scene` | dragão procedural, céu e chão, câmera orbital |
 | `scripts/ui` | HUD e painel de ajustes |
-| `shaders/compute` | kernels `.comp` (gás, velocidade, luz, volume, pedra, ruído) |
+| `shaders/compute` | kernels `.comp` (gás, velocidade, luz, volume, alvo que queima, ruído) |
+| `scenes/burnables`, `assets/burnables` | prefabs dos alvos e os materiais deles (`.tres`) |
+| `assets/models`, `tools/modelos` | a tora e o escudo (GLB, texturas, referências) e os scripts de Blender e TextureCraft que os refazem |
 | `shaders/spatial`, `particles`, `sky`, `inc` | materiais, partículas, céu e includes |
 | `tools` | sondas de teste (ray tracing, energia de luz, quadros longos) |
 | `docs` | [`FISICA.md`](docs/FISICA.md) e [`FISICA.pdf`](docs/FISICA.pdf) (a física do projeto; em inglês, [`PHYSICS.md`](docs/PHYSICS.md) e [`PHYSICS.pdf`](docs/PHYSICS.pdf)), imagens em `docs/media` |

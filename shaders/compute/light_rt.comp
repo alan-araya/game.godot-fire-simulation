@@ -64,7 +64,7 @@ void main() {
 		if (i % 3 == 2) {
 			// em volta da pedra: as chamas do impacto e as que a envolvem
 			vec3 dir = normalize(rand3(seed) * 2.0 - 1.0 + vec3(0.0, 0.25, 0.0));
-			target = ROCK_CENTER + dir * (max(ROCK_RADIUS, 0.3) + 0.15 + r.x * 0.9);
+			target = BODY_CENTER + dir * (max(BODY_FRONT, 0.3) + 0.15 + r.x * 0.9);
 		} else {
 			// ao longo do jato, da boca até um pouco além da pedra
 			float s = (float(i) + r.x) / float(RAYS) * (JET_REACH + 3.5);

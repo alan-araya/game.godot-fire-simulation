@@ -9,10 +9,10 @@ layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 layout(set = 0, binding = 1) uniform sampler3D face_tex;     // faces depois da advecção
 layout(set = 0, binding = 2) uniform sampler3D before_tex;   // centro antes das forças
 layout(set = 0, binding = 3) uniform sampler3D after_tex;    // centro depois das forças (w = expansão)
-layout(set = 0, binding = 4) uniform sampler2D shape_tex;
+layout(set = 0, binding = 4) uniform sampler3D body_tex;
 layout(set = 0, binding = 5, rgba16f) uniform writeonly image3D dst;
 
-#define USE_SHAPE
+#define USE_BODY
 #include "inc/sim_common.glslinc"
 
 void main() {
@@ -33,10 +33,10 @@ void main() {
 
 	vec3 face = LOAD(face_tex, c).xyz + 0.5 * (d_me + vec3(dx, dy, dz));
 
-	bool solid = rock_sd(w) < 0.0;
-	if (solid || rock_sd(w - vec3(h, 0.0, 0.0)) < 0.0) face.x = 0.0;
-	if (solid || rock_sd(w - vec3(0.0, h, 0.0)) < 0.0 || c.y == 0) face.y = 0.0;
-	if (solid || rock_sd(w - vec3(0.0, 0.0, h)) < 0.0) face.z = 0.0;
+	bool solid = body_sd(w) < 0.0;
+	if (solid || body_sd(w - vec3(h, 0.0, 0.0)) < 0.0) face.x = 0.0;
+	if (solid || body_sd(w - vec3(0.0, h, 0.0)) < 0.0 || c.y == 0) face.y = 0.0;
+	if (solid || body_sd(w - vec3(0.0, 0.0, h)) < 0.0) face.z = 0.0;
 
 	imageStore(dst, c, vec4(face, after.w));
 }

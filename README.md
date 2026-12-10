@@ -16,7 +16,7 @@
 > This repository is its port to Godot: same solver, same constants and same scene, plus a
 > staggered grid, ray-traced shadows and cinematic post-processing.
 
-A dragon breathes fire on a rock until it melts. The fire is not a sprite or a particle system:
+A dragon breathes fire on a target (a rock, a wooden post or an iron shield) until it melts, burns to ash or glows red-hot. The fire is not a sprite or a particle system:
 it is a **3D fluid simulation** (hot gas, smoke and fuel) running entirely on the GPU, rendered by
 **volumetric raymarching** with the color of a heated blackbody. The embers are GPU particles carried
 by the fluid's own velocity field.
@@ -57,6 +57,28 @@ The simulation takes fixed 1/60 s steps, and every frame turns the state into an
 *Without (left) and with (right) vorticity and turbulence. The physics document has a pair for
 every step: advection, soot, pressure, fire light and raymarch.*
 
+## Things to burn
+
+Press **T** to switch the target. Each one reacts to the fire with its own physics, set in a material file:
+
+![Rock, wooden post and iron shield in the fire](docs/media/alvos.en.jpg)
+
+| target | what the fire does | physics (from the `BurnableMaterial`) |
+|---|---|---|
+| **rock** | heats on the side the jet hits, cracks, glows and runs as lava | heat conducts through the mesh; above the melting point it flows down to a lava pool |
+| **wooden post** | catches fire in seconds, keeps burning on its own after the breath stops, turns to char and then ash | low conductivity (the surface heats alone); above ignition the wood burns, heats itself, is consumed and releases fuel gas into the simulation, so real flames climb the post |
+| **iron shield** | reflects most of the heat, deflects the jet to the sides, embers bounce hard off it; after a long breath it turns red-hot and the metal sags and melts | low absorption, high conductivity; the inflow bounces off its skin; the paint burns off and the oxide shows temper colours that stay after it cools |
+
+The fluid sees whatever is burning through a 3D signed-distance volume built on the GPU from the mesh's
+own vertices (jump flooding), so the fire flows around a post or a shield as well as around the rock.
+The embers collide with that volume.
+
+**Reusing a target:** each one is a prefab in `scenes/burnables/` (a `Burnable` node, the imported model
+and a `BurnableMaterial` `.tres` in `assets/burnables/`). To add a new one, model a closed mesh
+(10–30k vertices, 2–4 cm edges), duplicate a prefab and a material, tune the numbers and add it to
+`BURNABLES` in `scripts/main.gd`. The post and the shield were made with Codex (references and textures),
+Blender (`tools/modelos/*.py`) and ArtCraft TextureCraft (`tools/modelos/texturizar.sh`).
+
 ## Running
 
 Requires Godot 4.8 (tested on 4.8-beta3), the Forward+ renderer and a GPU with Vulkan.
@@ -71,7 +93,8 @@ godot --path .
 | `SPACE` (hold) | breathe fire |
 | drag / scroll | orbit / zoom (right button pans the target) |
 | `C` | cinema camera (automatic orbit) |
-| `R` | new rock |
+| `T` | switch the target (rock, wooden post, iron shield) |
+| `R` | restart the target (a new rock) |
 | `L` | studio light (to see the dragon and the rock outside the night) |
 | `G` | tuning panel (fluid, gas look, scene) |
 | `H` | hide HUD |
@@ -108,6 +131,8 @@ godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 
 `--profile=N` prints the fps, steps per second and GPU time of each stage every N seconds; with
 `--diag` it also prints the divergence left after the pressure projection.
+
+Pick the target with `--alvo=rocha|tora|escudo` and look at it with `--cam=alvo`.
 
 To compare steps: `--maccormack=0` (plain advection), `--jacobi=N` (pressure iterations),
 `--set=key=value` (solver parameters), `--look=key=value` (volume look), `--gi=0` (no fire light
@@ -154,7 +179,7 @@ What the three.js project does not have:
 |---|---|
 | TSL kernels | GLSL compute shaders (`shaders/compute/*.comp`) on the `RenderingDevice` |
 | raymarch read the previous frame's depth | a `CompositorEffect` reads the current frame's depth and composites into the HDR buffer before glow |
-| per-vertex rock heat on the CPU | compute shaders (heat, melting, normals, shape map) |
+| per-vertex rock heat on the CPU | compute shaders for any mesh (heat, melting, burning, normals, a distance volume for the fluid) |
 | dragon body rebuilt on the CPU every frame | tube built in the vertex shader over the animated spine |
 | embers in an `instancedArray` + compute | `GPUParticles3D` with a particle shader that reads the fluid velocity |
 | pressure, divergence and solid in one RGBA32F texture | pressure in R32F and the rest in RG32F: velocity stage 2.7× faster in `inferno` (10.7 → 4.0 ms), same math |
@@ -168,10 +193,13 @@ pre-diffused light, empty-space skipping, blackbody color) are the same as in th
 | folder | contents |
 |---|---|
 | `scripts/core` | presets and layout (`fire_config.gd`), compute layer (`gpu_kit.gd`), LUT and noise |
-| `scripts/sim` | fluid solver, raymarch, rock, embers |
+| `scripts/sim` | fluid solver, raymarch, embers |
+| `scripts/burn` | things that burn: `Burnable` (any mesh), `BurnableMaterial`, the procedural rock |
 | `scripts/scene` | procedural dragon, sky and ground, orbit camera |
 | `scripts/ui` | HUD and tuning panel |
-| `shaders/compute` | `.comp` kernels (gas, velocity, light, volume, rock, noise) |
+| `shaders/compute` | `.comp` kernels (gas, velocity, light, volume, burning target, noise) |
+| `scenes/burnables`, `assets/burnables` | target prefabs and their materials (`.tres`) |
+| `assets/models`, `tools/modelos` | the post and the shield (GLB, textures, references) and the Blender/TextureCraft scripts that rebuild them |
 | `shaders/spatial`, `particles`, `sky`, `inc` | materials, particles, sky and includes |
 | `tools` | test probes (ray tracing, light energy, long frames) |
 | `docs` | [`PHYSICS.md`](docs/PHYSICS.md) and [`PHYSICS.pdf`](docs/PHYSICS.pdf) (the project's physics; in Portuguese, [`FISICA.md`](docs/FISICA.md) and [`FISICA.pdf`](docs/FISICA.pdf)), images in `docs/media` |

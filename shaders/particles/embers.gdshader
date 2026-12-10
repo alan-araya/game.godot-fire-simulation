@@ -1,6 +1,7 @@
 // Brasas: partículas na GPU carregadas pelo próprio campo de velocidade da
 // simulação (arrasto + turbulência + gravidade), então seguem os redemoinhos do
-// fogo de verdade. Nascem no impacto, dentro do jato e na pedra incandescente.
+// fogo de verdade. Nascem no impacto, dentro do jato e no corpo incandescente (ou em
+// chamas), e batem no corpo: quicam forte no escudo de ferro, morrem na madeira.
 //
 // O sistema emite tudo de uma vez e nunca reinicia: a vida de cada brasa é
 // controlada aqui (CUSTOM.x vida restante · CUSTOM.y vida total · CUSTOM.z tamanho).
@@ -22,6 +23,16 @@ uniform vec3 mouth = vec3(-4.7, 3.15, 0.0);
 uniform vec3 jet_dir = vec3(1.0, 0.0, 0.0);
 uniform vec3 rock_center = vec3(2.4, 1.2, 0.0);
 uniform float rock_radius = 1.35;
+// metade do tamanho do corpo (as brasas da superfície quente nascem em volta dele)
+uniform vec3 body_extent = vec3(1.35, 1.2, 1.35);
+// colisão com o corpo: volume de distância da simulação (r = distância com sinal, m)
+uniform sampler3D body_tex : filter_linear, repeat_disable;
+uniform bool body_active = false;
+uniform vec3 body_min = vec3(0.0);
+uniform vec3 body_size = vec3(1.0);
+uniform float body_margin = 0.0;
+uniform float ember_bounce = 0.25;
+uniform float ember_friction = 0.5;
 uniform float jet_speed = 34.0;
 // Volume dos emissores: 1.05 = regiões de nascimento 5% maiores e 5% mais brasas
 // por segundo (a quantidade de partículas sobe junto, em embers.gd).
@@ -80,9 +91,9 @@ void process() {
 				vel = jet_dir * (jet_speed * (rnd(INDEX, 34u) * 0.5 + 0.35)) + rnd_dir(INDEX, 35u) * 3.0;
 				total = rnd(INDEX, 38u) * 0.9 + 0.35;
 			} else {
-				// brasas subindo da pedra / lava
+				// brasas subindo do corpo quente / em chamas / da lava
 				vec3 d = normalize(rnd_dir(INDEX, 40u));
-				pos = rock_center + d * (rock_radius * 0.8 * emitter_volume) * vec3(1.0, 0.5, 1.0);
+				pos = rock_center + d * body_extent * (0.85 * emitter_volume) * vec3(1.0, 0.8, 1.0);
 				vel = vec3(d.x, rnd(INDEX, 43u) * 2.0 + 0.6, d.z);
 				total = rnd(INDEX, 44u) * 2.4 + 1.0;
 			}
@@ -101,6 +112,26 @@ void process() {
 		vel += (gas - vel) * min(1.0, dt * 3.2);
 		vel += (flutter + vec3(0.0, -2.6, 0.0)) * dt;
 		pos += vel * dt;
+
+		// bate no corpo: sai pela normal (gradiente do volume) e quica conforme o material
+		vec3 buvw = (pos - body_min) / body_size;
+		if (body_active && all(greaterThan(buvw, vec3(0.0))) && all(lessThan(buvw, vec3(1.0)))) {
+			float sd = textureLod(body_tex, buvw, 0.0).r - body_margin * 0.5;
+			if (sd < 0.03) {
+				vec3 e = 1.0 / vec3(64.0);
+				vec3 g = vec3(
+					textureLod(body_tex, buvw + vec3(e.x, 0.0, 0.0), 0.0).r - textureLod(body_tex, buvw - vec3(e.x, 0.0, 0.0), 0.0).r,
+					textureLod(body_tex, buvw + vec3(0.0, e.y, 0.0), 0.0).r - textureLod(body_tex, buvw - vec3(0.0, e.y, 0.0), 0.0).r,
+					textureLod(body_tex, buvw + vec3(0.0, 0.0, e.z), 0.0).r - textureLod(body_tex, buvw - vec3(0.0, 0.0, e.z), 0.0).r);
+				vec3 n = length(g) > 1e-6 ? normalize(g) : normalize(pos - rock_center);
+				pos += n * (0.03 - sd);
+				float vn = dot(vel, n);
+				if (vn < 0.0) {
+					vec3 vt = vel - n * vn;
+					vel = vt * (1.0 - ember_friction) - n * vn * ember_bounce;
+				}
+			}
+		}
 
 		// quica no chão e perde energia
 		if (pos.y < 0.03) {

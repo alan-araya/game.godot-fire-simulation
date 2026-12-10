@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BurnableMaterial" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable_material.gd" id="1_mat"]
+[ext_resource type="Texture2D" path="res://assets/models/tora/tora_albedo.png" id="2_alb"]
+[ext_resource type="Texture2D" path="res://assets/models/tora/tora_normal.png" id="3_nrm"]
+[ext_resource type="Texture2D" path="res://assets/models/tora/tora_orm.png" id="4_orm"]
+
+[resource]
+script = ExtResource("1_mat")
+hud_name = "TORA"
+done_message = "A TORA VIROU CINZA"
+hud_celsius = 900.0
+conductivity = 0.6
+absorption = 0.7
+jet_gain = 1.0
+jet_reach = 0.6
+gas_heating = 0.6
+cooling = 0.05
+radiative_cooling = 0.15
+max_heat = 1.1
+melt_point = 9.0
+deform = 1
+ignition_point = 0.32
+burn_heat = 0.2
+burn_rate = 0.018
+erode_depth = 0.22
+released_fuel = 0.75
+released_soot = 4.0
+wrap_gain = 1.3
+shell_smoke = 0.8
+ember_bounce = 0.15
+ember_friction = 0.7
+glow_embers = 0.8
+drip_color = Color(4, 1.2, 0.25, 1)
+drip_rate = 8.0
+pool_heat = 0.7
+look = 1
+albedo = ExtResource("2_alb")
+normal_map = ExtResource("3_nrm")
+orm = ExtResource("4_orm")

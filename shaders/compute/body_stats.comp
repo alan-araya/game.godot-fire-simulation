@@ -1,11 +1,11 @@
-// Pedra: estatística para a CPU (lida de volta de forma assíncrona).
+// Corpo: estatística para a CPU (lida de volta de forma assíncrona).
 // 64 threads, cada uma varre uma fatia dos vértices e grava um parcial:
-//   a   = soma do derretimento, soma do calor, pico de calor, nota do vértice escolhido
-//   pos = posição do vértice mais quente que está derretendo (de onde pinga lava)
-//   nrm = normal original desse vértice
+//   a   = soma do derretimento/consumo, soma do calor, pico de calor, nota do vértice escolhido
+//   pos = posição do vértice escolhido (de onde pinga lava, ferro derretido ou cai brasa) · w = 1 se há
+//   nrm = normal original desse vértice · w = soma da queima (madeira acesa)
 layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 
-#include "inc/rock_common.glslinc"
+#include "inc/body_common.glslinc"
 
 struct Partial {
 	vec4 a;
@@ -33,18 +33,24 @@ void main() {
 
 	float sum_melt = 0.0;
 	float sum_heat = 0.0;
+	float sum_burn = 0.0;
 	float peak = 0.0;
 	float best = 0.0;
 	int best_i = -1;
 
 	for (int i = int(t); i < COUNT; i += 64) {
-		vec2 st = texelFetch(state_tex, texel_of(i), 0).xy;
+		vec3 st = texelFetch(state_tex, texel_of(i), 0).xyz;
 		float h = st.x;
 		float m = st.y;
 		sum_melt += m;
 		sum_heat += h;
+		sum_burn += st.z;
 		peak = max(peak, h);
-		if (m > 0.08 && m < 0.9 && h > 0.8) {
+		// de onde cai material: derretendo (pedra, ferro) ou queimando forte (brasa da madeira)
+		bool dripping = MELTS
+			? (m > 0.08 && m < 0.9 && h > MELT_POINT + 0.08)
+			: (BURNS && st.z > 0.6 && m > 0.15 && m < 0.95);
+		if (dripping) {
 			float rnd = float(hash(uint(i) * 2654435761u + TICK * 40503u) % 997u) / 997.0;
 			float score = h * base_jitter[i].w * rnd;
 			if (score > best) {
@@ -57,11 +63,12 @@ void main() {
 	Partial o;
 	o.a = vec4(sum_melt, sum_heat, peak, best);
 	o.pos = vec4(0.0);
-	o.nrm = vec4(0.0);
+	o.nrm = vec4(0.0, 0.0, 0.0, sum_burn);
 	if (best_i >= 0) {
 		ivec2 px = texel_of(best_i);
-		o.pos = vec4(displaced(base_jitter[best_i].xyz, texelFetch(state_tex, px, 0).y), 1.0);
-		o.nrm = vec4(texelFetch(base_normal_tex, px, 0).xyz, 0.0);
+		vec3 bn = texelFetch(base_normal_tex, px, 0).xyz;
+		o.pos = vec4(displaced(base_jitter[best_i].xyz, bn, texelFetch(state_tex, px, 0).y), 1.0);
+		o.nrm = vec4(bn, sum_burn);
 	}
 	partial[t] = o;
 }

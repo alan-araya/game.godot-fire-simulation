@@ -1,0 +1,55 @@
+// Corpo: copia o estado novo de volta para a textura que todos leem e recalcula a
+// normal de cada vértice a partir das posições já deformadas dos vizinhos (soma dos
+// produtos vetoriais do anel = normal ponderada pela área das faces).
+// Com BASE_NORMALS grava a normal original (logo depois de montar o corpo); nesse
+// passe o corpo ainda não se deformou, então a posição é a original.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2, std430) readonly buffer Adjacency { int nb[]; };
+layout(set = 0, binding = 3) uniform sampler2D state_src;
+layout(set = 0, binding = 4) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 5, rgba32f) uniform writeonly image2D state_dst;
+layout(set = 0, binding = 6, rgba16f) uniform writeonly image2D normal_dst;
+#ifdef BASE_NORMALS
+layout(set = 0, binding = 7, rgba16f) uniform writeonly image2D base_normal_dst;
+#endif
+
+vec3 position_of(int i) {
+#ifdef BASE_NORMALS
+	return base_jitter[i].xyz;
+#else
+	ivec2 t = texel_of(i);
+	return displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_src, t, 0).y);
+#endif
+}
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+	int i = px.y * TEX_W + px.x;
+	if (px.x >= TEX_W || i >= COUNT) return;
+
+	vec4 st = texelFetch(state_src, px, 0);
+	imageStore(state_dst, px, st);
+
+	vec3 p = position_of(i);
+	int count = nb[i * NB_STRIDE + NB_MAX];
+	vec3 first = position_of(nb[i * NB_STRIDE]) - p;
+	vec3 prev = first;
+	vec3 n = vec3(0.0);
+	for (int k = 1; k < count; k++) {
+		vec3 cur = position_of(nb[i * NB_STRIDE + k]) - p;
+		n += cross(prev, cur);
+		prev = cur;
+	}
+	n += cross(prev, first);
+
+	float len = length(n);
+	n = len > 1e-12 ? n / len : vec3(0.0, 1.0, 0.0);
+	imageStore(normal_dst, px, vec4(n, 0.0));
+#ifdef BASE_NORMALS
+	imageStore(base_normal_dst, px, vec4(n, 0.0));
+#endif
+}

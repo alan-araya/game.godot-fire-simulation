@@ -1,0 +1,34 @@
+// Corpo: sementes do volume de distância (jump flooding).
+//   MODE 0 zera as sementes (uma por voxel do volume)
+//   MODE 1 cada vértice calcula a posição atual (deformada), guarda em cur_pos e se
+//          marca como semente do voxel onde está (quem chegar por último fica: tanto faz)
+#include "inc/body_common.glslinc"
+
+#if MODE == 1
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+#else
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+#endif
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2) uniform sampler2D state_tex;
+layout(set = 0, binding = 3) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 4, std430) buffer Seeds { int seeds[]; };
+layout(set = 0, binding = 5, std430) buffer Positions { vec4 cur_pos[]; };
+
+void main() {
+#if MODE == 1
+	int i = int(gl_GlobalInvocationID.x);
+	if (i >= COUNT) return;
+	ivec2 t = texel_of(i);
+	vec3 p = displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y);
+	cur_pos[i] = vec4(p, 1.0);
+	ivec3 v = ivec3(floor((p - VOL_MIN) / VOL_SIZE * float(VOL_RES)));
+	if (any(lessThan(v, ivec3(0))) || any(greaterThanEqual(v, ivec3(VOL_RES)))) return;
+	seeds[(v.z * VOL_RES + v.y) * VOL_RES + v.x] = i;
+#else
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	if (any(greaterThanEqual(c, ivec3(VOL_RES)))) return;
+	seeds[(c.z * VOL_RES + c.y) * VOL_RES + c.x] = -1;
+#endif
+}
