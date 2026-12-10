@@ -5,7 +5,8 @@ extends Node3D
 ##   --q=<preset>          potato | low | medium | high | ultra | inferno
 ##   --autofire=<s>        começa a cuspir fogo aos s segundos (e não para)
 ##   --fire-for=<s>        com --autofire: solta depois de s segundos de fogo
-##   --cam=<nome>          front | side | rock | top | cinema
+##   --cam=<nome>          front | side | rock | alvo | top | cinema
+##   --alvo=<nome>         corpo que queima na partida: rocha | tora | escudo (tecla T troca)
 ##   --studio              liga a luz de estúdio
 ##   --hud=0               esconde o HUD
 ##   --shot=<png>          grava um screenshot; --shot-after=<s> (padrão 6); --quit-after-shot
@@ -24,7 +25,8 @@ extends Node3D
 ## Só para teste automático:
 ##   --switch-to=<preset> --switch-after=<s>   troca de preset em execução
 ##   --window=<LxA> --window-after=<s>         redimensiona a janela
-##   --reset-after=<s>                         nova rocha (tecla R)
+##   --reset-after=<s>                         recomeça o corpo (tecla R)
+##   --next-after=<s>                          troca para o próximo corpo (tecla T)
 ##   --set=chave=valor[,chave=valor]            muda parâmetros do solver (FireSim.u) na partida
 ##   --tonemap=aces|agx      curva de tone mapping (padrão agx)
 ##   --auto-exposure=<0..1>  adaptação do olho (padrão 1; 0 = exposição fixa)
@@ -34,6 +36,13 @@ extends Node3D
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
 const SIM_DT := FireConfig.SIM_DT
+## Corpos que queimam, na ordem da tecla T. Cada um é um prefab (Burnable + modelo +
+## BurnableMaterial) carregado na primeira vez que é escolhido.
+const BURNABLES := {
+	"rocha": "res://scenes/burnables/rocha.tscn",
+	"tora": "res://scenes/burnables/tora.tscn",
+	"escudo": "res://scenes/burnables/escudo.tscn",
+}
 
 @onready var camera: OrbitCamera = $Camera
 @onready var world_environment: WorldEnvironment = $WorldEnvironment
@@ -50,7 +59,9 @@ var sim: FireSim
 var rt: RtScene
 var volume: FireVolumeEffect
 var world: WorldEnv
-var rock: Rock
+var body: Burnable
+var body_key := ""
+var bodies := {}
 var embers: Embers
 var dragon: Dragon
 var hud: Hud
@@ -159,11 +170,6 @@ func _ready() -> void:
 		get_window().mode = Window.MODE_FULLSCREEN
 	_setup_lights()
 
-	rock = Rock.new()
-	rock.name = "Rock"
-	add_child(rock)
-	rock.setup(kit, sim, rt)
-
 	dragon = Dragon.new()
 	add_child(dragon)
 	dragon.setup()
@@ -174,7 +180,7 @@ func _ready() -> void:
 	add_child(embers)
 	embers.setup(sim, quality)
 	embers.visible = not args.has("no-embers")
-	rock.visible = not args.has("no-rock")
+	_switch_body(str(args.get("alvo", "rocha")))
 
 	volume = FireVolumeEffect.new()
 	volume.setup(sim, quality)
@@ -228,8 +234,8 @@ func _exit_tree() -> void:
 	# os materiais guardam Texture*RD: solte-as antes de liberar as texturas do RD
 	if embers != null:
 		embers.dispose()
-	if rock != null:
-		rock.dispose()
+	for b: Burnable in bodies.values():
+		b.dispose()
 	if sim != null:
 		sim.dispose()
 		sim = null
@@ -333,6 +339,9 @@ func _apply_camera_arg(cam_name: String) -> void:
 			camera.place(Vector3(3.2, 2.0, 8.0), Vector3(2.2, 1.3, 0.0))
 		"top":
 			camera.place(Vector3(-1.0, 16.0, 9.0), Vector3(-1.0, 1.5, 0.0))
+		"alvo":
+			# a face do corpo que queima, do lado do dragão
+			camera.place(Vector3(-1.2, 2.3, 4.2), Vector3(2.4, 1.3, 0.0))
 		"ref":
 			camera.place(Vector3(-3.0, 3.0, 13.5), Vector3(-2.0, 2.4, 0.0))
 		"behind":
@@ -364,7 +373,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_L:
 					_set_studio(not studio)
 				KEY_R:
-					_reset_rock()
+					_reset_body()
+				KEY_T:
+					_next_body()
 				KEY_G:
 					hud.toggle_panel()
 				KEY_H:
@@ -376,9 +387,39 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_tree().quit()
 
 
-func _reset_rock() -> void:
-	rock.reset()
+func _reset_body() -> void:
+	body.reset()
 	world.reset_scorch()
+
+
+## Troca o corpo que queima. O anterior fica guardado como estava (meio queimado, quente).
+func _switch_body(key: String) -> void:
+	if not BURNABLES.has(key) or not ResourceLoader.exists(BURNABLES[key]):
+		push_warning("Alvo desconhecido ou sem prefab: %s" % key)
+		if body != null:
+			return
+		key = "rocha"
+	if body != null:
+		body.set_active(false)
+	if not bodies.has(key):
+		var t0 := Time.get_ticks_msec()
+		var b: Burnable = (load(BURNABLES[key]) as PackedScene).instantiate()
+		b.position = Vector3(FireConfig.ROCK_CENTER.x, 0.0, FireConfig.ROCK_CENTER.z)
+		add_child(b)
+		b.setup(kit, sim, rt)
+		bodies[key] = b
+		print("ALVO %s: %d vértices · montado em %d ms" % [key, b.vertex_count, Time.get_ticks_msec() - t0])
+	body = bodies[key]
+	body_key = key
+	body.set_active(true)
+	if args.has("no-rock"):
+		body.visible = false
+	hud.set_body(body.burn_material.hud_name, body.burn_material.done_message)
+
+
+func _next_body() -> void:
+	var keys: Array = BURNABLES.keys().filter(func(k: String) -> bool: return ResourceLoader.exists(BURNABLES[k]))
+	_switch_body(keys[(keys.find(body_key) + 1) % keys.size()])
 
 
 func _notification(what: int) -> void:
@@ -419,16 +460,14 @@ func _sim_step() -> void:
 
 	sim.u.jet_front = jet_front
 	sim.u.jet_tail = jet_tail
-	sim.u.impact = impact * (0.2 if rock.done else 1.0)
+	sim.u.impact = impact * (0.2 if body.done else 1.0)
 	sim.mouth = dragon.mouth_position
 	sim.jet_dir = dragon.jet_direction
-	sim.rock_center = rock.obstacle_center
-	sim.u.rock_radius = rock.obstacle_radius
-	sim.u.rock_smoke = rock.smoke
+	body.apply_to_sim(sim)
 
-	# a pedra atualiza a 30 Hz
+	# o corpo atualiza a 30 Hz
 	if sim.frame % 2 == 0:
-		rock.update(dt * 2.0, sim_time, impact, sim.jet_dir)
+		body.update(dt * 2.0, sim_time, impact, sim.jet_dir)
 	RenderingServer.call_on_render_thread(sim.step)
 
 	sim_time += dt
@@ -474,18 +513,18 @@ func _process(delta: float) -> void:
 		RenderingServer.call_on_render_thread(sim.relight)
 	_cpu_sim_ms = lerpf(_cpu_sim_ms, (Time.get_ticks_usec() - cpu0) / 1000.0, 0.1)
 
-	embers.update(steps * SIM_DT, fire_level, impact, sim.mouth, sim.jet_dir, sim.u.jet_speed, rock)
+	embers.update(steps * SIM_DT, fire_level, impact, sim.mouth, sim.jet_dir, sim.u.jet_speed, body)
 
 	var t := sim_time
 	RenderingServer.global_shader_parameter_set(&"fire_time", t)
-	world.set_scorch(minf(1.0, rock.exposure * 0.06))
+	world.set_scorch(minf(1.0, body.exposure * 0.06))
 
 	# luzes do fogo
 	var jet_dir := sim.jet_dir
 	var p := FireConfig.ROCK_CENTER - jet_dir * 1.9
 	p.y += 0.9
 	impact_light.position = p
-	impact_light.light_energy = (impact * 90.0 + rock.glow * 14.0) / PI * _flicker(t, 0.0)
+	impact_light.light_energy = (impact * 90.0 + body.glow * 14.0) / PI * _flicker(t, 0.0)
 	var q := sim.mouth + jet_dir * 3.0
 	q.y += 0.5
 	jet_light.position = q
@@ -499,8 +538,8 @@ func _process(delta: float) -> void:
 
 	hud.fade_boot(raw_dt)
 	hud.set_firing(firing)
-	hud.set_rock(1.0 - rock.melted, rock.peak_heat)
-	hud.set_done(rock.done, raw_dt)
+	hud.set_body_state(1.0 - body.melted, body.peak_celsius())
+	hud.set_done(body.done, raw_dt)
 
 	_measure(raw_dt)
 	_dbg_process_ms = (Time.get_ticks_usec() - _dbg_t0) / 1000.0
@@ -520,7 +559,10 @@ func _auto_inputs() -> void:
 		get_window().size = Vector2i(int(parts[0]), int(parts[1]))
 	if args.has("reset-after") and _clock >= float(args["reset-after"]):
 		args.erase("reset-after")
-		_reset_rock()
+		_reset_body()
+	if args.has("next-after") and _clock >= float(args["next-after"]):
+		args.erase("next-after")
+		_next_body()
 	if args.has("switch-to") and _clock >= float(args.get("switch-after", 4.0)) and FireConfig.requested == "":
 		_on_quality_selected(str(args["switch-to"]))
 
@@ -547,8 +589,11 @@ func _measure(dt: float) -> void:
 				var d := sim.measure_divergence()
 				print("DIAG divergência RMS antes=%.3f depois=%.3f 1/s (sobra %.1f%%) · resíduo do Jacobi %.3f (%.1f%%) · %d células livres · %d iterações" % [
 					d.before, d.after, 100.0 * d.after / maxf(d.before, 1e-9), d.solver, 100.0 * d.solver / maxf(d.before, 1e-9), d.cells, int(quality.jacobi)])
-			print("ROCK derretida=%.3f calor médio=%.3f pico=%.3f fumaça=%.2f brilho=%.2f impacto=%.2f" % [
-				rock.melted, rock.avg_heat, rock.peak_heat, rock.smoke, rock.glow, impact])
+				var bv := sim.measure_body()
+				print("DIAG corpo: voxels dentro=%d perto da pele=%d vazios=%d queimando=%d · distância %.3f a %.3f m · caixa %s + %s" % [
+					bv.inside, bv.near, bv.empty, bv.burning, bv.min, bv.max, body.volume_min, body.volume_size])
+			print("ALVO %s consumido=%.3f calor médio=%.3f pico=%.3f (%d °C) aceso=%.3f fumaça=%.2f brilho=%.2f impacto=%.2f" % [
+				body_key, body.melted, body.avg_heat, body.peak_heat, roundi(body.peak_celsius()), body.burning, body.smoke, body.glow, impact])
 
 
 ## Tempo de GPU (ms) entre marcas consecutivas do último frame capturado.
@@ -600,7 +645,7 @@ func _auto_shot_series() -> void:
 	var path := "%s_%05.1f.png" % [str(args.shot).get_basename(), stamp]
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	image.save_png(path)
-	print("SHOT %s fps=%.1f sim=%.1f Hz derretida=%.2f" % [path.get_file(), fps, sim_rate, rock.melted])
+	print("SHOT %s fps=%.1f sim=%.1f Hz derretida=%.2f" % [path.get_file(), fps, sim_rate, body.melted])
 	_shot_index += 1
 	_shot_busy = false
 	if _shot_index >= _shot_times.size():

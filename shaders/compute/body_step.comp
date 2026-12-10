@@ -1,0 +1,87 @@
+// Corpo que queima: calor, derretimento e queima por vértice. Os números vêm do material.
+//  - o lado atingido pelo jato aquece primeiro (absorção: o metal reflete boa parte)
+//  - o gás quente em volta também aquece a superfície (as chamas que sobem pela tora
+//    acendem a madeira de cima)
+//  - o calor conduz pela malha (rápido no ferro, devagar na madeira)
+//  - resfriamento radiativo (mais rápido quanto mais quente)
+//  - acima do ponto de fusão o vértice derrete (pedra, ferro)
+//  - acima do ponto de ignição a madeira acende: a queima gera calor, consome o vértice e
+//    solta gás combustível (lido pela simulação através do volume do corpo)
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };   // xyz posição original · w variação
+layout(set = 0, binding = 2, std430) readonly buffer Adjacency { int nb[]; };           // NB_STRIDE por vértice
+layout(set = 0, binding = 3) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 4) uniform sampler2D state_src;
+layout(set = 0, binding = 5) uniform sampler3D gas_tex;                                 // gás da simulação (g = temperatura)
+layout(set = 0, binding = 6, rgba32f) uniform writeonly image2D state_dst;
+
+void main() {
+	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
+	int i = px.y * TEX_W + px.x;
+	if (px.x >= TEX_W || i >= COUNT) return;
+
+	vec4 st = texelFetch(state_src, px, 0);
+	float h = st.x;
+	float m = st.y;
+	float b = st.z;
+	float jitter = base_jitter[i].w;
+	vec3 n = texelFetch(base_normal_tex, px, 0).xyz;
+	vec3 p = displaced(base_jitter[i].xyz, n, m);
+
+	// condução: relaxa para a média dos vizinhos
+	float sum = 0.0;
+	int count = nb[i * NB_STRIDE + NB_MAX];
+	for (int k = 0; k < count; k++) {
+		sum += texelFetch(state_src, texel_of(nb[i * NB_STRIDE + k]), 0).x;
+	}
+	h += (sum / float(max(count, 1)) - h) * min(1.0, DT * CONDUCT);
+
+	if (IMPACT > 0.01 && m < 1.0) {
+		float facing = max(0.0, -dot(n, JET));
+		vec3 r = p - MOUTH;
+		float along = dot(r, JET);
+		vec3 off = r - JET * along;
+		float beam = exp(-dot(off, off) / 1.7);
+		// quanto mais o corpo some, mais as chamas o envolvem (WRAP)
+		float e = IMPACT * (pow(facing, 0.75) * beam * 1.15 + WRAP * (0.6 + 0.4 * max(0.0, n.y)));
+		// alcance: num corpo comprido (a tora) o jato só aquece em volta de onde bate; o
+		// resto esquenta pelas chamas que sobem (aquecimento pelo gás, abaixo)
+		e *= exp(-dot(off, off) / (JET_REACH_M * JET_REACH_M));
+		h += e * ABSORB * JET_GAIN * jitter * DT;
+	}
+
+	// chamas em volta: o gás quente logo acima da superfície aquece o vértice
+	if (CONVECT > 0.0 && m < 1.0) {
+		vec3 uvw = (p + n * 0.12 - GAS_MIN) / GAS_SIZE;
+		float t_gas = textureLod(gas_tex, uvw, 0.0).g;
+		h += CONVECT * ABSORB * max(t_gas * 0.85 - h, 0.0) * DT;
+	}
+
+	// madeira: acende acima da ignição, a queima se sustenta com o próprio calor
+	// e consome o vértice; sem mais o que queimar, apaga
+	if (BURNS) {
+		if (h > IGNITE && m < 0.98) {
+			b = min(1.0, b + DT * 1.4);
+		} else {
+			b = max(0.0, b - DT * (m >= 0.98 ? 0.6 : 0.35));
+		}
+		h += b * BURN_HEAT * DT;
+		m = min(1.0, m + b * BURN_RATE * jitter * DT);
+	}
+
+	h -= h * (COOL_BASE + COOL_RAD * h) * DT * (1.0 - IMPACT * 0.75);
+	h = clamp(h, 0.0, HEAT_MAX);
+
+	if (MELTS && h > MELT_POINT && m < 1.0) {
+		m = min(1.0, m + (h - MELT_POINT) * MELT_RATE * jitter * DT + FINISH * DT);
+	} else if (FINISH > 0.0 && m < 1.0) {
+		// fim: o resto desaba (ou vira cinza) rápido
+		m = min(1.0, m + FINISH * DT);
+	}
+
+	// a: pico de calor já alcançado (tinta queimada, óxido e carvão não voltam ao esfriar)
+	imageStore(state_dst, px, vec4(h, m, b, max(st.w, h)));
+}

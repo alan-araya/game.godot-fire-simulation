@@ -336,6 +336,41 @@ $Q_{\text{jet}}$ is larger on faces turned toward the breath, and the loss to th
 shrinks while the jet is hitting. Above $h = 0.72$ the rock melts ($m \to 1$) and flows.
 The new shape also changes the obstacle the air flows around.
 
+### Wood and iron: the same math, another material
+
+The rock is one of the things that burn (T switches the target). The rules above work for any mesh;
+the material (a `.tres` file) changes the numbers and turns on two behaviors.
+
+**Wood (the post).** It conducts little, so the surface heats up on its own, and it is also heated
+by the hot gas around it: the flames that rise set the wood above on fire. Above ignition
+($h > 0.32$, about 300 °C) the vertex catches fire ($b \to 1$), and the burning sustains itself and
+consumes the wood:
+
+$$
+h \leftarrow h + 0.2\,b\,\Delta t
+\qquad\qquad
+m \leftarrow m + 0.018\,b\,\Delta t
+$$
+
+The burning surface releases fuel gas into the simulation (pyrolysis). It burns around the post under
+the same rules as section 5, so the post keeps burning after the breath stops. Once consumed, the
+surface recedes by up to 22 cm and turns to ash.
+
+**Iron (the shield).** It absorbs about one ninth of the jet's heat that the rock absorbs and conducts
+six times faster: it heats slowly and all over. At its skin, the part of the flow coming in bounces
+back with a restitution $e$, and the jet spreads to the sides:
+
+$$
+\mathbf{u} \leftarrow \mathbf{u} - (1+e)\,\min(\mathbf{u}\cdot\mathbf{n},\,0)\,\mathbf{n},
+\qquad e = 0.6
+$$
+
+Embers bounce off it with 75% of their speed. The paint burns off and the oxide changes color, and
+both stay after it cools. Above about 1540 °C the iron melts and sags straight down.
+
+The fluid sees any object through a 3D signed-distance volume (64³ voxels), built on the GPU from the
+mesh's vertices (jump flooding).
+
 ---
 
 ## 10. The core algorithm

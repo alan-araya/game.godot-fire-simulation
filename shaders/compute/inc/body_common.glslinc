@@ -1,0 +1,94 @@
+// Comum aos kernels do corpo que queima (pedra, tora, escudo...). O estado por vértice
+// mora em texturas 2D: o vértice i fica no texel (i % largura, i / largura).
+//   estado: r calor · g derretimento ou consumo (0..1) · b queima (madeira acesa, 0..1) · a pico de calor
+// Espelho do bloco em Burnable._pack_params (std140, só vec4). Os números do
+// material vêm de um BurnableMaterial (.tres).
+
+layout(set = 0, binding = 0, std140) uniform BodyParams {
+	vec4 jet;       // xyz direção do jato · w = impacto (0..1)
+	vec4 mouth;     // xyz boca do dragão · w = dt
+	vec4 base;      // xyz ponto para onde o material derretido escorre · w = tempo
+	vec4 misc;      // x abraço das chamas · y colapso final · z nº de vértices · w largura da textura
+	vec4 misc2;     // x 1 se o corpo já sumiu · y contador de atualizações
+	vec4 mt0;      // condução, absorção, resfriamento base, resfriamento radiativo
+	vec4 mt1;      // calor máximo, ponto de fusão (>= 9: não derrete), velocidade de fusão, deformação (0 escorre, 1 erode, 2 cede)
+	vec4 mt2;      // ponto de ignição (<= 0: não queima), calor da queima, velocidade de consumo, profundidade da erosão (m)
+	vec4 mt3;      // aquecimento pelo gás quente em volta, ganho do jato, alcance do jato (m), -
+	vec4 gas_min;   // caixa da simulação (xyz)
+	vec4 gas_size;
+	vec4 vol_min;   // caixa do volume de distância do corpo (xyz)
+	vec4 vol_size;
+} R;
+
+#define JET         R.jet.xyz
+#define IMPACT      R.jet.w
+#define MOUTH       R.mouth.xyz
+#define DT          R.mouth.w
+#define BASE        R.base.xyz
+#define TIME        R.base.w
+#define WRAP        R.misc.x
+#define FINISH      R.misc.y
+#define COUNT       int(R.misc.z)
+#define TEX_W       int(R.misc.w)
+#define DONE        (R.misc2.x > 0.5)
+#define TICK        uint(R.misc2.y)
+
+#define CONDUCT     R.mt0.x
+#define ABSORB      R.mt0.y
+#define COOL_BASE   R.mt0.z
+#define COOL_RAD    R.mt0.w
+#define HEAT_MAX    R.mt1.x
+#define MELT_POINT  R.mt1.y
+#define MELT_RATE   R.mt1.z
+#define DEFORM      int(R.mt1.w)
+#define IGNITE      R.mt2.x
+#define BURN_HEAT   R.mt2.y
+#define BURN_RATE   R.mt2.z
+#define ERODE       R.mt2.w
+#define CONVECT     R.mt3.x
+#define JET_GAIN    R.mt3.y
+#define JET_REACH_M R.mt3.z
+#define GAS_MIN     R.gas_min.xyz
+#define GAS_SIZE    R.gas_size.xyz
+#define VOL_MIN     R.vol_min.xyz
+#define VOL_SIZE    R.vol_size.xyz
+
+#define MELTS       (MELT_POINT < 9.0)
+#define BURNS       (IGNITE > 0.0)
+
+// vizinhos por vértice no buffer de adjacência: até 10 em anel, a contagem e uma folga
+#define NB_STRIDE   12
+#define NB_MAX      10
+
+// resolução do volume de distância (igual a FireSim.BODY_RES)
+#define VOL_RES     64
+
+#define PI 3.14159265358979
+#define TAU 6.28318530717959
+
+ivec2 texel_of(int i) {
+	return ivec2(i % TEX_W, i / TEX_W);
+}
+
+// Posição do vértice para um dado derretimento ou consumo m. (A mesma conta está em
+// shaders/inc/burnable_deform.gdshaderinc.)
+//   0 escorre: o material derretido desce para a base e a parte meio derretida cede (pedra, ferro)
+//   1 erode: a superfície recua para dentro ao longo da normal original (madeira que vira cinza)
+//   2 cede: o metal derretido desce na vertical e se espalha um pouco no chão (chapa de ferro)
+vec3 displaced(vec3 b, vec3 bn, float m) {
+	float s = m * m * (3.0 - 2.0 * m);
+	if (DEFORM == 1) {
+		return b - bn * (ERODE * s);
+	}
+	if (DEFORM == 2) {
+		float y = max(0.015, b.y - (b.y - 0.015) * s);
+		vec2 spread = (b.xz - BASE.xz) * (1.0 + s * 0.35);
+		return vec3(BASE.x + spread.x, y, BASE.z + spread.y);
+	}
+	float k = 1.0 - s * 0.985;
+	float sag = m * (1.0 - m) * 0.9;
+	return vec3(
+		BASE.x + (b.x - BASE.x) * (k + sag * 0.12),
+		max(0.015, BASE.y + (b.y - BASE.y) * k * (1.0 - sag * 0.55)),
+		BASE.z + (b.z - BASE.z) * (k + sag * 0.12));
+}

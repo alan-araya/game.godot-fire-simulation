@@ -336,6 +336,40 @@ $Q_{\text{jato}}$ é maior nas faces viradas para o sopro, e a perda para o ar d
 enquanto o jato bate. Acima de $h = 0{,}72$ a pedra derrete ($m \to 1$) e escorre. A
 forma nova também muda o obstáculo que o ar contorna.
 
+### Madeira e ferro: a mesma conta, outro material
+
+A pedra é um dos corpos que queimam (a tecla T troca o alvo). As regras acima valem para qualquer
+malha; o material (um arquivo `.tres`) muda os números e liga dois comportamentos.
+
+**Madeira (a tora).** Conduz pouco, então a superfície esquenta sozinha, e também esquenta pelo gás
+quente em volta: as chamas que sobem acendem a madeira de cima. Acima da ignição ($h > 0{,}32$,
+cerca de 300 °C) o vértice acende ($b \to 1$) e a queima se sustenta e consome a madeira:
+
+$$
+h \leftarrow h + 0{,}2\,b\,\Delta t
+\qquad\qquad
+m \leftarrow m + 0{,}018\,b\,\Delta t
+$$
+
+A superfície acesa solta gás combustível na simulação (pirólise). Ele queima em volta da tora pelas
+mesmas regras da seção 5, então a tora segue em chamas depois do sopro. Consumida, a superfície recua
+até 22 cm e vira cinza.
+
+**Ferro (o escudo).** Absorve cerca de um nono do calor do jato que a pedra absorve e conduz seis
+vezes mais rápido: esquenta devagar e por inteiro. Na pele, a parte do fluxo que entra volta com um
+ricochete $e$, e o jato se abre para os lados:
+
+$$
+\mathbf{u} \leftarrow \mathbf{u} - (1+e)\,\min(\mathbf{u}\cdot\mathbf{n},\,0)\,\mathbf{n},
+\qquad e = 0{,}6
+$$
+
+As brasas quicam nele com 75% da velocidade. A tinta queima e o óxido muda de cor, e as duas coisas
+ficam depois de esfriar. Acima de cerca de 1540 °C o ferro derrete e cede na vertical.
+
+O fluido enxerga qualquer corpo por um volume 3D de distância com sinal (64³ voxels), montado na GPU
+a partir dos vértices da malha (jump flooding).
+
 ---
 
 ## 10. O algoritmo central

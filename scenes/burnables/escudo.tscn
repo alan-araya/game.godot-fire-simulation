@@ -1,0 +1,11 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable.gd" id="1_body"]
+[ext_resource type="Resource" path="res://assets/burnables/escudo.tres" id="2_mat"]
+[ext_resource type="PackedScene" path="res://assets/models/escudo/escudo.glb" id="3_model"]
+
+[node name="Escudo" type="Node3D"]
+script = ExtResource("1_body")
+burn_material = ExtResource("2_mat")
+
+[node name="Modelo" parent="." instance=ExtResource("3_model")]

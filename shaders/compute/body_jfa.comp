@@ -1,0 +1,34 @@
+// Corpo: um passe do jump flooding. Cada voxel olha os 26 vizinhos a STEP voxels de
+// distância e fica com o vértice mais próximo que algum deles conhece. Passes com
+// STEP = 32, 16, 8, 4, 2, 1, 1 deixam em cada voxel o vértice mais próximo do corpo.
+layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Positions { vec4 cur_pos[]; };
+layout(set = 0, binding = 2, std430) readonly buffer SeedsSrc { int src[]; };
+layout(set = 0, binding = 3, std430) writeonly buffer SeedsDst { int dst[]; };
+
+void main() {
+	ivec3 c = ivec3(gl_GlobalInvocationID);
+	if (any(greaterThanEqual(c, ivec3(VOL_RES)))) return;
+	vec3 w = VOL_MIN + (vec3(c) + 0.5) / float(VOL_RES) * VOL_SIZE;
+
+	int best = -1;
+	float best_d = 1e30;
+	for (int z = -1; z <= 1; z++)
+	for (int y = -1; y <= 1; y++)
+	for (int x = -1; x <= 1; x++) {
+		ivec3 q = c + ivec3(x, y, z) * STEP;
+		if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, ivec3(VOL_RES)))) continue;
+		int s = src[(q.z * VOL_RES + q.y) * VOL_RES + q.x];
+		if (s < 0) continue;
+		vec3 d = cur_pos[s].xyz - w;
+		float dd = dot(d, d);
+		if (dd < best_d) {
+			best_d = dd;
+			best = s;
+		}
+	}
+	dst[(c.z * VOL_RES + c.y) * VOL_RES + c.x] = best;
+}

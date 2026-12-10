@@ -1,0 +1,26 @@
+{
+  "open": "D:/Godot Global/GodotFireDemo/assets/models/tora/tora.glb",
+  "steps": [
+    {"id": "textureSet.resolution", "params": {"resolution": 2048}},
+    {"id": "bake.run", "params": {"ts": "all"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/tora/ref/madeira_lavrada.png"}},
+    {"id": "layer.remove", "params": {"layer": 1}},
+
+    {"id": "layer.add.fill", "params": {"name": "madeira (Codex)", "roughness": 0.86, "metallic": 0.0}},
+    {"id": "layer.fill.set", "params": {"channel": "baseColor", "image": "madeira_lavrada.png"}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "image": "madeira_lavrada.png"}},
+    {"id": "layer.fill.projection", "params": {"projection": "cylindrical", "axis": 1}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.35}},
+
+    {"id": "layer.add.fill", "params": {"name": "encardido", "color": "#24180f", "roughness": 0.95, "metallic": 0.0}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "dirt", "level": 0.9}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.35}},
+    {"id": "layer.blend", "params": {"channel": "roughness", "opacity": 0.5}},
+
+    {"id": "layer.list", "params": {}},
+    {"id": "file.exportTextures", "params": {"dir": "D:/Godot Global/GodotFireDemo/build/modelos/tora_tex", "preset": "Godot 4 (ORM)", "format": "png", "padding": "infinite"}}
+  ],
+  "save": "D:/Godot Global/GodotFireDemo/build/modelos/tora.tcraft"
+}

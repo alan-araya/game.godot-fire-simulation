@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/rock_body.gd" id="1_body"]
+[ext_resource type="Resource" path="res://assets/burnables/rocha.tres" id="2_mat"]
+
+[node name="Rocha" type="Node3D"]
+script = ExtResource("1_body")
+burn_material = ExtResource("2_mat")

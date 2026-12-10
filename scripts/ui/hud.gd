@@ -14,6 +14,8 @@ var panel: TunablesPanel
 var _stats: Label
 var _gpu: Label
 var _rock_value: Label
+var _rock_name: Label
+var _done_title: Label
 var _bar_fill: TextureRect
 var _done: Control
 var _space_key: PanelContainer
@@ -121,9 +123,9 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 
 	var rock_row := HBoxContainer.new()
 	rock.add_child(rock_row)
-	var rock_name := _label("ROCHA", 11, DIM)
-	rock_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rock_row.add_child(rock_name)
+	_rock_name = _label("ROCHA", 11, DIM)
+	_rock_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rock_row.add_child(_rock_name)
 	_rock_value = _label("20 °C · 100%", 11, ASH)
 	rock_row.add_child(_rock_value)
 
@@ -163,7 +165,7 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	_hideable.add_child(hint)
 	var keys := [
 		["ESPAÇO", "cuspir fogo"], ["arrastar", "orbitar"], ["scroll", "zoom"], ["C", "câmera cinema"],
-		["R", "nova rocha"], ["L", "luz de estúdio"], ["G", "ajustes"], ["H", "ocultar"]]
+		["T", "trocar alvo"], ["R", "recomeçar"], ["L", "luz de estúdio"], ["G", "ajustes"], ["H", "ocultar"]]
 	for i in keys.size():
 		var key_box := _key(keys[i][0], 96 if i == 0 else 22)
 		if i == 0:
@@ -184,13 +186,14 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	done.modulate.a = 0.0
 	done.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var done_title := _label("A ROCHA VIROU LAVA", 26, ASH, _serif)
+	_done_title = done_title
 	done_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done_title.add_theme_color_override("font_shadow_color", Color(1.0, 0.43, 0.08, 0.3))
 	done_title.add_theme_constant_override("shadow_outline_size", 10)
 	done_title.add_theme_constant_override("shadow_offset_x", 0)
 	done_title.add_theme_constant_override("shadow_offset_y", 0)
 	done.add_child(done_title)
-	var done_hint := _label("pressione R para outra rocha", 12, DIM)
+	var done_hint := _label("R recomeça · T troca o alvo", 12, DIM)
 	done_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.add_child(done_hint)
 	_hideable.add_child(done)
@@ -266,9 +269,15 @@ func set_stats(fps: float, sim_rate: float) -> void:
 	_stats.text = "%d fps · sim %d Hz · %s" % [roundi(fps), roundi(sim_rate), _grid_text]
 
 
-func set_rock(left: float, peak_heat: float) -> void:
+## Nome do corpo que queima e a mensagem de quando ele acaba (do BurnableMaterial).
+func set_body(body_name: String, done_message: String) -> void:
+	_rock_name.text = body_name
+	_done_title.text = done_message
+
+
+func set_body_state(left: float, peak_celsius: float) -> void:
 	_bar_fill.anchor_right = clampf(left, 0.0, 1.0)
-	_rock_value.text = "%d °C · %d%%" % [roundi(20.0 + peak_heat * 1380.0), roundi(left * 100.0)]
+	_rock_value.text = "%d °C · %d%%" % [roundi(peak_celsius), roundi(left * 100.0)]
 
 
 func set_firing(on: bool) -> void:

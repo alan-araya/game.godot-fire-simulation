@@ -1,0 +1,17 @@
+// Corpo: grava a posição atual (já deformada) de cada vértice no buffer de vértices do
+// BLAS de ray tracing, para a sombra da luz do fogo acompanhar o corpo que some.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2) uniform sampler2D state_tex;
+layout(set = 0, binding = 3) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 4, std430) writeonly buffer RtVertices { vec4 rt_position[]; };
+
+void main() {
+	int i = int(gl_GlobalInvocationID.x);
+	if (i >= COUNT) return;
+	ivec2 t = texel_of(i);
+	rt_position[i] = vec4(displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y), 1.0);
+}
