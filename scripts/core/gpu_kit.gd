@@ -294,8 +294,11 @@ func clear_3d(texture: RID, size: Vector3i, format: RenderingDevice.DataFormat =
 	release_pass(p)
 
 
-func clear_2d(texture: RID, size: Vector2i, format: RenderingDevice.DataFormat = F_RGBA16F) -> void:
-	var p := make_pass("clear2d", [img(texture)], groups_2d(size), {"FMT": GLSL_FORMAT[format]}, "clear2d")
+func clear_2d(texture: RID, size: Vector2i, format: RenderingDevice.DataFormat = F_RGBA16F, value := Color(0, 0, 0, 0)) -> void:
+	var defines := {"FMT": GLSL_FORMAT[format]}
+	if value != Color(0, 0, 0, 0):
+		defines["VALUE"] = "vec4(%f, %f, %f, %f)" % [value.r, value.g, value.b, value.a]
+	var p := make_pass("clear2d", [img(texture)], groups_2d(size), defines, "clear2d")
 	run(p)
 	release_pass(p)
 

@@ -59,6 +59,8 @@ extends Resource
 @export_range(0.0, 2.0, 0.01) var released_fuel := 0.0
 ## Fuligem que a superfície acesa solta (fumaça).
 @export_range(0.0, 20.0, 0.01) var released_soot := 0.0
+## Calor com que o corpo começa (acima da ignição ele já nasce aceso: a ponta da tocha).
+@export_range(0.0, 2.0, 0.01) var start_heat := 0.0
 
 @export_group("Fluxo e brasas")
 ## Espessura somada ao obstáculo no fluido (m). Chapa fina some entre as células da
@@ -88,6 +90,8 @@ extends Resource
 @export_group("Aparência")
 ## 0 pedra (textura triplanar) · 1 madeira (carvão e brasa nas rachaduras) · 2 ferro (metal, cores de revenido)
 @export_enum("Pedra", "Madeira", "Ferro") var look := 0
+## Tamanho das células de carvão e da tremulação da brasa (madeira): 1 = tora; maior = células menores.
+@export_range(0.2, 12.0, 0.1) var char_scale := 1.0
 @export var albedo: Texture2D
 @export var normal_map: Texture2D
 ## Oclusão, rugosidade e metal (preset "Godot 4 (ORM)" do TextureCraft).

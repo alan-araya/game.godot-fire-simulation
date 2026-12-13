@@ -30,6 +30,8 @@ uniform float ignition = 0.0;
 uniform float celsius_per_heat = 1380.0;
 // true: mantém as normais do modelo (quinas vivas) e só soma a mudança da deformação
 uniform bool mesh_normals = true;
+// escala das células de carvão da madeira (1 = tora; a ponta da tocha usa células menores)
+uniform float char_scale = 1.0;
 
 #include "res://shaders/inc/burnable_deform.gdshaderinc"
 
@@ -147,7 +149,7 @@ void fragment() {
 			// ---- madeira ----
 			// carvão em células ("couro de jacaré"): Voronoi alongado no sentido do veio;
 			// a borda entre células é a rachadura, onde a brasa aparece
-			vec2 f = cells(v_base * vec3(8.5, 3.4, 8.5));
+			vec2 f = cells(v_base * vec3(8.5, 3.4, 8.5) * char_scale);
 			float edge = f.y - f.x;
 			float crack = 1.0 - sstep(0.03, 0.14, edge);
 			float scorch = sstep(ignition * 0.45, ignition * 1.05, peak);
@@ -161,7 +163,7 @@ void fragment() {
 			metal = 0.0;
 			// brasa: só nas rachaduras enquanto queima, tremulando; o carvão entre elas
 			// avermelha de leve só quando está bem quente
-			float flick = fire_noise_a(v_base * 2.3 + vec3(0.0, fire_time * 0.35, fire_time * 0.2));
+			float flick = fire_noise_a(v_base * 2.3 * char_scale + vec3(0.0, fire_time * 0.35, fire_time * 0.2) * sqrt(char_scale));
 			float ember = burn * crack * (0.35 + flick * 1.1) * (1.0 - ash * 0.6);
 			glow = fire_lut_color(0.3 + ember * 0.25) * ember * 1.4
 				+ fire_lut_color(min(lut_t(heat), 0.3)) * coal * (1.0 - crack) * 0.08;

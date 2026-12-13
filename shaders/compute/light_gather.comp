@@ -41,7 +41,7 @@ void main() {
 	float presence = s.x + s.y + s.z
 		+ core
 		+ exp(dot(offc, offc) * -0.6) * IMPACT
-		+ sstep(0.8, 0.2, body.r - BODY_MARGIN) * (min(BODY_SMOKE, 1.0) + body.b * 2.0)
+		+ sstep(0.8 * BODY_SCALE, 0.2 * BODY_SCALE, body.r - BODY_MARGIN) * (min(BODY_SMOKE, 1.0) + body.b * 2.0)
 		+ exp(-dot(w - MOUTH, w - MOUTH) * 4.0) * MOUTH_SMOKE;
 
 	// a garganta ainda em brasa ilumina de leve a fumaça que sai da boca (sem isso o

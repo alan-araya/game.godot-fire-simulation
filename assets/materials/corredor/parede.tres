@@ -1,0 +1,17 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/corredor/parede_albedo.png" id="1_rsl5o"]
+[ext_resource type="Texture2D" path="res://assets/textures/corredor/parede_normal.png" id="2_pfoj1"]
+[ext_resource type="Texture2D" path="res://assets/textures/corredor/parede_orm.png" id="3_xpfyx"]
+
+[resource]
+albedo_texture = ExtResource("1_rsl5o")
+orm_texture = ExtResource("3_xpfyx")
+normal_enabled = true
+normal_scale = 1.3
+normal_texture = ExtResource("2_pfoj1")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 5

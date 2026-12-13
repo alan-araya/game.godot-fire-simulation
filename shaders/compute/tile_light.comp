@@ -1,0 +1,35 @@
+// Luz de cada bloco da grade (cada tocha do corredor) para a CPU, lida de volta de forma
+// assíncrona: soma da emissão e o centro da emissão (média ponderada da posição).
+// A luz pontual de cada tocha segue esses dois números: pisca com a chama simulada e
+// anda com ela, então a sombra na parede acompanha o fogo.
+// Um grupo de trabalho por bloco; 64 threads varrem as células da grade de 1/4.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+layout(set = 0, binding = 1) uniform sampler3D src_tex;     // lightSrc (r = emissão)
+layout(set = 0, binding = 2, std430) buffer Tiles { vec4 tile[]; };   // emissão · centro × emissão (xyz)
+
+#include "inc/sim_common.glslinc"
+
+shared vec4 part[64];
+
+void main() {
+	uint k = gl_WorkGroupID.x;
+	uint t = gl_LocalInvocationID.x;
+	ivec3 N = textureSize(src_tex, 0);
+	int tw = N.x / int(gl_NumWorkGroups.x);
+	int count = tw * N.y * N.z;
+	vec4 acc = vec4(0.0);
+	for (int i = int(t); i < count; i += 64) {
+		ivec3 c = ivec3(int(k) * tw + i % tw, (i / tw) % N.y, i / (tw * N.y));
+		float e = LOAD(src_tex, c).r;
+		vec3 w = (vec3(c) + 0.5) / vec3(N) * BOX_SIZE + BOX_MIN;
+		acc += vec4(e, e * w);
+	}
+	part[t] = acc;
+	barrier();
+	for (uint s = 32u; s > 0u; s >>= 1u) {
+		if (t < s) part[t] += part[t + s];
+		barrier();
+	}
+	if (t == 0u) tile[k] = part[0];
+}

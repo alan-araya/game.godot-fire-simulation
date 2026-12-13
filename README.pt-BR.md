@@ -79,9 +79,39 @@ e um `BurnableMaterial` `.tres` em `assets/burnables/`). Para criar outro, model
 `BURNABLES` em `scripts/main.gd`. A tora e o escudo foram feitos com Codex (referências e texturas),
 Blender (`tools/modelos/*.py`) e ArtCraft TextureCraft (`tools/modelos/texturizar.sh`).
 
+## O corredor do castelo
+
+A tecla **Tab** troca de cena. A segunda é um corredor de castelo (32 m de fundo, teto baixo)
+iluminado por dez tochas de parede:
+
+![Corredor de castelo iluminado por dez tochas simuladas](docs/media/corredor.jpg)
+
+Cada chama é gás simulado, como o fogo do dragão. A ponta de cada tocha (pano embebido em piche)
+é um `Burnable`, que se aquece, queima e continua alimentando a própria chama. As dez tochas rodam
+numa grade **só**, dividida em blocos, um por tocha: dez fogos pelo custo de despacho de um. O
+raymarch desenha cada bloco na sua parede. A luz pontual de cada tocha segue a emissão do seu
+bloco, lida de volta da GPU sem esperar: ela pisca com a chama simulada e a sombra do suporte se
+mexe junto. No `inferno` as dez tochas rodam a 91-101 fps (1600×900, RTX 4060 Laptop). A história
+passo a passo, com os prints intermediários, está no devblog interno ([`docs/devblog`](docs/devblog/README.md)).
+
+![A tocha de parede](docs/media/corredor-tocha.jpg)
+
+O corredor é uma cena do Godot (`scenes/corredor.tscn`): abra no editor para mover, girar, apagar ou
+duplicar tochas (cada uma é uma instância de `scenes/tocha.tscn`) e mexer nas paredes. Cada tocha
+que estiver na cena ganha a sua chama simulada, até 16. Para rodar só ela, aperte F6 com a cena
+aberta, ou rode `godot --path . scenes/corredor.tscn`. Lá dentro a câmera é livre:
+
+| Tecla | Ação |
+|---|---|
+| `W` `A` `S` `D` (ou setas) | andar para onde olha |
+| `Q` / `E` | descer / subir |
+| `Shift` / `Ctrl` | correr / andar devagar |
+| segurar um botão do mouse | olhar em volta |
+| scroll | velocidade |
+
 ## Rodar
 
-Precisa do Godot 4.8 (testado no 4.8-beta3), renderizador Forward+ e uma GPU com Vulkan.
+Precisa do Godot 4.8 (testado no 4.8 stable), renderizador Forward+ e uma GPU com Vulkan.
 Abra a pasta no editor e aperte F5, ou rode pela linha de comando a partir da pasta do projeto:
 
 ```powershell
@@ -94,6 +124,7 @@ godot --path .
 | arrastar / scroll | orbitar / zoom (botão direito desloca o alvo) |
 | `C` | câmera cinema (órbita automática) |
 | `T` | trocar o alvo (pedra, tora, escudo) |
+| `Tab` | trocar de cena (`main.tscn`, o dragão / `corredor.tscn`, o corredor do castelo) |
 | `R` | recomeçar o alvo (uma pedra nova) |
 | `L` | luz de estúdio (para ver o dragão e a pedra fora da noite) |
 | `G` | painel de ajustes (fluido, aparência do gás, cena) |
@@ -131,6 +162,9 @@ godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 com `--diag` também a divergência que sobra depois da projeção de pressão.
 
 Escolha o alvo com `--alvo=rocha|tora|escudo` e olhe para ele com `--cam=alvo`.
+
+Corredor: `--cena=corredor` (ou `scenes/corredor.tscn` antes do `--`), `--tochas=N`, `--cam=corredor|tocha|fundo|perto|cinema`,
+`--luz=<ganho>` (luzes das tochas), `--nevoa=<densidade>` (poeira no ar, névoa volumétrica).
 
 Para comparar etapas: `--maccormack=0` (advecção simples), `--jacobi=N` (iterações da pressão),
 `--set=chave=valor` (parâmetros do solver), `--look=chave=valor` (aparência do volume),
@@ -193,11 +227,15 @@ luz pré-difundida, salto de vazio, cor de corpo negro) são os mesmos do README
 | `scripts/core` | presets e layout (`fire_config.gd`), camada de compute (`gpu_kit.gd`), LUT e ruído |
 | `scripts/sim` | solver de fluido, raymarch, brasas |
 | `scripts/burn` | o que queima: `Burnable` (qualquer malha), `BurnableMaterial`, a pedra procedural |
-| `scripts/scene` | dragão procedural, céu e chão, câmera orbital |
+| `scripts/fire_app.gd`, `scripts/main.gd` | a base das cenas (laço, argumentos, medição) e a cena do dragão |
+| `scenes` | as cenas: `main.tscn` (dragão), `corredor.tscn` e `tocha.tscn` (corredor), prefabs dos alvos |
+| `scripts/scene` | dragão procedural, céu e chão, câmera orbital, câmera livre (`free_camera.gd`), o corredor do castelo (`corridor.gd`) |
 | `scripts/ui` | HUD e painel de ajustes |
 | `shaders/compute` | kernels `.comp` (gás, velocidade, luz, volume, alvo que queima, ruído) |
 | `scenes/burnables`, `assets/burnables` | prefabs dos alvos e os materiais deles (`.tres`) |
-| `assets/models`, `tools/modelos` | a tora e o escudo (GLB, texturas, referências) e os scripts de Blender e TextureCraft que os refazem |
+| `assets/models`, `tools/modelos` | a tora, o escudo e a tocha de parede (GLB, texturas, referências) e os scripts de Blender e TextureCraft que os refazem |
+| `assets/textures/corredor`, `tools/texturas` | texturas de pedra do corredor e o script que tira os mapas PBR das imagens do Codex |
+| `docs/devblog` | devblog interno, com os prints intermediários de cada etapa |
 | `shaders/spatial`, `particles`, `sky`, `inc` | materiais, partículas, céu e includes |
 | `tools` | sondas de teste (ray tracing, energia de luz, quadros longos) |
 | `docs` | [`FISICA.md`](docs/FISICA.md) e [`FISICA.pdf`](docs/FISICA.pdf) (a física do projeto; em inglês, [`PHYSICS.md`](docs/PHYSICS.md) e [`PHYSICS.pdf`](docs/PHYSICS.pdf)), imagens em `docs/media` |

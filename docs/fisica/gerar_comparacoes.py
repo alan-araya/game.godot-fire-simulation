@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = os.path.join(ROOT, "shots", "etapas")
 OUT = os.path.join(ROOT, "docs", "media", "etapas")
-GODOT = os.environ.get("GODOT", r"D:\Godot Global\Godot_v4.8-beta3\Godot_v4.8-beta3_win64_console.exe")
+GODOT = os.environ.get("GODOT", r"D:\Godot Global\Godot_4.8_Engine\Godot_v4.8-stable_win64_console.exe")
 
 BASE = ["--q=inferno", "--autofire=1", "--hud=0", "--auto-exposure=0", "--quit-after-shot"]
 REF_CAM = ["--cam=ref", "--shot-after=9"]

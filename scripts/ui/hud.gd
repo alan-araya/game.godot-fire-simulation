@@ -19,6 +19,8 @@ var _done_title: Label
 var _bar_fill: TextureRect
 var _done: Control
 var _space_key: PanelContainer
+## "dragao" ou "corredor": muda os atalhos mostrados (definir antes de entrar na árvore)
+var scene := "dragao"
 var _boot: ColorRect
 var _hideable: Control
 var _serif: Font
@@ -165,10 +167,15 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	_hideable.add_child(hint)
 	var keys := [
 		["ESPAÇO", "cuspir fogo"], ["arrastar", "orbitar"], ["scroll", "zoom"], ["C", "câmera cinema"],
-		["T", "trocar alvo"], ["R", "recomeçar"], ["L", "luz de estúdio"], ["G", "ajustes"], ["H", "ocultar"]]
+		["T", "trocar alvo"], ["R", "recomeçar"], ["L", "luz de estúdio"], ["Tab", "corredor"], ["G", "ajustes"], ["H", "ocultar"]]
+	if scene == "corredor":
+		keys = [
+			["WASD", "andar"], ["Q E", "descer, subir"], ["Shift", "correr"], ["mouse", "segurar e olhar"],
+			["scroll", "velocidade"], ["C", "câmera cinema"], ["R", "reacender"], ["Tab", "dragão"],
+			["G", "ajustes"], ["H", "ocultar"]]
 	for i in keys.size():
-		var key_box := _key(keys[i][0], 96 if i == 0 else 22)
-		if i == 0:
+		var key_box := _key(keys[i][0], 96 if keys[i][0] == "ESPAÇO" else 22)
+		if keys[i][0] == "ESPAÇO":
 			_space_key = key_box
 		hint.add_child(key_box)
 		hint.add_child(_label(keys[i][1] + ("  ·" if i < keys.size() - 1 else ""), 12, DIM))
@@ -193,7 +200,7 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	done_title.add_theme_constant_override("shadow_offset_x", 0)
 	done_title.add_theme_constant_override("shadow_offset_y", 0)
 	done.add_child(done_title)
-	var done_hint := _label("R recomeça · T troca o alvo", 12, DIM)
+	var done_hint := _label("R reacende · Tab troca de cena" if scene == "corredor" else "R recomeça · T troca o alvo", 12, DIM)
 	done_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.add_child(done_hint)
 	_hideable.add_child(done)
@@ -281,7 +288,8 @@ func set_body_state(left: float, peak_celsius: float) -> void:
 
 
 func set_firing(on: bool) -> void:
-	_space_key.add_theme_stylebox_override("panel", _key_style(on))
+	if _space_key != null:
+		_space_key.add_theme_stylebox_override("panel", _key_style(on))
 
 
 func set_done(on: bool, delta: float) -> void:

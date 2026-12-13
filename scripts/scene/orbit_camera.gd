@@ -14,6 +14,8 @@ signal user_moved
 @export var zoom_step := 0.92
 
 var cinematic := false
+## Trajeto da câmera cinema de outra cena: recebe o tempo e devolve [posição, alvo].
+var cinematic_path: Callable
 
 var _yaw := 0.0
 var _polar := 1.2
@@ -92,7 +94,12 @@ func _interrupt() -> void:
 
 ## Chamar uma vez por frame (o main controla a ordem). `time` é o tempo da simulação.
 func update(delta: float, time: float) -> void:
-	if cinematic:
+	if cinematic and cinematic_path.is_valid():
+		var shot: Array = cinematic_path.call(time)
+		target = shot[1]
+		_goal_target = target
+		_from_position(shot[0])
+	elif cinematic:
 		var a := time * 0.11
 		var r := 12.5 + sin(time * 0.07) * 3.5
 		_from_position(Vector3(-0.6 + cos(a) * r, 3.8 + sin(time * 0.09) * 1.6, sin(a) * r))

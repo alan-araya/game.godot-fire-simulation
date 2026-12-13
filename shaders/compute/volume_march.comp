@@ -18,6 +18,15 @@ layout(set = 0, binding = 6) uniform sampler2D depth_tex;
 layout(set = 0, binding = 7) uniform sampler3D vis_tex;     // sombra da luz do fogo (ray tracing)
 layout(set = 0, binding = 8, rgba16f) uniform writeonly image2D dst;
 
+// Instâncias: onde a grade aparece no mundo. O dragão tem uma (a caixa inteira, sem
+// transformação); no corredor cada tocha é uma instância que mostra o seu bloco da grade.
+// Espelho em FireVolumeEffect._pack_instances (std140, só vec4).
+#define MAX_INSTANCES 16
+layout(set = 0, binding = 9, std140) uniform Instances {
+	vec4 info;                        // x quantidade · yzw tamanho de um bloco (m)
+	vec4 inst[MAX_INSTANCES * 4];     // por instância: 3 linhas da transformação mundo → simulação + canto do bloco (xyz)
+} I;
+
 #include "inc/volume_common.glslinc"
 
 const vec3 MOON_COLOR = vec3(0.42, 0.52, 0.8);
@@ -47,12 +56,6 @@ void main() {
 
 	vec3 lo = V.box_min.xyz;
 	vec3 box = V.box_size.xyz;
-	vec3 inv = 1.0 / (rd + vec3(0.00001));
-	vec3 t0 = (lo - eye) * inv;
-	vec3 t1 = (lo + box - eye) * inv;
-	vec3 a = min(t0, t1);
-	vec3 b = max(t0, t1);
-	float t_near = max(max(max(a.x, a.y), a.z), 0.0);
 
 	// geometria da cena à frente do gás (Z invertido: 1 = perto, 0 = longe)
 	float cam_near = V.eye.w;
@@ -60,7 +63,43 @@ void main() {
 	float depth = texelFetch(depth_tex, ivec2(uv * V.sizes.zw), 0).r;
 	float view_z = cam_near * cam_far / (cam_near + depth * (cam_far - cam_near));
 	float t_scene = view_z / max(dot(rd, fwd), 0.001);
-	float t_far = min(min(min(b.x, b.y), b.z), t_scene);
+
+	// blocos que o raio atravessa, do mais perto para o mais longe (as instâncias não se
+	// sobrepõem no espaço, então basta marchar uma depois da outra)
+	vec3 tile = I.info.yzw;
+	int n = int(I.info.x);
+	float hit_near[MAX_INSTANCES];
+	float hit_far[MAX_INSTANCES];
+	int hit_k[MAX_INSTANCES];
+	int hits = 0;
+	for (int k = 0; k < n; k++) {
+		vec4 r0 = I.inst[k * 4];
+		vec4 r1 = I.inst[k * 4 + 1];
+		vec4 r2 = I.inst[k * 4 + 2];
+		vec3 corner = I.inst[k * 4 + 3].xyz;
+		vec3 o = vec3(dot(r0.xyz, eye) + r0.w, dot(r1.xyz, eye) + r1.w, dot(r2.xyz, eye) + r2.w);
+		vec3 d = vec3(dot(r0.xyz, rd), dot(r1.xyz, rd), dot(r2.xyz, rd));
+		vec3 inv = 1.0 / (d + vec3(0.00001));
+		vec3 t0 = (corner - o) * inv;
+		vec3 t1 = (corner + tile - o) * inv;
+		vec3 a = min(t0, t1);
+		vec3 b = max(t0, t1);
+		float tn = max(max(max(a.x, a.y), a.z), 0.0);
+		float tf = min(min(min(b.x, b.y), b.z), t_scene);
+		if (tf > tn) {
+			int j = hits;
+			while (j > 0 && hit_near[j - 1] > tn) {
+				hit_near[j] = hit_near[j - 1];
+				hit_far[j] = hit_far[j - 1];
+				hit_k[j] = hit_k[j - 1];
+				j--;
+			}
+			hit_near[j] = tn;
+			hit_far[j] = tf;
+			hit_k[j] = k;
+			hits++;
+		}
+	}
 
 	vec3 color = vec3(0.0);
 	float trans = 1.0;
@@ -70,16 +109,30 @@ void main() {
 	// Normalizada para valer 1 na média de todas as direções.
 	float g = SMOKE_PHASE_G;
 	float moon_phase = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * dot(rd, V.moon_dir.xyz), 1.5);
+	// deslocamento por pixel (rede de posto 1) que anda com o quadro pela razão áurea
+	float ign = fract(dot(vec2(px), vec2(0.06711056, 0.00583715)) * 52.9829189 + V.cam_y.w * 0.61803);
+	int steps = int(V.cam_z.w);
+	// passo do gradiente de densidade: 1,5 célula de gás em cada eixo
+	vec3 e3 = 1.536 / vec3(textureSize(gas_tex, 0));
 
-	if (t_far > t_near) {
-		int steps = int(V.cam_z.w);
+	for (int h = 0; h < hits; h++) {
+		if (trans < 0.01) break;
+		int k = hit_k[h];
+		vec4 r0 = I.inst[k * 4];
+		vec4 r1 = I.inst[k * 4 + 1];
+		vec4 r2 = I.inst[k * 4 + 2];
+		// raio no espaço da simulação (transformação rígida, talvez espelhada: t vale o mesmo)
+		vec3 o = vec3(dot(r0.xyz, eye) + r0.w, dot(r1.xyz, eye) + r1.w, dot(r2.xyz, eye) + r2.w);
+		vec3 d = vec3(dot(r0.xyz, rd), dot(r1.xyz, rd), dot(r2.xyz, rd));
+		// a fumaça vista pela instância: luz da lua e relevo no referencial da simulação
+		vec3 moon_dir = normalize(vec3(dot(r0.xyz, V.moon_dir.xyz), dot(r1.xyz, V.moon_dir.xyz), dot(r2.xyz, V.moon_dir.xyz)));
+		float t_near = hit_near[h];
+		float t_far = hit_far[h];
 		float dl = (t_far - t_near) / float(steps);
-		// deslocamento por pixel (rede de posto 1) que anda com o quadro pela razão áurea
-		float ign = fract(dot(vec2(px), vec2(0.06711056, 0.00583715)) * 52.9829189 + V.cam_y.w * 0.61803);
 		float t = t_near + dl * ign;
 
 		for (int i = 0; i < steps; i++) {
-			vec3 pos = eye + rd * t;
+			vec3 pos = o + d * t;
 			vec3 uvw = (pos - lo) / box;
 
 			// salto de vazio: a máscara de ocupação (textura minúscula, sempre em cache)
@@ -104,14 +157,13 @@ void main() {
 					vec3 moon = MOON_COLOR * textureLod(moon_tex, uvw, 0.0).x * MOON_ON_SMOKE * moon_phase;
 
 					// sombreamento pelo gradiente de densidade: esculpe as dobras que a sombra grossa não mostra
-					const float e = 0.008;
 					vec3 slope = -(vec3(
-						smoke_density(textureLod(gas_tex, uvw + vec3(e * 0.5, 0.0, 0.0), 0.0)),
-						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, e, 0.0), 0.0)),
-						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, 0.0, e), 0.0))) - smoke);
+						smoke_density(textureLod(gas_tex, uvw + vec3(e3.x, 0.0, 0.0), 0.0)),
+						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, e3.y, 0.0), 0.0)),
+						smoke_density(textureLod(gas_tex, uvw + vec3(0.0, 0.0, e3.z), 0.0))) - smoke);
 					vec3 nrm = normalize(slope + vec3(0.0001));
-					float facing = dot(nrm, V.moon_dir.xyz) * 0.5 + 0.5;
-					float folds = (max(dot(nrm, -rd), 0.0) * 0.35 + facing * 0.65) * RELIEF + (1.0 - RELIEF);
+					float facing = dot(nrm, moon_dir) * 0.5 + 0.5;
+					float folds = (max(dot(nrm, -d), 0.0) * 0.35 + facing * 0.65) * RELIEF + (1.0 - RELIEF);
 
 					vec3 lit = ((fire + moon * calm) * folds + AMBIENT) * SMOKE_ALBEDO;
 					vec3 emission = fire_color(s.y) * EMIT_GAIN * (s.w * FRONT_BOOST + 1.0);

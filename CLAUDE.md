@@ -2,6 +2,8 @@
 
 Simulador de fogo 3D em tempo real: um dragão cospe fogo num alvo (pedra, tora de madeira ou escudo
 de ferro, tecla T) até ele derreter, virar cinza ou ficar em brasa.
+A tecla Tab troca para a segunda cena, `scenes/corredor.tscn`: um corredor de castelo com dez tochas de parede
+(`--cena=corredor`, ou abra o `.tscn` direto), percorrido com câmera livre (WASD + mouse).
 Não é jogo. O que importa é a **simulação de fluido** (gás, fumaça, combustível) e as
 **partículas** (brasas) rodando na GPU, vistas de qualquer ângulo.
 
@@ -21,12 +23,22 @@ uma etapa do solver, leia o arquivo correspondente em `FireDemo/src` (tabela no 
 
 ## Comandos
 
-Godot: `D:\Godot Global\Godot_v4.8-beta3\Godot_v4.8-beta3_win64_console.exe` (o MCP `godot` usa o mesmo).
+Godot 4.8 stable: `D:\Godot Global\Godot_4.8_Engine\Godot_v4.8-stable_win64_console.exe` (o MCP `godot` usa o mesmo
+motor, `Godot_v4.8-stable_win64.exe`). Até 12/12/2026 o projeto rodou na 4.8-beta3; as medidas e sondas citadas abaixo
+com data anterior são dela.
 Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do projeto
-(lista completa no topo de `scripts/main.gd`).
+(lista completa no topo de `scripts/fire_app.gd`).
 
 - Rodar: `godot --path .` (ou `mcp__godot__run_project` + `mcp__godot__get_debug_output`).
 - Preset: `-- --q=potato|low|medium|high|ultra|inferno`. Sem `--q`, GPU dedicada usa `inferno`.
+- Cena: `--cena=dragao|corredor` (Tab troca) ou o arquivo direto: `godot --path . scenes/corredor.tscn -- ...`.
+  No corredor: `--tochas=N` (as N primeiras de `Tochas`), `--cam=corredor|tocha|fundo|perto|cinema`,
+  `--cam=grade` (depuração: a grade sem a transformação das instâncias, com a ponta original visível),
+  `--luz=<ganho>`, `--luz-segue=<m>` (só as luzes das tochas a menos de m metros da câmera andam com a chama),
+  `--nevoa=<densidade>` (névoa volumétrica, padrão 0,025), `--ssil=0`. O `--profile` imprime `TOCHAS` (emissão e centro de cada bloco).
+  Os parâmetros de escala da tocha também aceitam `--set=` (`body_scale`, `noise_freq`, `noise_rate`).
+  `--passeio[=s]` anda sozinho com WASD e mouse simulados (`Corridor.TOUR`): teste da câmera livre e vídeo
+  (`--write-movie <avi> --fixed-fps 60` antes do `--`).
 - Screenshot sem mexer em nada:
   `-- --q=inferno --autofire=1 --cam=ref --shot=<png absoluto> --shot-after=8 --quit-after-shot`
   - `--autofire=N` cospe fogo a partir de N segundos; `--fire-for=S` solta depois de S segundos.
@@ -40,6 +52,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   Com `--diag` imprime também a divergência antes e depois da projeção de pressão e o resíduo do
   Jacobi; `--jacobi=N` troca o número de iterações para comparar. O `--diag` também lê o volume de
   distância do alvo (`DIAG corpo`) e grava duas fatias dele em `user://body_slice.png` (vermelho dentro, azul fora).
+  Na cena do dragão imprime ainda `DIAG eixo` (temperatura do gás e velocidade em x numa reta que atravessa o alvo)
+  e grava cortes da temperatura em `user://gas_slice.png` (horizontal) e `gas_slice_v.png` (vertical): é como se
+  vê se o fogo atravessa o alvo. `--cam=atras` e `--cam=perfil` olham o alvo de trás e de lado.
 - Experimentar parâmetro do solver sem editar código: `--set=chave=valor[,chave=valor]` (chaves de `FireSim.u`).
 - Comparar com e sem a sombra por ray tracing: `--rt=0`.
 - Desligar uma etapa para comparar: `--maccormack=0`, `--steps=N` (raymarch), `--look=chave=valor`
@@ -49,7 +64,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   `--agx-exposure=`, `--agx-contrast=`, `--fullscreen`. A imagem do original é
   `--tonemap=aces --lens=0 --auto-exposure=0`: use para comparar antes de mexer em pós-processamento.
 - Testes automáticos de ciclo: `--switch-to=<preset> --switch-after=S` (troca de preset em execução),
-  `--window=LxA --window-after=S` (redimensiona), `--reset-after=S` (nova rocha). Depois de mexer em
+  `--window=LxA --window-after=S` (redimensiona), `--reset-after=S` (nova rocha), `--cena-after=S` (troca de cena; teste nas duas cenas). Depois de mexer em
   criação ou liberação de recurso de GPU, rode os três e confira que o log não tem `ERROR`.
 - Isolar um problema: `--no-dragon --no-embers --no-rock --no-volume --no-sim`.
 - Compute shader não roda em `--headless` (não há RenderingDevice). Teste sempre com janela.
@@ -140,6 +155,25 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
     soldar, com o centro na altura do jato (~1,35 m) e do tamanho do jato (~2 m) se for para desviá-lo; um
     `.tres` de material; um prefab; uma entrada em `BURNABLES`. A pedra mantém o centro e o raio nominais do
     original (`RockBody`), porque o fogo foi ajustado em volta deles.
+23. **Cenas são arquivos `.tscn` com a raiz derivada de `FireApp`** (`scripts/fire_app.gd`): argumentos, preset, GPU,
+    simulação, raymarch, HUD, medição e screenshots ficam na base; cada cena preenche os ganchos `_scene_*`
+    (`main.gd` = dragão, `scene/corridor.gd` = corredor). A raiz precisa dos nós `Camera`, `WorldEnvironment`,
+    `StudioKey` e `HUD`; a lista de cenas da tecla Tab é `FireConfig.SCENES`. Troca de cena é
+    `change_scene_to_file` e troca de preset é `reload_current_scene`: tudo de GPU se solta no `_exit_tree`.
+    No corredor o salão (`Salao`) e as tochas (filhas de `Tochas`, instâncias de `scenes/tocha.tscn`) são nós da
+    cena: mexa no editor. Cada tocha visível (até 16, sem escala) ganha um bloco da grade; o código só acrescenta a
+    ponta (cópia da malha do `Burnable`) e guia a `Luz` de cada uma. A câmera é `FreeCamera`, presa no espaço medido
+    de `Piso`, `Teto`, `ParedeA`/`ParedeB`, `Entrada`/`Fundo`. `tools/cenas/gerar_corredor.gd` gerou a primeira
+    versão das cenas; não o rode com `--forcar` por cima de cena editada.
+24. **Corredor: várias tochas numa grade só.** `Corridor.sim_quality` divide a grade em blocos ao longo de x
+    (`FireSim.tiles`, `TILE_W` no shader), um por tocha, longe da cena (`Corridor.SIM_ORIGIN`). As bordas de cada
+    bloco são abertas (`sponge`), o volume do corpo se repete em todos os blocos (`body_tiled`) e o raymarch desenha
+    cada bloco no lugar da sua tocha (`FireVolumeEffect.instances`, transformação mundo → simulação rígida, até 16).
+    Espessuras em volta do corpo multiplicam `BODY_SCALE` e o ruído da turbulência usa `NOISE_FREQ` / `NTIME`: o
+    dragão usa 1 em tudo, e qualquer número novo de distância em volta do corpo ou de período de ruído tem que passar
+    por eles. A luz do fogo nos materiais (`fire_gi`) e o ray tracing ficam desligados no corredor (a grade não está
+    no lugar da cena); quem ilumina são as `OmniLight3D` das tochas, guiadas por `tile_light.comp`.
+
 ## Como o original virou Godot
 
 | three.js / TSL | Godot 4.8 |
@@ -187,7 +221,15 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/scene/world_env.gd` + `sky/night_sky.gdshader`, `spatial/ground.gdshader` | céu, lua, chão, montanhas, pós | `environment.js` |
 | `scripts/scene/orbit_camera.gd` | órbita, zoom, câmera cinema | `OrbitControls` |
 | `scripts/ui/hud.gd`, `scripts/ui/tunables_panel.gd` | HUD e painel de ajustes | `index.html`, `lil-gui` |
-| `scripts/main.gd` + `scenes/main.tscn` | cena, laço principal, entrada, argumentos de linha de comando | `main.js` |
+| `scripts/fire_app.gd` | base das cenas: laço principal, entrada comum, argumentos de linha de comando, medição | `main.js` |
+| `scripts/main.gd` + `scenes/main.tscn` | a cena do dragão: alvos, jato, brasas, luzes do fogo | `main.js` |
+| `scenes/corredor.tscn` + `scripts/scene/corridor.gd`, `tile_light.comp` | corredor do castelo: salão e tochas como nós; no código, grade em blocos, instâncias do raymarch, luzes que seguem a chama, passeio automático | — |
+| `scenes/tocha.tscn` + `spatial/spark.gdshader` | uma tocha de parede: modelo, luz, fagulhas, fuligem | — |
+| `scripts/scene/free_camera.gd` | câmera livre do corredor (WASD, Q/E, Shift, mouse) | — |
+| `tools/cenas/gerar_corredor.gd` + `assets/materials/corredor` | gerou as duas cenas e os materiais de pedra (uma vez) | — |
+| `scenes/burnables/tocha_ponta.tscn`, `assets/burnables/tocha.tres`, `assets/models/tocha` | a ponta da tocha (Burnable, nasce acesa: `start_heat`) e o modelo (suporte, cabo, ponta) | — |
+| `assets/textures/corredor` + `tools/texturas/corredor.py` | pedra da parede, piso, teto e decalque de fuligem | — |
+| `docs/devblog/` | devblog interno: cada etapa com os prints intermediários. Guarde ali os prints de cada trabalho grande | — |
 
 ## Simulação em uma página
 
@@ -208,6 +250,11 @@ O alvo atualiza a 30 Hz (o volume de distância a 10 Hz); as brasas, uma vez por
 Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
 
 ## Pendências conhecidas
+
+- Corredor (`inferno`, 10 tochas, 1600×900): 91-101 fps, 60 passos/s; GPU por passo: corpo 0,4 ms, gás 2,0-2,8 ms,
+  velocidade 1,9 ms, raymarch ~1 ms; o resto é a cena (10 luzes pontuais com sombra, SSAO, SSIL, névoa). As dez pontas
+  dividem o mesmo estado de queima (acendem e se consomem juntas); as chamas não enxergam a parede (o gás sobe livre);
+  as fagulhas são partículas do Godot, sem ler a velocidade da simulação.
 
 - Nos primeiros ~6 s de execução aparecem alguns quadros de ~140 ms. Acontece igual numa cena vazia
   (`tools/hitch_probe.gd`), então vem do Godot beta ou do driver nesta máquina, não do projeto.
@@ -240,6 +287,10 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
   frames (sem crista nem quilha) e os espinhos do dorso não entram; os alvos dos raios são pontos ao longo
   do jato e em volta do alvo, não a emissão real do gás inteiro.
 - A poça de lava e as brasas não iluminam a cena (só a luz pontual do impacto acompanha o brilho do alvo).
+- **Fonte de gás ou de velocidade ao longo do jato tem de respeitar `jet_clear()`** (`sim_common.glslinc`): o sopro é
+  pintado até depois do centro do alvo e o fogo do impacto é uma bolha de ~1 m. Sem a sombra do corpo, o escudo (fino)
+  tinha fogo e jato dos dois lados (11/12/2026, `docs/devblog/2026-12-11-escudo-vazando.md`). A sombra segue o
+  volume de distância: furo ou metal que cedeu reabre o caminho.
 - Corpo mais fino que ~2 células de velocidade (17 cm no `inferno`) vaza no fluido: a advecção a 34 m/s
   pula 0,57 m por passo. Chapa fina precisa de `solid_margin` no material (o escudo usa 5 cm de cada lado).
 - O alvo não cai nem tomba: a tora consumida afina por erosão e vira cinza no lugar; o ferro derretido

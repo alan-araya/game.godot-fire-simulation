@@ -45,6 +45,17 @@ static var JET_REACH: float = MOUTH_POS.distance_to(ROCK_CENTER)
 ## Preset escolhido no HUD (vale mais que --q); a cena é recarregada ao trocar.
 static var requested: String = ""
 
+## Cenas (tecla Tab troca na ordem): o dragão diante do alvo e o corredor do castelo com tochas.
+## Cada uma é um arquivo .tscn com a raiz derivada de FireApp.
+const SCENES := {
+	"dragao": "res://scenes/main.tscn",
+	"corredor": "res://scenes/corredor.tscn",
+}
+## O --cena já foi atendido (só a primeira cena da execução troca para a cena pedida).
+static var scene_chosen := false
+## O --cena-after já trocou de cena (o teste troca uma vez só).
+static var scene_switched := false
+
 
 ## Preset pelo nome; sem nome válido, segue o tipo de GPU (dedicada = inferno, o alvo do projeto).
 static func resolve(preset_name: String) -> Dictionary:

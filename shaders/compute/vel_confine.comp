@@ -36,7 +36,7 @@ void main() {
 
 	vec4 gs = SAMPLE(gas_tex, uvw);
 	vec4 vl = LOAD(vel_tex, c);
-	float t = TIME;
+	float t = NTIME;
 	vec3 eddies = flow(w, 16.0, vec3(0.0, t * -0.05, t * 0.03))
 		+ flow(w.yzx, 9.0, vec3(t * 0.07, 0.0, t * -0.04)) * 0.7;
 	float stir = gs.y + gs.x * 0.3 + length(vl.xyz) * 0.04;

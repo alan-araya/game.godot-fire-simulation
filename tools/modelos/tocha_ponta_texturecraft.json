@@ -1,0 +1,39 @@
+{
+  "open": "D:/Godot Global/GodotFireDemo/assets/models/tocha/tocha_ponta.glb",
+  "steps": [
+    {"id": "textureSet.resolution", "params": {"resolution": 1024}},
+    {"id": "bake.run", "params": {"ts": "all"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/tocha/ref/pano_trama.png"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/build/modelos/tocha_ponta_fibras.png"}},
+    {"id": "textureSet.meshMap.set", "params": {"map": "id", "image": "tocha_ponta_fibras.png"}},
+    {"id": "layer.remove", "params": {"layer": 1}},
+
+    {"id": "layer.add.fill", "params": {"name": "pano com piche (Codex)", "roughness": 0.32, "metallic": 0.0}},
+    {"id": "layer.fill.set", "params": {"channel": "baseColor", "image": "pano_trama.png"}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "image": "pano_trama.png"}},
+    {"id": "layer.fill.projection", "params": {"projection": "triplanar", "scale": 8, "sharpness": 8}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.45}},
+
+    {"id": "layer.add.fill", "params": {"name": "tom marrom", "color": "#3b2413"}},
+    {"id": "layer.fill.set", "params": {"channel": "roughness", "enabled": false}},
+    {"id": "layer.fill.set", "params": {"channel": "metallic", "enabled": false}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "enabled": false}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.35}},
+
+    {"id": "layer.add.fill", "params": {"name": "fibras nas bordas das faixas", "color": "#6e5235", "roughness": 0.95, "metallic": 0.0}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "value": 0.8}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.5}},
+    {"id": "mask.add.colorSelection", "params": {"color": [1, 1, 1], "tolerance": 0.5}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.9}},
+
+    {"id": "layer.add.fill", "params": {"name": "piche empoçado", "color": "#0a0705", "roughness": 0.12, "metallic": 0.0}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "dirt", "level": 0.7}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.7}},
+
+    {"id": "layer.list", "params": {}},
+    {"id": "file.exportTextures", "params": {"dir": "D:/Godot Global/GodotFireDemo/build/modelos/tocha_ponta_tex", "preset": "Godot 4 (ORM)", "format": "png", "padding": "infinite"}}
+  ],
+  "save": "D:/Godot Global/GodotFireDemo/build/modelos/tocha_ponta.tcraft"
+}

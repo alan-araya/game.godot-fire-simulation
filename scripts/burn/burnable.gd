@@ -27,12 +27,13 @@ const STAT_THREADS := 64
 ## Igual a NB_STRIDE / NB_MAX em inc/body_common.glslinc.
 const NB_STRIDE := 12
 const NB_MAX := 10
-## folga (m) do volume de distância em volta do corpo
-const VOL_PAD := 0.5
 const JFA_STEPS: Array[int] = [32, 16, 8, 4, 2, 1, 1]
 
 ## Física e aparência (assets/burnables/*.tres).
 @export var burn_material: BurnableMaterial
+## Folga (m) do volume de distância em volta do corpo. O volume tem 64³ voxels: num corpo
+## pequeno (a ponta da tocha) a folga pequena dá voxels de milímetros.
+@export_range(0.02, 1.0, 0.01) var vol_pad := 0.5
 
 # ---- estado lido pelo resto do projeto ----------------------------------
 var melted := 0.0       # derretido ou consumido (0..1)
@@ -270,9 +271,9 @@ func _measure_shape() -> void:
 	if _front0 <= 0.0:
 		_front0 = widest
 	_front0 = _front_radius(_front0)
-	volume_min = lo - Vector3.ONE * VOL_PAD
+	volume_min = lo - Vector3.ONE * vol_pad
 	volume_min.y = maxf(volume_min.y, -0.1)
-	volume_size = hi + Vector3.ONE * VOL_PAD - volume_min
+	volume_size = hi + Vector3.ONE * vol_pad - volume_min
 	obstacle_center = _center0
 	obstacle_radius = _front0
 
@@ -385,6 +386,7 @@ func _create_nodes() -> void:
 	_material.set_shader_parameter("ignition", m.ignition_point)
 	_material.set_shader_parameter("celsius_per_heat", m.hud_celsius)
 	_material.set_shader_parameter("mesh_normals", _uses_mesh_normals())
+	_material.set_shader_parameter("char_scale", m.char_scale)
 	if m.albedo != null:
 		_material.set_shader_parameter("albedo_tex", m.albedo)
 	if m.normal_map != null:
@@ -455,6 +457,21 @@ func _create_nodes() -> void:
 	_hide_all_drips()
 
 
+## Malha desenhada e material do corpo, para desenhar cópias dele em outros lugares (as
+## pontas das tochas do corredor usam a mesma física e aparecem em várias paredes).
+func body_mesh() -> ArrayMesh:
+	return _mesh
+
+
+func body_material() -> ShaderMaterial:
+	return _material
+
+
+## Camadas de renderização da malha original (0 = não aparece: só as cópias aparecem).
+func set_render_layers(mask: int) -> void:
+	_mesh_instance.layers = mask
+
+
 ## O modelo importado traz normais com quinas vivas (borda do escudo): o shader as
 ## mantém e só soma a mudança causada pela deformação. A pedra procedural não tem.
 func _uses_mesh_normals() -> bool:
@@ -504,13 +521,22 @@ func _upload_shape() -> void:
 		static_data[i * 4 + 2] = p.z
 		static_data[i * 4 + 3] = _jitter[i]
 	RenderingServer.call_on_render_thread(_gpu_reset.bind(static_data.to_byte_array(), active))
+	# corpo que nasce aceso: a estatística (lida da GPU) ainda não chegou, mas ele já está quente
+	var m := burn_material
+	if m.start_heat > 0.0:
+		avg_heat = m.start_heat
+		peak_heat = m.start_heat
+		burning = 1.0 if m.ignition_point > 0.0 and m.start_heat > m.ignition_point else 0.0
 
 
 func _gpu_reset(static_bytes: PackedByteArray, write_volume: bool) -> void:
 	kit.update_buffer(_static_buf, static_bytes)
 	kit.update_buffer(_params, _pack_params(0.0, 0.0, FireConfig.JET_DIR, 0.0))
-	kit.clear_2d(_state[0], _tex_size, GpuKit.F_RGBA32F)
-	kit.clear_2d(_state[1], _tex_size, GpuKit.F_RGBA32F)
+	# corpo que já nasce aceso (a ponta da tocha): calor e queima iniciais
+	var h := burn_material.start_heat
+	var start := Color(h, 0.0, 1.0 if h > burn_material.ignition_point and burn_material.ignition_point > 0.0 else 0.0, h)
+	kit.clear_2d(_state[0], _tex_size, GpuKit.F_RGBA32F, start)
+	kit.clear_2d(_state[1], _tex_size, GpuKit.F_RGBA32F, start)
 	kit.run(_finalize_base_pass)
 	if write_volume:
 		kit.run_all(_volume_passes)
@@ -680,7 +706,7 @@ func update(dt: float, time: float, impact: float, jet_dir: Vector3) -> void:
 	_pool_material.set_shader_parameter("pool_heat", _pool_temp)
 	var pr := 0.35 + 2.2 * sqrt(melted) * clampf(maxf(extent.x, extent.z) / FireConfig.ROCK_RADIUS, 0.4, 1.2)
 	_pool.scale = Vector3(pr * 1.12, 1.0, pr)
-	_pool.visible = melted > 0.004
+	_pool.visible = melted > 0.004 and m.pool_heat > 0.0
 
 	_update_obstacle()
 	var shell := minf(1.6, avg_heat * 2.6) * (1.0 - melted * 0.5)

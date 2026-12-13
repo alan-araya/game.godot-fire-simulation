@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/tocha/tocha.glb" id="1_kyboq"]
+[ext_resource type="Shader" path="res://shaders/spatial/spark.gdshader" id="2_qnq5j"]
+[ext_resource type="Texture2D" path="res://assets/textures/corredor/fuligem.png" id="3_nfvfu"]
+
+[sub_resource type="Gradient" id="Gradient_y25mc"]
+offsets = PackedFloat32Array(0, 0.25, 0.7, 1)
+colors = PackedColorArray(1, 0.85, 0.5, 1, 1, 0.55, 0.18, 1, 0.8, 0.22, 0.05, 0.8, 0.3, 0.05, 0, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_3tcqh"]
+gradient = SubResource("Gradient_y25mc")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_f1x8x"]
+emission_shape = 1
+emission_sphere_radius = 0.04
+direction = Vector3(0, 1, 0)
+spread = 30.0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.6
+gravity = Vector3(0, 0.25, 0)
+damping_min = 0.6
+damping_max = 1.6
+scale_min = 0.5
+scale_max = 1.3
+color_ramp = SubResource("GradientTexture1D_3tcqh")
+turbulence_enabled = true
+turbulence_noise_strength = 0.8
+turbulence_noise_scale = 0.35
+turbulence_influence_min = 0.15
+turbulence_influence_max = 0.4
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rp0gb"]
+render_priority = 0
+shader = ExtResource("2_qnq5j")
+shader_parameter/glow = 7.0
+
+[sub_resource type="QuadMesh" id="QuadMesh_plym6"]
+material = SubResource("ShaderMaterial_rp0gb")
+size = Vector2(0.005, 0.005)
+
+[node name="Tocha" type="Node3D" unique_id=1421088751 groups=["tochas"]]
+
+[node name="Modelo" parent="." unique_id=492443388 instance=ExtResource("1_kyboq")]
+
+[node name="Luz" type="OmniLight3D" parent="." unique_id=1617253341]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00024808198, 0.42666268, 0.2333884)
+light_color = Color(1, 0.56, 0.24, 1)
+light_energy = 0.07
+light_size = 0.1
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.2
+omni_range = 9.0
+omni_attenuation = 1.6
+
+[node name="Fagulhas" type="GPUParticles3D" parent="." unique_id=756548424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00024808198, 0.3566627, 0.2333884)
+cast_shadow = 0
+amount = 14
+lifetime = 1.6
+preprocess = 2.0
+randomness = 0.6
+visibility_aabb = AABB(-0.8, -0.6, -0.8, 1.6, 2, 1.6)
+process_material = SubResource("ParticleProcessMaterial_f1x8x")
+draw_pass_1 = SubResource("QuadMesh_plym6")
+
+[node name="Fuligem" type="Decal" parent="." unique_id=1123245033]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.00024808198, 0.8066627, 0)
+size = Vector3(0.62, 0.5, 1.15)
+texture_albedo = ExtResource("3_nfvfu")
+modulate = Color(1, 1, 1, 0.9)
+upper_fade = 0.0
+lower_fade = 0.0
