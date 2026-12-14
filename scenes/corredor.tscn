@@ -6,6 +6,7 @@
 [ext_resource type="Material" path="res://assets/materials/corredor/teto.tres" id="4_tmooh"]
 [ext_resource type="Material" path="res://assets/materials/corredor/parede.tres" id="5_2xs46"]
 [ext_resource type="PackedScene" path="res://scenes/tocha.tscn" id="6_ql717"]
+[ext_resource type="PackedScene" path="res://scenes/escudo_aco.tscn" id="7_aco01"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_d4uxb"]
 size = Vector3(32.8, 0.4, 4)
@@ -272,3 +273,17 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 22.2
 
 [node name="Tocha9" parent="Tochas" unique_id=715513680 instance=ExtResource("6_ql717")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.8, 1.62, -1.6)
+
+[node name="Escudos" type="Node3D" parent="."]
+
+[node name="Escudo0" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 1.75, 1.6)
+
+[node name="Escudo1" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.75, -1.6)
+
+[node name="Escudo2" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18, 1.75, 1.6)
+
+[node name="Escudo3" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1.75, -1.6)

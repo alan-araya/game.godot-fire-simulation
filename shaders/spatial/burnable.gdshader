@@ -1,10 +1,14 @@
 // O corpo que queima (Burnable). O calor, o derretimento ou consumo e a queima de cada
 // vértice vêm de texturas escritas pelos compute shaders body_*.comp; a malha guarda a
-// forma original e o vértice é deformado aqui. Três aparências (BurnableMaterial.look):
+// forma original e o vértice é deformado aqui. Quatro aparências (BurnableMaterial.look):
 //   0 pedra: textura triplanar, brilho primeiro nas fendas, vira lava
 //   1 madeira: escurece em carvão, rachaduras em grade com brasa por dentro, vira cinza
 //   2 ferro: metal; perde a pintura, passa pelas cores de revenido (palha, bronze, azul),
 //      fica rubro, amarelo e derrete
+//   3 boneco: cada parte (segmento) inteira pintada pelo calor médio dela (parts_tex):
+//      verde frio → amarelo → laranja → vermelho → em brasa
+// Corpo que gira (Burnable.set_yaw): a malha fica na posição de repouso e o giro vem da
+// transformação do nó; as normais lidas das texturas estão no mundo e voltam ao repouso por pose_inv.
 shader_type spatial;
 
 #include "res://shaders/inc/surface.gdshaderinc"
@@ -13,6 +17,12 @@ shader_type spatial;
 uniform sampler2D state_tex : filter_nearest, repeat_disable;        // r calor · g derretimento/consumo · b queima · a pico de calor
 uniform sampler2D normal_tex : filter_nearest, repeat_disable;       // normal atual
 uniform sampler2D base_normal_tex : filter_nearest, repeat_disable;  // normal da forma original
+uniform sampler2D parts_tex : filter_nearest, repeat_disable;        // por parte: calor médio, calor máximo, queima média, nº de vértices
+// giro do corpo: mundo → repouso (identidade quando o corpo não gira)
+uniform mat3 pose_inv = mat3(1.0);
+// cor fria do boneco; nas outras aparências multiplica a textura
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float uv_scale = 1.0;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -40,11 +50,17 @@ varying vec3 v_base_n;
 varying vec4 v_state;
 varying vec3 v_world;
 varying vec3 v_world_n;
+varying vec4 v_part;
+
+// igual a MAX_PARTS em inc/body_common.glslinc (a parte vem na cor do vértice: r = parte / 24)
+const float MAX_PARTS = 24.0;
 
 void vertex() {
 	vec4 st = textureLod(state_tex, UV2, 0.0);
-	vec3 bn = textureLod(base_normal_tex, UV2, 0.0).xyz;
-	vec3 cur_n = textureLod(normal_tex, UV2, 0.0).xyz;
+	vec3 bn = pose_inv * textureLod(base_normal_tex, UV2, 0.0).xyz;
+	vec3 cur_n = pose_inv * textureLod(normal_tex, UV2, 0.0).xyz;
+	int part = int(COLOR.r * MAX_PARTS);
+	v_part = texelFetch(parts_tex, ivec2(part, 0), 0);
 	v_base = VERTEX;
 	v_base_n = bn;
 	v_state = st;
@@ -131,11 +147,35 @@ void fragment() {
 		EMISSION = fire_lut_color(min(heat_vis, 1.05)) * 1.15
 			+ fire_gi(v_world, nw) * albedo * 1.6
 			+ albedo * scene_ambient(nw);
+	} else if (look == 3) {
+		// ---- boneco: o segmento inteiro muda de cor pelo calor médio dele ----
+		float seg_c = 20.0 + v_part.x * celsius_per_heat;
+		float here_c = 20.0 + heat * celsius_per_heat;
+		// um pouco do calor do próprio ponto, para o lado que toma o fogo chegar antes
+		float c = mix(seg_c, max(seg_c, here_c), 0.2);
+		vec3 col = tint;
+		col = mix(col, vec3(0.95, 0.86, 0.18), sstep(45.0, 85.0, c));
+		col = mix(col, vec3(1.0, 0.48, 0.08), sstep(85.0, 130.0, c));
+		col = mix(col, vec3(0.86, 0.1, 0.05), sstep(130.0, 185.0, c));
+		col = mix(col, vec3(0.32, 0.035, 0.025), sstep(230.0, 330.0, c));
+		// fosco quando frio, um pouco brilhante quando "pelando"
+		ALBEDO = col;
+		ROUGHNESS = mix(0.62, 0.4, sstep(130.0, 260.0, c));
+		METALLIC = 0.0;
+		// em brasa: brilha de dentro, tremulando onde o segmento pegou fogo
+		float flick = fire_noise_a(v_base * 3.1 + vec3(0.0, fire_time * 0.5, fire_time * 0.3));
+		vec3 ember = vec3(1.0, 0.22, 0.04) * sstep(200.0, 330.0, c) * (1.2 + v_part.z * flick * 2.5);
+		// um pouco de luz própria: a cor de cada parte se lê mesmo à noite (é um mostrador)
+		EMISSION = ember
+			+ col * (0.06 + 0.16 * sstep(45.0, 300.0, c))
+			+ fire_gi(v_world, nw) * col * 1.6
+			+ col * scene_ambient(nw);
 	} else {
-		vec3 base = texture(albedo_tex, UV).rgb;
-		vec3 orm = use_orm ? texture(orm_tex, UV).rgb : vec3(1.0, 0.8, 0.0);
+		vec2 uv = UV * uv_scale;
+		vec3 base = texture(albedo_tex, uv).rgb * tint;
+		vec3 orm = use_orm ? texture(orm_tex, uv).rgb : vec3(1.0, 0.8, 0.0);
 		if (use_normal_map) {
-			NORMAL_MAP = texture(normal_map, UV).rgb;
+			NORMAL_MAP = texture(normal_map, uv).rgb;
 		}
 		float celsius = 20.0 + heat * celsius_per_heat;
 		// tinta queimada, óxido e carvão ficam: usam o pico de calor, não o calor de agora

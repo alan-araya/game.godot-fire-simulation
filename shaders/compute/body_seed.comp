@@ -21,7 +21,7 @@ void main() {
 	int i = int(gl_GlobalInvocationID.x);
 	if (i >= COUNT) return;
 	ivec2 t = texel_of(i);
-	vec3 p = displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y);
+	vec3 p = displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y, part_of(base_jitter[i].w));
 	cur_pos[i] = vec4(p, 1.0);
 	ivec3 v = ivec3(floor((p - VOL_MIN) / VOL_SIZE * float(VOL_RES)));
 	if (any(lessThan(v, ivec3(0))) || any(greaterThanEqual(v, ivec3(VOL_RES)))) return;

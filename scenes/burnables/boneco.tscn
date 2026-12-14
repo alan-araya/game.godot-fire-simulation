@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable.gd" id="1_7a8w4"]
+[ext_resource type="Resource" path="res://assets/burnables/boneco.tres" id="2_4iy25"]
+[ext_resource type="Script" path="res://scripts/burn/burnable_part.gd" id="3_qkqfk"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/cabeca.res" id="4_mjibo"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/cabeca_1.res" id="5_k2slv"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/tronco.res" id="6_h728r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/bracoe.res" id="7_2jhie"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/antebracoe.res" id="8_aku4t"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/bracod.res" id="9_v1k63"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/antebracod.res" id="10_dqnfl"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/coxae.res" id="11_ht1fy"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/coxad.res" id="12_hf70b"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/panturrilhae.res" id="13_ku0rk"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/panturrilhad.res" id="14_e3uxv"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/pee.res" id="15_1v205"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/ped.res" id="16_br2fu"]
+[ext_resource type="Resource" path="res://assets/burnables/boneco_escudo_madeira.tres" id="17_do3lu"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/madeira.res" id="18_hw481"]
+[ext_resource type="Resource" path="res://assets/burnables/boneco_escudo_ferro.tres" id="19_kub83"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/ferro.res" id="20_5kd2r"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/ferro_1.res" id="21_sa6ag"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/ferro_2.res" id="22_klr2a"]
+[ext_resource type="ArrayMesh" path="res://assets/models/boneco/ferro_3.res" id="23_7l7rf"]
+[ext_resource type="Script" path="res://scripts/burn/boneco_fire_receiver.gd" id="24_h7lbj"]
+
+[node name="Boneco" type="Node3D" unique_id=1139649364]
+script = ExtResource("1_7a8w4")
+burn_material = ExtResource("2_4iy25")
+vol_pad = 0.3
+rotatable = true
+
+[node name="Cabeca" type="Node3D" parent="." unique_id=2018276074]
+script = ExtResource("3_qkqfk")
+label = "cabeça"
+
+[node name="Malha" type="MeshInstance3D" parent="Cabeca" unique_id=1991237768]
+mesh = ExtResource("4_mjibo")
+
+[node name="Malha2" type="MeshInstance3D" parent="Cabeca" unique_id=1878233838]
+mesh = ExtResource("5_k2slv")
+
+[node name="Tronco" type="Node3D" parent="." unique_id=1813941611]
+script = ExtResource("3_qkqfk")
+label = "tronco"
+
+[node name="Malha" type="MeshInstance3D" parent="Tronco" unique_id=1761787383]
+mesh = ExtResource("6_h728r")
+
+[node name="BracoE" type="Node3D" parent="." unique_id=1913930867]
+script = ExtResource("3_qkqfk")
+label = "braço esquerdo"
+
+[node name="Malha" type="MeshInstance3D" parent="BracoE" unique_id=702685697]
+mesh = ExtResource("7_2jhie")
+
+[node name="AntebracoE" type="Node3D" parent="." unique_id=1342540877]
+script = ExtResource("3_qkqfk")
+label = "antebraço esquerdo"
+
+[node name="Malha" type="MeshInstance3D" parent="AntebracoE" unique_id=684741972]
+mesh = ExtResource("8_aku4t")
+
+[node name="BracoD" type="Node3D" parent="." unique_id=1319034687]
+script = ExtResource("3_qkqfk")
+label = "braço direito"
+
+[node name="Malha" type="MeshInstance3D" parent="BracoD" unique_id=1373498400]
+mesh = ExtResource("9_v1k63")
+
+[node name="AntebracoD" type="Node3D" parent="." unique_id=462268163]
+script = ExtResource("3_qkqfk")
+label = "antebraço direito"
+
+[node name="Malha" type="MeshInstance3D" parent="AntebracoD" unique_id=459006911]
+mesh = ExtResource("10_dqnfl")
+
+[node name="CoxaE" type="Node3D" parent="." unique_id=1382039794]
+script = ExtResource("3_qkqfk")
+label = "coxa esquerda"
+
+[node name="Malha" type="MeshInstance3D" parent="CoxaE" unique_id=2091455403]
+mesh = ExtResource("11_ht1fy")
+
+[node name="CoxaD" type="Node3D" parent="." unique_id=1035276054]
+script = ExtResource("3_qkqfk")
+label = "coxa direita"
+
+[node name="Malha" type="MeshInstance3D" parent="CoxaD" unique_id=1432417525]
+mesh = ExtResource("12_hf70b")
+
+[node name="PanturrilhaE" type="Node3D" parent="." unique_id=178611029]
+script = ExtResource("3_qkqfk")
+label = "panturrilha esquerda"
+
+[node name="Malha" type="MeshInstance3D" parent="PanturrilhaE" unique_id=858333051]
+mesh = ExtResource("13_ku0rk")
+
+[node name="PanturrilhaD" type="Node3D" parent="." unique_id=299466543]
+script = ExtResource("3_qkqfk")
+label = "panturrilha direita"
+
+[node name="Malha" type="MeshInstance3D" parent="PanturrilhaD" unique_id=144904901]
+mesh = ExtResource("14_e3uxv")
+
+[node name="PeE" type="Node3D" parent="." unique_id=197121351]
+script = ExtResource("3_qkqfk")
+label = "pé esquerdo"
+
+[node name="Malha" type="MeshInstance3D" parent="PeE" unique_id=2139656206]
+mesh = ExtResource("15_1v205")
+
+[node name="PeD" type="Node3D" parent="." unique_id=1295247137]
+script = ExtResource("3_qkqfk")
+label = "pé direito"
+
+[node name="Malha" type="MeshInstance3D" parent="PeD" unique_id=1341059965]
+mesh = ExtResource("16_br2fu")
+
+[node name="Escudo" type="Node3D" parent="." unique_id=1608510192]
+
+[node name="Madeira" type="Node3D" parent="Escudo" unique_id=322081215]
+script = ExtResource("3_qkqfk")
+burn_material = ExtResource("17_do3lu")
+label = "escudo (madeira)"
+
+[node name="Malha" type="MeshInstance3D" parent="Escudo/Madeira" unique_id=605897184]
+mesh = ExtResource("18_hw481")
+
+[node name="Ferro" type="Node3D" parent="Escudo" unique_id=1224673446]
+script = ExtResource("3_qkqfk")
+burn_material = ExtResource("19_kub83")
+label = "escudo (ferro)"
+
+[node name="Malha" type="MeshInstance3D" parent="Escudo/Ferro" unique_id=1306888592]
+mesh = ExtResource("20_5kd2r")
+
+[node name="Malha2" type="MeshInstance3D" parent="Escudo/Ferro" unique_id=1374319315]
+mesh = ExtResource("21_sa6ag")
+
+[node name="Malha3" type="MeshInstance3D" parent="Escudo/Ferro" unique_id=1349196906]
+mesh = ExtResource("22_klr2a")
+
+[node name="Malha4" type="MeshInstance3D" parent="Escudo/Ferro" unique_id=919551318]
+mesh = ExtResource("23_7l7rf")
+
+[node name="ReceptorFogo" type="Node" parent="." unique_id=151095600]
+script = ExtResource("24_h7lbj")

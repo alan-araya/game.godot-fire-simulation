@@ -68,10 +68,13 @@ Press **T** to switch the target. Each one reacts to the fire with its own physi
 | **rock** | heats on the side the jet hits, cracks, glows and runs as lava | heat conducts through the mesh; above the melting point it flows down to a lava pool |
 | **wooden post** | catches fire in seconds, keeps burning on its own after the breath stops, turns to char and then ash | low conductivity (the surface heats alone); above ignition the wood burns, heats itself, is consumed and releases fuel gas into the simulation, so real flames climb the post |
 | **iron shield** | reflects most of the heat, deflects the jet to the sides, embers bounce hard off it; after a long breath it turns red-hot and the metal sags and melts | low absorption, high conductivity; the inflow bounces off its skin; the paint burns off and the oxide shows temper colours that stay after it cools |
+| **dummy with shield** | a test dummy hides behind a wooden shield with iron rim, boss and straps. Each body segment (head, torso, arms, forearms, thighs, calves, feet) is painted as a whole by its own average temperature: light green when cold, then yellow, orange, red and glowing ("scorching"). One breath only warms what sticks out of the shield; **Q** / **E** turn the dummy so the jet hits its side or back | every segment and the shield's wood and iron are separate `BurnablePart`s with their own material, on the same temperature scale as the gas; the jet only heats what it can see (the shield shades the dummy), hot gas heats whatever it touches, and parts exchange heat where they touch (the hands on the shield). The dummy emits signals when fire hits a part, when a part changes heat band and when it ignites (`FireReceiver`) |
 
 The fluid sees whatever is burning through a 3D signed-distance volume built on the GPU from the mesh's
 own vertices (jump flooding), so the fire flows around a post or a shield as well as around the rock.
 The embers collide with that volume.
+
+![The dummy after one breath, behind its shield](docs/devblog/media/2026-12-13-boneco/05-cuspida-recalibrada.jpg)
 
 **Reusing a target:** each one is a prefab in `scenes/burnables/` (a `Burnable` node, the imported model
 and a `BurnableMaterial` `.tres` in `assets/burnables/`). To add a new one, model a closed mesh
@@ -109,6 +112,13 @@ the scene gets its own simulated flame, up to 16. To run only this scene, press 
 | hold a mouse button | look around |
 | scroll | speed |
 
+Between the torches hang four polished steel shields (`scenes/escudo_aco.tscn`), a shadow and
+reflection test. Each one reflects the simulated flame of the torch across the corridor (the material
+re-runs the fire raymarch along the reflected ray), reflects the corridor (SSR and a reflection probe)
+and casts torch shadows on the wall.
+
+![Steel shield reflecting the flame of the torch across the corridor](docs/media/corredor-escudo.jpg)
+
 ## Running
 
 Requires Godot 4.8 (tested on 4.8 stable), the Forward+ renderer and a GPU with Vulkan.
@@ -123,7 +133,8 @@ godot --path .
 | `SPACE` (hold) | breathe fire |
 | drag / scroll | orbit / zoom (right button pans the target) |
 | `C` | cinema camera (automatic orbit) |
-| `T` | switch the target (rock, wooden post, iron shield) |
+| `T` | switch the target (rock, wooden post, iron shield, dummy with shield) |
+| `Q` / `E` (hold) | turn the target (the dummy) |
 | `Tab` | switch scene (`main.tscn`, the dragon / `corredor.tscn`, the castle corridor) |
 | `R` | restart the target (a new rock) |
 | `L` | studio light (to see the dragon and the rock outside the night) |

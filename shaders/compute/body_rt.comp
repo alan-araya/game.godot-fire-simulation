@@ -13,5 +13,5 @@ void main() {
 	int i = int(gl_GlobalInvocationID.x);
 	if (i >= COUNT) return;
 	ivec2 t = texel_of(i);
-	rt_position[i] = vec4(displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y), 1.0);
+	rt_position[i] = vec4(displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_tex, t, 0).y, part_of(base_jitter[i].w)), 1.0);
 }

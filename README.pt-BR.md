@@ -68,10 +68,13 @@ A tecla **T** troca o alvo. Cada um reage ao fogo com a sua própria física, de
 | **pedra** | esquenta do lado onde o jato bate, racha, brilha e escorre em lava | o calor conduz pela malha; acima do ponto de fusão ela escorre para uma poça de lava |
 | **tora de madeira** | pega fogo em segundos, continua queimando sozinha depois do sopro, vira carvão e depois cinza | conduz pouco (a superfície esquenta sozinha); acima da ignição a madeira queima, se aquece, é consumida e solta gás combustível na simulação, e as chamas sobem pela tora |
 | **escudo de ferro** | reflete a maior parte do calor, desvia o jato para os lados, as brasas quicam forte nele; depois de um sopro longo fica em brasa, cede e derrete | absorve pouco e conduz muito; o fluxo que entra ricocheteia na pele; a tinta queima e o óxido mostra cores de revenido que ficam depois de esfriar |
+| **boneco com escudo** | um boneco de teste se protege atrás de um escudo de madeira com aro, umbo e cintas de ferro. Cada segmento do corpo (cabeça, tronco, braços, antebraços, coxas, panturrilhas, pés) fica inteiro da cor da sua temperatura média: verde-claro frio, depois amarelo, laranja, vermelho e em brasa ("pelando"). Uma cuspida só esquenta o que sobra para fora do escudo; **Q** / **E** giram o boneco para o jato pegar de lado ou de costas | cada segmento e a madeira e o ferro do escudo são `BurnablePart` separados, com material próprio, na mesma escala de temperatura do gás; o jato só aquece o que ele enxerga (o escudo faz sombra no boneco), o gás quente esquenta tudo que toca, e as partes trocam calor onde encostam (as mãos no escudo). O boneco emite sinais quando o fogo atinge uma parte, quando ela muda de faixa e quando pega fogo (`FireReceiver`) |
 
 O fluido enxerga o que está queimando por um volume 3D de distância com sinal, montado na GPU a partir
 dos vértices da própria malha (jump flooding): o fogo contorna uma tora ou um escudo como contorna a
 pedra. As brasas batem nesse volume.
+
+![O boneco depois de uma cuspida, atrás do escudo](docs/devblog/media/2026-12-13-boneco/05-cuspida-recalibrada.jpg)
 
 **Reaproveitar um alvo:** cada um é um prefab em `scenes/burnables/` (um nó `Burnable`, o modelo importado
 e um `BurnableMaterial` `.tres` em `assets/burnables/`). Para criar outro, modele uma malha fechada (10 a
@@ -109,6 +112,13 @@ aberta, ou rode `godot --path . scenes/corredor.tscn`. Lá dentro a câmera é l
 | segurar um botão do mouse | olhar em volta |
 | scroll | velocidade |
 
+Entre as tochas há quatro escudos de aço polido (`scenes/escudo_aco.tscn`), um teste de sombra e
+reflexo. Cada um reflete a chama simulada da tocha em frente (o material refaz o raymarch do fogo
+ao longo do raio refletido), reflete o corredor (SSR e uma sonda de reflexo) e faz sombra das tochas
+na parede.
+
+![Escudo de aço refletindo a chama da tocha em frente](docs/media/corredor-escudo.jpg)
+
 ## Rodar
 
 Precisa do Godot 4.8 (testado no 4.8 stable), renderizador Forward+ e uma GPU com Vulkan.
@@ -123,7 +133,8 @@ godot --path .
 | `ESPAÇO` (segurar) | cuspir fogo |
 | arrastar / scroll | orbitar / zoom (botão direito desloca o alvo) |
 | `C` | câmera cinema (órbita automática) |
-| `T` | trocar o alvo (pedra, tora, escudo) |
+| `T` | trocar o alvo (pedra, tora, escudo, boneco com escudo) |
+| `Q` / `E` (segurar) | girar o alvo (o boneco) |
 | `Tab` | trocar de cena (`main.tscn`, o dragão / `corredor.tscn`, o corredor do castelo) |
 | `R` | recomeçar o alvo (uma pedra nova) |
 | `L` | luz de estúdio (para ver o dragão e a pedra fora da noite) |

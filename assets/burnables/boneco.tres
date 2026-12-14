@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="BurnableMaterial" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable_material.gd" id="1_mat"]
+
+[resource]
+script = ExtResource("1_mat")
+hud_name = "BONECO"
+done_message = "O BONECO VIROU CINZA"
+hud_celsius = 1600.0
+contact_conductance = 0.8
+conductivity = 3.0
+substeps = 3
+absorption = 0.03
+jet_gain = 1.0
+jet_reach = 100.0
+gas_heating = 1.8
+cooling = 0.03
+radiative_cooling = 0.15
+max_heat = 0.4
+melt_point = 9.0
+melt_rate = 0.0
+deform = 1
+ignition_point = 0.24
+burn_heat = 0.01
+burn_rate = 0.0
+erode_depth = 0.0
+released_fuel = 0.5
+released_soot = 1.5
+solid_margin = 0.05
+flow_bounce = 0.35
+wrap_gain = 0.5
+shell_smoke = 0.35
+ember_bounce = 0.3
+ember_friction = 0.5
+glow_embers = 0.1
+drip_color = Color(4, 1.2, 0.25, 1)
+drip_rate = 0.0
+pool_heat = 0.0
+look = 3
+tint = Color(0.55, 0.86, 0.45, 1)

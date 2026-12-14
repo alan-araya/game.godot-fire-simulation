@@ -1,7 +1,8 @@
 # CLAUDE.md — Project Dracarys (Godot 4.8, GDScript + compute shaders)
 
-Simulador de fogo 3D em tempo real: um dragão cospe fogo num alvo (pedra, tora de madeira ou escudo
-de ferro, tecla T) até ele derreter, virar cinza ou ficar em brasa.
+Simulador de fogo 3D em tempo real: um dragão cospe fogo num alvo (pedra, tora de madeira, escudo
+de ferro ou um boneco de teste atrás de um escudo de madeira com ferro, tecla T; Q/E giram o boneco)
+até ele derreter, virar cinza ou ficar em brasa.
 A tecla Tab troca para a segunda cena, `scenes/corredor.tscn`: um corredor de castelo com dez tochas de parede
 (`--cena=corredor`, ou abra o `.tscn` direto), percorrido com câmera livre (WASD + mouse).
 Não é jogo. O que importa é a **simulação de fluido** (gás, fumaça, combustível) e as
@@ -35,7 +36,10 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   No corredor: `--tochas=N` (as N primeiras de `Tochas`), `--cam=corredor|tocha|fundo|perto|cinema`,
   `--cam=grade` (depuração: a grade sem a transformação das instâncias, com a ponta original visível),
   `--luz=<ganho>`, `--luz-segue=<m>` (só as luzes das tochas a menos de m metros da câmera andam com a chama),
-  `--nevoa=<densidade>` (névoa volumétrica, padrão 0,025), `--ssil=0`. O `--profile` imprime `TOCHAS` (emissão e centro de cada bloco).
+  `--nevoa=<densidade>` (névoa volumétrica, padrão 0,025), `--ssil=0`, `--ssao=0`. O `--profile` imprime `TOCHAS` (emissão e centro de cada bloco).
+  Escudos de aço (teste de sombra e reflexo): `--cam=escudo` (`--escudo=k`: a chama da tocha em frente no meio do escudo k),
+  `--cam=sombra`, `--reflexo=<ganho>` (0 tira a chama refletida), `--reflexo-passos=N`, `--ssr=0`, `--sondas=0`,
+  `--sonda-sempre`, `--escudos=0`.
   Os parâmetros de escala da tocha também aceitam `--set=` (`body_scale`, `noise_freq`, `noise_rate`).
   `--passeio[=s]` anda sozinho com WASD e mouse simulados (`Corridor.TOUR`): teste da câmera livre e vídeo
   (`--write-movie <avi> --fixed-fps 60` antes do `--`).
@@ -43,7 +47,10 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   `-- --q=inferno --autofire=1 --cam=ref --shot=<png absoluto> --shot-after=8 --quit-after-shot`
   - `--autofire=N` cospe fogo a partir de N segundos; `--fire-for=S` solta depois de S segundos.
   - `--cam=ref|front|side|rock|alvo|top|dragon|head|cinema`, `--studio` (luz de estúdio), `--hud=0`, `--panel`.
-  - `--alvo=rocha|tora|escudo` escolhe o corpo que queima (tecla T troca; `--next-after=S` troca sozinho).
+  - `--alvo=rocha|tora|escudo|boneco` escolhe o corpo que queima (tecla T troca; `--next-after=S` troca sozinho).
+  - Boneco: `--giro=<graus>` (0 de frente, 90 de lado), `--giro-vel=<graus/s>` gira sozinho (Q/E na mão),
+    `--cam=boneco` (três quartos, fora do jato). O `--profile` imprime `PARTES` (por segmento: °C, `*` se em chamas,
+    °C do gás mais quente na pele (`·` sem fogo), jato direto médio). `--eventos` imprime os eventos do fogo (`EVENTO`).
 - Série no tempo numa execução só: `--shot=<base.png> --shot-times=3,6,10,16,24 --quit-after-shot`
   grava `<base>_<t>.png` em cada instante (junte com `--cam=cinema` para variar o ângulo).
 - Medir: `-- --q=inferno --autofire=1 --profile=4 --quit-after=14 > log.txt 2>&1` imprime a cada 4 s
@@ -75,6 +82,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
   BLAS, TLAS, ray query em compute e o pipeline de ray tracing com um triângulo.
 - `godot --path . --script tools/light_probe.gd -- dir|omni`: mede a energia de uma luz num plano branco.
   `godot --path . --script tools/hitch_probe.gd`: conta quadros longos numa cena vazia.
+  `godot --path . --script tools/reflection_probe.gd -- <pasta> [escuro] [cena]`: a `ReflectionProbe` reflete no aço?
 
 ## Regras para o Claude (Fable)
 
@@ -96,7 +104,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
    bindings declarados (mesmo os que uma variante `#if` não usa). Mudou um, mude o outro.
 7. **Blocos de uniform são std140 e existem em dois lugares.** `SimParams` (`inc/sim_common.glslinc`
    ↔ `FireSim._pack_params`), `VolumeParams` (`inc/volume_common.glslinc` ↔ `FireVolumeEffect._pack_params`),
-   `BodyParams` (`inc/body_common.glslinc` ↔ `Burnable._pack_params`). Só `vec4`, para não haver surpresa de
+   `BodyParams` (`inc/body_common.glslinc` ↔ `Burnable._pack_params`; a física de cada material mora na tabela
+   `part`, 4 vec4 por parte, `MAX_PARTS` = 24 nos dois lados). Só `vec4`, para não haver surpresa de
    alinhamento. Campo de bloco não pode ter nome de tipo GLSL (`mat2`, `mat3` quebram a compilação).
 8. **`smoothstep` com borda invertida é indefinido em GLSL.** Nos `.comp` use `sstep(a, b, x)` do
    include; em `.gdshader` idem (`inc/surface.gdshaderinc`). O original usa bordas invertidas em vários pontos.
@@ -155,6 +164,27 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
     soldar, com o centro na altura do jato (~1,35 m) e do tamanho do jato (~2 m) se for para desviá-lo; um
     `.tres` de material; um prefab; uma entrada em `BURNABLES`. A pedra mantém o centro e o raio nominais do
     original (`RockBody`), porque o fogo foi ajustado em volta deles.
+    **Partes:** malhas dentro de um `BurnablePart` usam o material dele (o boneco tem um por segmento, mais a
+    madeira e o ferro do escudo). O vértice guarda a parte em `base_jitter.w` (parte · 2 + variação: use
+    `part_of` / `jitter_of`, nunca o `.w` direto) e cada kernel lê a física com `g_part`; `displaced()` recebe a
+    parte. Partes não se soldam; trocam calor só onde encostam (vértice da outra parte a menos de 3,5 cm, guardado
+    na folga da vizinhança, `nb[i * NB_STRIDE + NB_MAX + 1]`, com `contact_conductance` do material). O calor médio
+    de cada parte e o fogo que a toca (gás logo fora da pele, jato direto, fração da pele no fogo) saem de
+    `body_parts.comp` (textura `parts_tex` para o material, leitura assíncrona para o HUD e os sinais).
+    Desenho: uma superfície por material.
+    **Escala:** o aquecimento pelo gás compara o calor do vértice com a temperatura do gás. Partes que dividem o
+    mesmo fogo e precisam ser comparáveis (boneco, madeira e ferro do escudo) usam `hud_celsius = 1600`
+    (`Burnable.GAS_CELSIUS`): calor 1 = gás 1. Pedra, tora, escudo e tocha mantêm as escalas antigas.
+    **Eventos:** `Burnable` emite `fire_hit`, `fire_hit_ended`, `part_state_changed`, `part_ignited`,
+    `part_extinguished` e `parts_heated` no quadro seguinte à leitura (nunca no callback da GPU, que roda na
+    thread de render); cada `BurnablePart` emite os seus. `FireReceiver` é o modelo de quem recebe (o boneco traz
+    `BonecoFireReceiver`, com vida por segmento). As faixas (frio → em chamas) moram em `BurnablePart.STATE_*`.
+    **Giro:** com `rotatable`, `set_yaw()` gira em volta do eixo vertical da base; `body_pose.comp` leva as
+    posições de repouso (`_rest_buf`) para `Static`, e o resto dos kernels não sabe do giro. A malha desenhada fica
+    em repouso com a transformação no nó, e o shader volta as normais lidas das texturas com `pose_inv`.
+    **Sombra do jato:** `body_step` só aquece direto o que enxerga a boca, andando pelo volume de distância
+    (`jet_light` em `inc/body_heat.glslinc`, dividido com `body_parts`); o boneco atrás do escudo esquenta pelo gás
+    em volta e pelo contato com o escudo.
 23. **Cenas são arquivos `.tscn` com a raiz derivada de `FireApp`** (`scripts/fire_app.gd`): argumentos, preset, GPU,
     simulação, raymarch, HUD, medição e screenshots ficam na base; cada cena preenche os ganchos `_scene_*`
     (`main.gd` = dragão, `scene/corridor.gd` = corredor). A raiz precisa dos nós `Camera`, `WorldEnvironment`,
@@ -215,6 +245,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/burn/burnable_material.gd` + `assets/burnables/*.tres` | física e aparência de cada material (pedra, madeira, ferro) | — |
 | `scripts/burn/rock_body.gd` | a pedra procedural (um `Burnable` com a malha gerada) | `rock.js` |
 | `scenes/burnables/*.tscn` | prefabs dos alvos (Burnable + modelo + material); a lista da tecla T está em `main.gd` (`BURNABLES`) | — |
+| `scripts/burn/burnable_part.gd` + `body_parts.comp`, `body_pose.comp`, `inc/body_heat.glslinc` | parte com material próprio (segmento do boneco), faixas de temperatura e sinais da parte; calor e fogo por parte; giro do corpo; calor do jato e do gás na pele | — |
+| `scripts/burn/fire_receiver.gd`, `boneco_fire_receiver.gd` | modelo de quem recebe os eventos do fogo (sobrescreva os `_on_*`); o do boneco dá vida a cada segmento | — |
+| `scenes/burnables/boneco.tscn` + `tools/modelos/boneco.gd`, `assets/burnables/boneco*.tres`, `tools/texturas/boneco_escudo.py` | boneco de teste (12 segmentos) com escudo de madeira e ferro: malhas procedurais geradas uma vez; aparência "Boneco" (`look` 3) no `burnable.gdshader` | — |
 | `assets/models/tora`, `assets/models/escudo` + `tools/modelos/` | modelos (Codex + Blender + TextureCraft) e os scripts que os refazem | — |
 | `scripts/sim/embers.gd` + `particles/embers.gdshader`, `spatial/ember_draw.gdshader` | brasas | `embers.js` |
 | `scripts/scene/dragon.gd`, `geo_builder.gd` + `spatial/dragon_*.gdshader` | dragão procedural | `dragon.js` |
@@ -225,6 +258,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 | `scripts/main.gd` + `scenes/main.tscn` | a cena do dragão: alvos, jato, brasas, luzes do fogo | `main.js` |
 | `scenes/corredor.tscn` + `scripts/scene/corridor.gd`, `tile_light.comp` | corredor do castelo: salão e tochas como nós; no código, grade em blocos, instâncias do raymarch, luzes que seguem a chama, passeio automático | — |
 | `scenes/tocha.tscn` + `spatial/spark.gdshader` | uma tocha de parede: modelo, luz, fagulhas, fuligem | — |
+| `scenes/escudo_aco.tscn` + `spatial/steel_mirror.gdshader`, `assets/materials/aco_polido.tres`, `tools/modelos/escudo_aco.gd` | escudo de aço polido (nó `Escudos` do corredor): reflete a chama simulada (raymarch ao longo do raio refletido, `Corridor._setup_steel`), o corredor (SSR + `ReflectionProbe` própria) e faz sombra das tochas | — |
 | `scripts/scene/free_camera.gd` | câmera livre do corredor (WASD, Q/E, Shift, mouse) | — |
 | `tools/cenas/gerar_corredor.gd` + `assets/materials/corredor` | gerou as duas cenas e os materiais de pedra (uma vez) | — |
 | `scenes/burnables/tocha_ponta.tscn`, `assets/burnables/tocha.tres`, `assets/models/tocha` | a ponta da tocha (Burnable, nasce acesa: `start_heat`) e o modelo (suporte, cabo, ponta) | — |
@@ -255,6 +289,12 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
   velocidade 1,9 ms, raymarch ~1 ms; o resto é a cena (10 luzes pontuais com sombra, SSAO, SSIL, névoa). As dez pontas
   dividem o mesmo estado de queima (acendem e se consomem juntas); as chamas não enxergam a parede (o gás sobe livre);
   as fagulhas são partículas do Godot, sem ler a velocidade da simulação.
+- Escudos de aço do corredor (14/12/2026): o fogo é desenhado depois da cena (`CompositorEffect`), então nem o SSR nem a
+  `ReflectionProbe` o enxergam; a chama refletida vem do próprio material (`steel_mirror.gdshader`), que lê
+  `FireSim.gas_texture` com as instâncias do raymarch. Ela não é tapada por geometria (pilastra, outra tocha). O realce
+  especular das `OmniLight3D` fica fora da face polida (`omni_specular` = 0): no aço ele virava um disco branco em cima da
+  chama. A sonda precisa de `blend_distance` pequeno (o escudo encosta na face da caixa) e é capturada de novo aos 2,5 s
+  (antes disso a luz das tochas ainda está apagada). Custo: nenhum medível da câmera do fundo; 65-90 fps de frente.
 
 - Nos primeiros ~6 s de execução aparecem alguns quadros de ~140 ms. Acontece igual numa cena vazia
   (`tools/hitch_probe.gd`), então vem do Godot beta ou do driver nesta máquina, não do projeto.
@@ -295,6 +335,11 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
   pula 0,57 m por passo. Chapa fina precisa de `solid_margin` no material (o escudo usa 5 cm de cada lado).
 - O alvo não cai nem tomba: a tora consumida afina por erosão e vira cinza no lugar; o ferro derretido
   desce na vertical (modo "cede").
+- Boneco (13/12/2026, recalibrado): uma cuspida de 4 s de frente deixa canelas a ~170 °C, coxas e pés a 105-130 °C,
+  cabeça a ~140 °C e tronco e braços (na sombra do escudo de 60 cm) a 45-60 °C; nada do boneco acende, a madeira do
+  escudo acende e continua queimando, e as mãos esquentam por contato com ela. De lado, o lado exposto passa de
+  200 °C em 4 s e pega fogo com 10 s. A madeira só recua 3 cm (o escudo não fura) e o boneco não se mexe nem cai.
+  O corpo inteiro custa 0,2 a 0,7 ms por atualização.
 
 ## Arte
 

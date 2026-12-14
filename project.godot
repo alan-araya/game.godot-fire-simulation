@@ -24,8 +24,8 @@ window/vsync/vsync_mode=3
 
 [filesystem]
 
-import/blender/enabled=false
 import/fbx2gltf/enabled=false
+import/blender/enabled=false
 
 [input]
 
@@ -57,6 +57,8 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 textures/default_filters/anisotropic_filtering_level=3
 environment/defaults/default_clear_color=Color(0.004, 0.005, 0.008, 1)
+reflections/reflection_atlas/reflection_size=512
+reflections/reflection_atlas/reflection_count=8
 
 [shader_globals]
 

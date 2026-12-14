@@ -128,6 +128,7 @@ var noise_texture: Texture3DRD
 var light_texture: Texture3DRD
 var light_far_texture: Texture3DRD
 var vel_texture: Texture3DRD
+var gas_texture: Texture3DRD
 var vis_texture: Texture3DRD
 
 ## Cena de ray tracing (pode ser nula ou não suportada: aí a luz do fogo fica sem sombra).
@@ -215,6 +216,8 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	light_texture = GpuKit.as_texture_3d(light[0])
 	light_far_texture = GpuKit.as_texture_3d(light_far[0])
 	vel_texture = GpuKit.as_texture_3d(centered[0] if solver == "mac" else vel[0])
+	# o gás para materiais (o aço do corredor reflete a chama de verdade)
+	gas_texture = GpuKit.as_texture_3d(gas[0])
 	vis_texture = GpuKit.as_texture_3d(vis[0])
 
 	_params = kit.uniform_buffer(_pack_params())
@@ -355,7 +358,7 @@ func _pack_params() -> PackedByteArray:
 ## Solta as Texture3DRD antes de o kit liberar as texturas do RD.
 func dispose() -> void:
 	ready = false
-	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture, body_texture]:
+	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture, body_texture, gas_texture]:
 		if t != null:
 			t.texture_rd_rid = RID()
 

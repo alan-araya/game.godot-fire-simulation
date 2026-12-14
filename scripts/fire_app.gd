@@ -17,9 +17,12 @@ extends Node3D
 ##   --nevoa=<densidade>   no corredor: poeira no ar iluminada pelas tochas (névoa volumétrica; 0 desliga)
 ##   --autofire=<s>        começa a cuspir fogo aos s segundos (e não para)
 ##   --fire-for=<s>        com --autofire: solta depois de s segundos de fogo
-##   --cam=<nome>          front | side | rock | alvo | atras | perfil | top | cinema
+##   --cam=<nome>          front | side | rock | alvo | atras | perfil | boneco | top | cinema
 ##                         no corredor: corredor | tocha | fundo | perto | cinema | grade
-##   --alvo=<nome>         corpo que queima na partida: rocha | tora | escudo (tecla T troca)
+##   --alvo=<nome>         corpo que queima na partida: rocha | tora | escudo | boneco (tecla T troca)
+##   --giro=<graus>        giro inicial do alvo que gira (o boneco: 0 de frente, 90 de lado)
+##   --giro-vel=<graus/s>  gira o alvo sozinho (teste); Q e E giram na mão
+##   --eventos             o receptor do fogo do alvo (o boneco) imprime cada evento (atingido, faixa, aceso)
 ##   --studio              liga a luz de estúdio
 ##   --hud=0               esconde o HUD
 ##   --shot=<png>          grava um screenshot; --shot-after=<s> (padrão 6); --quit-after-shot

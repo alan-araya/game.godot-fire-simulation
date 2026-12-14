@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BurnableMaterial" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable_material.gd" id="1_mat"]
+[ext_resource type="Texture2D" path="res://assets/textures/boneco/escudo_ferro.png" id="2_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/boneco/escudo_ferro_orm.png" id="3_orm"]
+
+[resource]
+script = ExtResource("1_mat")
+hud_name = "ESCUDO"
+done_message = "O ESCUDO DERRETEU"
+hud_celsius = 1600.0
+contact_conductance = 1.5
+conductivity = 14.0
+absorption = 0.03
+jet_gain = 1.0
+jet_reach = 100.0
+gas_heating = 1.0
+cooling = 0.03
+radiative_cooling = 0.1
+max_heat = 1.0
+melt_point = 9.0
+deform = 0
+look = 2
+uv_scale = 1.0
+albedo = ExtResource("2_alb")
+orm = ExtResource("3_orm")

@@ -33,7 +33,12 @@ extends Resource
 ## (100); num corpo comprido, o jato só aquece em volta do ponto de impacto.
 @export_range(0.1, 100.0, 0.05) var jet_reach := 100.0
 ## Aquecimento pelo gás quente em volta (as chamas que sobem acendem o que está acima).
-@export_range(0.0, 4.0, 0.01) var gas_heating := 0.0
+## O vértice se aproxima de 85% da temperatura do gás a gas_heating · absorption por segundo:
+## com hud_celsius = Burnable.GAS_CELSIUS (1600) o calor fica na mesma escala do gás.
+@export_range(0.0, 8.0, 0.01) var gas_heating := 0.0
+## Troca de calor (por segundo) com outra parte encostada nesta: a mão no escudo, a coxa no
+## tronco. 0: a parte não recebe calor de outra.
+@export_range(0.0, 10.0, 0.01) var contact_conductance := 0.0
 ## Resfriamento: h -= h (base + radiativo · h) dt.
 @export_range(0.0, 1.0, 0.001) var cooling := 0.035
 @export_range(0.0, 1.0, 0.001) var radiative_cooling := 0.11
@@ -88,8 +93,14 @@ extends Resource
 @export_range(0.0, 1.6, 0.01) var pool_heat := 1.05
 
 @export_group("Aparência")
-## 0 pedra (textura triplanar) · 1 madeira (carvão e brasa nas rachaduras) · 2 ferro (metal, cores de revenido)
-@export_enum("Pedra", "Madeira", "Ferro") var look := 0
+## 0 pedra (textura triplanar) · 1 madeira (carvão e brasa nas rachaduras) · 2 ferro (metal,
+## cores de revenido) · 3 boneco (cada parte inteira pintada pelo calor médio dela: verde
+## frio → amarelo → laranja → vermelho → em brasa; usa `tint` como a cor fria)
+@export_enum("Pedra", "Madeira", "Ferro", "Boneco") var look := 0
+## Cor fria do boneco (look 3); nas outras aparências multiplica a textura.
+@export var tint := Color(1, 1, 1)
+## Repetição da textura (UV × escala): malha procedural com UV em metros.
+@export_range(0.05, 20.0, 0.05) var uv_scale := 1.0
 ## Tamanho das células de carvão e da tremulação da brasa (madeira): 1 = tora; maior = células menores.
 @export_range(0.2, 12.0, 0.1) var char_scale := 1.0
 @export var albedo: Texture2D

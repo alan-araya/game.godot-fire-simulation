@@ -22,6 +22,12 @@ extends FireApp
 ## Referencial de uma tocha: a parede é o plano z = 0, a tocha sai para +z, +y para cima,
 ## origem no centro da chapa de fixação (o mesmo dos modelos em assets/models/tocha/).
 ## A tocha tem de estar sem escala: o raymarch só aceita transformação rígida.
+##
+## Escudos de aço polido (filhos de Escudos, instâncias de `scenes/escudo_aco.tscn`): teste de
+## sombra e reflexo. Cada um faz sombra das luzes das tochas e reflete o corredor (SSR e a sonda
+## de reflexo dele) e a chama simulada (o material refaz o raymarch ao longo do raio refletido,
+## com as mesmas instâncias: _setup_steel). `--reflexo=<ganho>` (0 desliga a chama refletida),
+## `--ssr=0`, `--sondas=0`, `--sonda-sempre`, `--escudos=0`, `--cam=escudo` (`--escudo=k` escolhe qual), `--cam=sombra`.
 
 const TORCH_SCENE := "res://scenes/tocha.tscn"
 const HEAD_PREFAB := "res://scenes/burnables/tocha_ponta.tscn"
@@ -75,6 +81,7 @@ const TORCH_LOOK := {
 
 @onready var torch_root: Node3D = $Tochas
 @onready var hall: Node3D = $Salao
+@onready var shield_root: Node3D = get_node_or_null("Escudos")
 
 var torches: Array[Node3D] = []
 var lights: Array[OmniLight3D] = []
@@ -86,6 +93,13 @@ var tile_local_min := Vector3.ZERO
 var hall_box := AABB(Vector3(-4.0, 0.0, -1.6), Vector3(32.0, 2.75, 3.2))
 var _emission_avg := PackedFloat32Array()
 var _xforms: Array[Transform3D] = []
+## materiais de aço dos escudos (um só recurso compartilhado, na prática)
+var _steel: Array[ShaderMaterial] = []
+## sondas de reflexo dos escudos: capturadas de novo quando as chamas já acenderam
+## (nos primeiros quadros a luz das tochas segue uma emissão ainda zero e o corredor está escuro)
+var _probes: Array[ReflectionProbe] = []
+var _probe_clock := 0.0
+const PROBE_RECAPTURE := Vector2(2.5, 3.0)
 
 
 func _init() -> void:
@@ -149,7 +163,16 @@ func _scene_build_world() -> void:
 	world.build_indoor(self, world_environment, null, studio_key, quality)
 	if str(args.get("ssil", "1")) == "0":
 		world.environment.ssil_enabled = false
+	if str(args.get("ssao", "1")) == "0":
+		world.environment.ssao_enabled = false
 	world.set_indoor_fog(float(args.get("nevoa", world.indoor_fog)))
+	# reflexo em espaço de tela: o aço polido dos escudos reflete as paredes e as tochas
+	var env := world.environment
+	env.ssr_enabled = str(args.get("ssr", "1")) != "0"
+	env.ssr_max_steps = 96
+	env.ssr_fade_in = 0.12
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.15
 
 
 ## Monta a ponta que queima, as cópias dela nas tochas, as instâncias do raymarch e as luzes.
@@ -195,6 +218,7 @@ func _scene_build() -> void:
 		lights.append(light)
 		list.append({"xform": xf * Transform3D(Basis.IDENTITY, tile_local_min - SIM_ORIGIN - Vector3(TILE_SIZE.x * k, 0, 0)), "tile": k})
 	volume.instances = list
+	_setup_steel()
 	_emission_avg.resize(torches.size())
 	_emission_avg.fill(0.0)
 
@@ -209,6 +233,59 @@ func _scene_build() -> void:
 	if camera is FreeCamera:
 		camera.confine = true
 		camera.bounds = hall_box.grow(-camera_margin)
+
+
+## Escudos de aço: a chama refletida lê o gás da simulação com as instâncias do raymarch.
+func _setup_steel() -> void:
+	# --escudos=0: tira os escudos (comparar custo e imagem)
+	if shield_root != null and str(args.get("escudos", "1")) == "0":
+		shield_root.queue_free()
+		shield_root = null
+	if shield_root == null:
+		return
+	var probes := str(args.get("sondas", "1")) != "0"
+	for node in shield_root.find_children("*", "", true, false):
+		if node is ReflectionProbe:
+			(node as ReflectionProbe).visible = probes
+			_probes.append(node)
+			# --sonda-sempre: refaz a sonda a cada quadro (o reflexo pisca com as tochas; caro)
+			if args.has("sonda-sempre"):
+				(node as ReflectionProbe).update_mode = ReflectionProbe.UPDATE_ALWAYS
+		elif node is MeshInstance3D:
+			var mat := (node as MeshInstance3D).material_override as ShaderMaterial
+			if mat != null and not _steel.has(mat):
+				_steel.append(mat)
+	var f := volume._pack_instances()
+	var inst: Array[Vector4] = []
+	for i in MAX_TORCHES * 4:
+		var o := 4 + i * 4
+		inst.append(Vector4(f[o], f[o + 1], f[o + 2], f[o + 3]))
+	for mat in _steel:
+		mat.set_shader_parameter("fire_gas", sim.gas_texture)
+		mat.set_shader_parameter("fire_count", int(f[0]))
+		mat.set_shader_parameter("fire_inst", inst)
+		mat.set_shader_parameter("fire_tile", Vector3(f[1], f[2], f[3]))
+		mat.set_shader_parameter("fire_box_min", sim.box_min)
+		mat.set_shader_parameter("fire_box_size", sim.box_size)
+		mat.set_shader_parameter("fire_steps", int(args.get("reflexo-passos", "40")))
+		mat.set_shader_parameter("fire_reflect", float(args.get("reflexo", "1")))
+	_update_steel_look()
+
+
+## A aparência da chama refletida acompanha a do raymarch (painel G).
+func _update_steel_look() -> void:
+	var look := volume.look
+	for mat in _steel:
+		mat.set_shader_parameter("fire_look", Vector4(look.thickness, look.edge, look.flame_body, look.emit_gain))
+		mat.set_shader_parameter("fire_look2", Vector4(look.front_boost, look.hold_hue, 0.0, 0.0))
+
+
+func _scene_dispose() -> void:
+	# o material é um recurso compartilhado: não pode ficar com a textura da grade que morreu
+	for mat in _steel:
+		mat.set_shader_parameter("fire_gas", null)
+		mat.set_shader_parameter("fire_count", 0)
+	_steel.clear()
 
 
 ## O espaço livre do salão: de Piso (em cima dele) até Teto (embaixo dele), entre ParedeA e ParedeB.
@@ -353,6 +430,15 @@ func _scene_process(dt: float, _steps: int) -> void:
 			local.y = maxf(local.y, head_center.y + 0.08)
 			local = head_center + (local - head_center).limit_length(0.25)
 			lights[k].position = local
+	_update_steel_look()
+	# a captura única das sondas foi feita com as tochas ainda apagadas: refaz uma vez, já acesas
+	if not args.has("sonda-sempre") and _probe_clock < PROBE_RECAPTURE.y:
+		_probe_clock += dt
+		var mode := ReflectionProbe.UPDATE_ALWAYS if _probe_clock >= PROBE_RECAPTURE.x and _probe_clock < PROBE_RECAPTURE.y \
+			else ReflectionProbe.UPDATE_ONCE
+		for probe in _probes:
+			if probe.update_mode != mode:
+				probe.update_mode = mode
 
 
 func _scene_panel() -> void:
@@ -387,6 +473,13 @@ func _apply_camera_arg(cam_name: String) -> void:
 		"corredor":
 			# da entrada, olhando o corredor: as três primeiras tochas perto, as outras somem ao fundo
 			camera.place(Vector3(hall_box.position.x + 0.6, 1.55, mid_z + 0.55), Vector3(hall_box.position.x + 9.0, 1.45, mid_z - 0.15))
+		"escudo":
+			_camera_on_shield(int(args.get("escudo", "2")))
+		"sombra":
+			# de lado para o escudo (--escudo=k, padrão 1): a sombra dele na parede, pela tocha vizinha
+			if shield_root != null and shield_root.get_child_count() > 0:
+				var sx := (shield_root.get_child(clampi(int(args.get("escudo", "1")), 0, shield_root.get_child_count() - 1)) as Node3D).global_transform
+				camera.place(sx * Vector3(1.7, -0.2, 2.5), sx * Vector3(-0.45, -0.2, 0.0))
 		"cinema":
 			camera.cinematic = true
 		"grade":
@@ -397,6 +490,37 @@ func _apply_camera_arg(cam_name: String) -> void:
 			camera.confine = false
 			var c := SIM_ORIGIN + Vector3(TILE_SIZE.x * 0.5, 0.35, TILE_SIZE.z * 0.5)
 			camera.place(c + Vector3(0.0, 0.05, 0.9), c)
+
+
+## Câmera de onde se vê, no escudo k, o reflexo da chama da tocha mais próxima do outro lado.
+func _camera_on_shield(k: int) -> void:
+	if shield_root == null or shield_root.get_child_count() == 0:
+		return
+	var shield := shield_root.get_child(clampi(k, 0, shield_root.get_child_count() - 1)) as Node3D
+	var model := shield.get_node_or_null("Modelo") as Node3D
+	var face: Transform3D = model.global_transform if model != null else shield.global_transform
+	var c := face.origin
+	var n := face.basis.z.normalized()
+	# a chama mais próxima do outro lado do corredor (na frente do escudo)
+	var best := Vector3.ZERO
+	var best_d := INF
+	for xf in _xforms:
+		var flame := xf * (head_center + Vector3(0, 0.12, 0))
+		if (flame - c).dot(n) > 0.5 and c.distance_to(flame) < best_d:
+			best_d = c.distance_to(flame)
+			best = flame
+	if best_d == INF:
+		camera.place(c + n * 2.0, c)
+		return
+	# a luz vem da chama, bate no centro e sai refletida: a câmera fica nessa direção (no
+	# plano horizontal), na altura de quem está de pé
+	var out := (c - best).normalized().bounce(n)
+	out.y = 0.0
+	var eye := c + out.normalized() * 2.1
+	eye.y = 1.6
+	var inner := hall_box.grow(-camera_margin - 0.05)
+	eye = eye.clamp(inner.position, inner.end)
+	camera.place(eye, c)
 
 
 ## Câmera cinema: anda devagar pelo corredor, passando perto das tochas.

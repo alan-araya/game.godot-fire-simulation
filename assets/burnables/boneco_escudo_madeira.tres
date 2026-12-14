@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BurnableMaterial" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/burn/burnable_material.gd" id="1_mat"]
+[ext_resource type="Texture2D" path="res://assets/textures/boneco/escudo_tabuas.png" id="2_alb"]
+[ext_resource type="Texture2D" path="res://assets/textures/boneco/escudo_tabuas_orm.png" id="3_orm"]
+
+[resource]
+script = ExtResource("1_mat")
+hud_name = "ESCUDO"
+done_message = "O ESCUDO VIROU CINZA"
+hud_celsius = 1600.0
+contact_conductance = 0.3
+conductivity = 0.6
+absorption = 0.045
+jet_gain = 1.0
+jet_reach = 100.0
+gas_heating = 1.2
+cooling = 0.05
+radiative_cooling = 0.2
+max_heat = 0.6
+melt_point = 9.0
+deform = 1
+ignition_point = 0.19
+burn_heat = 0.065
+burn_rate = 0.006
+erode_depth = 0.03
+released_fuel = 0.6
+released_soot = 3.0
+look = 1
+char_scale = 2.5
+albedo = ExtResource("2_alb")
+orm = ExtResource("3_orm")

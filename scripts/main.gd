@@ -1,6 +1,6 @@
 extends FireApp
 ## Cena do dragão (`scenes/main.tscn`): o dragão cospe fogo num alvo que queima (tecla T troca
-## entre pedra, tora e escudo). O que é comum às cenas (argumentos, simulação, raymarch, HUD,
+## entre pedra, tora, escudo e o boneco com escudo; Q e E giram o alvo que pode girar). O que é comum às cenas (argumentos, simulação, raymarch, HUD,
 ## medição) está em FireApp; a lista de argumentos de linha de comando também.
 
 ## Corpos que queimam, na ordem da tecla T. Cada um é um prefab (Burnable + modelo +
@@ -9,7 +9,10 @@ const BURNABLES := {
 	"rocha": "res://scenes/burnables/rocha.tscn",
 	"tora": "res://scenes/burnables/tora.tscn",
 	"escudo": "res://scenes/burnables/escudo.tscn",
+	"boneco": "res://scenes/burnables/boneco.tscn",
 }
+## Velocidade do giro do alvo com Q e E (graus por segundo).
+const SPIN_SPEED := 90.0
 
 @onready var moon: DirectionalLight3D = $Moon
 @onready var impact_light: OmniLight3D = $ImpactLight
@@ -26,6 +29,8 @@ var jet_front := 0.0
 var jet_tail := 0.0
 ## quanto a garganta "aqueceu" com o sopro: alimenta a fumaça que sai da boca ao parar
 var throat_heat := 0.0
+## giro automático do alvo (graus/s, --giro-vel): teste do boneco girando
+var auto_spin := 0.0
 
 
 func _init() -> void:
@@ -48,6 +53,7 @@ func _scene_build() -> void:
 	add_child(embers)
 	embers.setup(sim, quality)
 	embers.visible = not args.has("no-embers")
+	auto_spin = float(args.get("giro-vel", "0"))
 	_switch_body(str(args.get("alvo", "rocha")))
 
 
@@ -98,6 +104,9 @@ func _apply_camera_arg(cam_name: String) -> void:
 		"atras":
 			# o lado do alvo que não toma o jato (para ver se o fogo atravessa)
 			camera.place(Vector3(15.5, 2.5, 0.4), Vector3(2.4, 1.7, 0.0))
+		"boneco":
+			# o alvo de três quartos, do lado do dragão mas fora do jato (cores do boneco)
+			camera.place(Vector3(0.4, 1.8, 3.6), Vector3(2.3, 1.0, 0.0))
 		"perfil":
 			# de lado, na altura do alvo: a frente (o jato) à esquerda, o lado de trás à direita
 			camera.place(Vector3(2.9, 1.7, 5.2), Vector3(2.6, 1.35, 0.0))
@@ -124,6 +133,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _reset_body() -> void:
 	body.reset()
 	world.reset_scorch()
+	for child in body.get_children():
+		if child is BonecoFireReceiver:
+			(child as BonecoFireReceiver).restore()
 
 
 ## Troca o corpo que queima. O anterior fica guardado como estava (meio queimado, quente).
@@ -141,8 +153,15 @@ func _switch_body(key: String) -> void:
 		b.position = Vector3(FireConfig.ROCK_CENTER.x, 0.0, FireConfig.ROCK_CENTER.z)
 		add_child(b)
 		b.setup(kit, sim, rt)
+		if args.has("giro"):
+			b.set_yaw(deg_to_rad(float(args["giro"])))
+		# --eventos: o receptor do fogo do alvo (o boneco) imprime cada evento
+		if args.has("eventos"):
+			for child in b.get_children():
+				if child is FireReceiver:
+					(child as FireReceiver).log_events = true
 		bodies[key] = b
-		print("ALVO %s: %d vértices · montado em %d ms" % [key, b.vertex_count, Time.get_ticks_msec() - t0])
+		print("ALVO %s: %d vértices (%d encostados em outra parte) · montado em %d ms" % [key, b.vertex_count, b.contact_vertices, Time.get_ticks_msec() - t0])
 	body = bodies[key]
 	body_key = key
 	body.set_active(true)
@@ -167,6 +186,15 @@ func _scene_process_early(real_dt: float) -> void:
 	fire_mid += (fire_level - fire_mid) * minf(1.0, real_dt * 5.0)
 	dragon.update(real_dt, sim_time, fire_level)
 	RenderingServer.global_shader_parameter_set(&"fire_breath", fire_level)
+	# Q e E giram o alvo (o boneco): de frente, de lado, de costas
+	if body.rotatable:
+		var spin := auto_spin
+		if Input.is_physical_key_pressed(KEY_Q):
+			spin += SPIN_SPEED
+		if Input.is_physical_key_pressed(KEY_E):
+			spin -= SPIN_SPEED
+		if spin != 0.0:
+			body.set_yaw(wrapf(body.yaw + deg_to_rad(spin) * real_dt, -PI, PI))
 
 
 ## Um passo de simulação: sempre 1/60 s, não importa a taxa do monitor.
@@ -221,6 +249,7 @@ func _scene_process(_real_dt: float, steps: int) -> void:
 	embers.update(steps * SIM_DT, fire_level, impact, sim.mouth, sim.jet_dir, sim.u.jet_speed, body)
 	var t := sim_time
 	world.set_scorch(minf(1.0, body.exposure * 0.06))
+	hud.set_parts(body.part_report() if body.parts.size() > 1 else ([] as Array[Dictionary]))
 
 	# luzes do fogo
 	var jet_dir := sim.jet_dir
@@ -238,6 +267,13 @@ func _scene_process(_real_dt: float, steps: int) -> void:
 
 func _scene_profile() -> void:
 	print("JATO impacto=%.2f frente=%.2f cauda=%.2f" % [impact, jet_front, jet_tail])
+	if body.parts.size() > 1:
+		var rows := PackedStringArray()
+		for r: Dictionary in body.part_report():
+			# °C da parte / °C do gás mais quente na pele (· sem fogo) / jato direto médio; * acesa
+			rows.append("%s=%d°C%s/%s/%.2f" % [r.label, roundi(r.celsius), "*" if r.burning > 0.05 else "",
+				str(roundi(r.fire_max_celsius)) if r.hit else "·", r.jet])
+		print("PARTES giro=%d° %s" % [roundi(rad_to_deg(body.yaw)), " · ".join(rows)])
 	if args.has("diag"):
 		# temperatura e velocidade em x numa reta que atravessa o alvo na altura do jato
 		var parts := PackedStringArray()
