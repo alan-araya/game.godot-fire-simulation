@@ -1,0 +1,289 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scene/corridor.gd" id="1_k7hqw"]
+[ext_resource type="Script" path="res://scripts/scene/free_camera.gd" id="2_k83ae"]
+[ext_resource type="Material" path="res://assets/materials/corredor/piso.tres" id="3_e2rsl"]
+[ext_resource type="Material" path="res://assets/materials/corredor/teto.tres" id="4_tmooh"]
+[ext_resource type="Material" path="res://assets/materials/corredor/parede.tres" id="5_2xs46"]
+[ext_resource type="PackedScene" path="res://scenes/tocha.tscn" id="6_ql717"]
+[ext_resource type="PackedScene" path="res://scenes/escudo_aco.tscn" id="7_aco01"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_d4uxb"]
+size = Vector3(32.8, 0.4, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3tlki"]
+size = Vector3(32.8, 0.4, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_rggp7"]
+size = Vector3(32.8, 2.75, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_chgb7"]
+size = Vector3(32.8, 2.75, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_14vuq"]
+size = Vector3(0.4, 2.75, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ow607"]
+size = Vector3(0.4, 2.75, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_gq4dp"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3c4sh"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_a1512"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_iq85w"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3r8f3"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qwwth"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_t1450"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_fx523"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hgab6"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_un6jr"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_3uydj"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_f37cf"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6stid"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_4ypps"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0l4tb"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_0rnbg"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_b8sng"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_6yt08"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n88co"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_sjsr1"]
+size = Vector3(0.55, 2.75, 0.18)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bq85g"]
+size = Vector3(0.55, 0.28, 3.2)
+
+[node name="Corredor" type="Node3D" unique_id=1531153871]
+script = ExtResource("1_k7hqw")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=465827276]
+transform = Transform3D(0.08304549, 0.011821819, -0.9964757, 0, 0.9999297, 0.011862795, 0.9965458, -0.0009851516, 0.08303965, -3.4, 1.55, 0.55)
+fov = 62.0
+far = 200.0
+script = ExtResource("2_k83ae")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1707234394]
+
+[node name="StudioKey" type="DirectionalLight3D" parent="." unique_id=1471049600]
+visible = false
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=341731711]
+
+[node name="Salao" type="Node3D" parent="." unique_id=1232728106]
+
+[node name="Piso" type="MeshInstance3D" parent="Salao" unique_id=1034376121]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -0.2, 0)
+material_override = ExtResource("3_e2rsl")
+mesh = SubResource("BoxMesh_d4uxb")
+
+[node name="Teto" type="MeshInstance3D" parent="Salao" unique_id=1745266703]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 2.95, 0)
+material_override = ExtResource("4_tmooh")
+mesh = SubResource("BoxMesh_3tlki")
+
+[node name="ParedeA" type="MeshInstance3D" parent="Salao" unique_id=374300361]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.375, -1.8)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_rggp7")
+
+[node name="ParedeB" type="MeshInstance3D" parent="Salao" unique_id=526500715]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.375, 1.8)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_chgb7")
+
+[node name="Fundo" type="MeshInstance3D" parent="Salao" unique_id=559072148]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.2, 1.375, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_14vuq")
+
+[node name="Entrada" type="MeshInstance3D" parent="Salao" unique_id=751560499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 1.375, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_ow607")
+
+[node name="Pilastra0A" type="MeshInstance3D" parent="Salao" unique_id=656766821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_gq4dp")
+
+[node name="Pilastra0B" type="MeshInstance3D" parent="Salao" unique_id=1238977839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_3c4sh")
+
+[node name="Arco0" type="MeshInstance3D" parent="Salao" unique_id=886794100]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_a1512")
+
+[node name="Pilastra1A" type="MeshInstance3D" parent="Salao" unique_id=1346023870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_iq85w")
+
+[node name="Pilastra1B" type="MeshInstance3D" parent="Salao" unique_id=1693444780]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_3r8f3")
+
+[node name="Arco1" type="MeshInstance3D" parent="Salao" unique_id=1767270870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_qwwth")
+
+[node name="Pilastra2A" type="MeshInstance3D" parent="Salao" unique_id=246668076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_t1450")
+
+[node name="Pilastra2B" type="MeshInstance3D" parent="Salao" unique_id=655067643]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_fx523")
+
+[node name="Arco2" type="MeshInstance3D" parent="Salao" unique_id=997773338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_hgab6")
+
+[node name="Pilastra3A" type="MeshInstance3D" parent="Salao" unique_id=1658270915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_un6jr")
+
+[node name="Pilastra3B" type="MeshInstance3D" parent="Salao" unique_id=1470358076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_3uydj")
+
+[node name="Arco3" type="MeshInstance3D" parent="Salao" unique_id=1228590982]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_f37cf")
+
+[node name="Pilastra4A" type="MeshInstance3D" parent="Salao" unique_id=147782622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_6stid")
+
+[node name="Pilastra4B" type="MeshInstance3D" parent="Salao" unique_id=130768812]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_4ypps")
+
+[node name="Arco4" type="MeshInstance3D" parent="Salao" unique_id=1773627887]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_0l4tb")
+
+[node name="Pilastra5A" type="MeshInstance3D" parent="Salao" unique_id=2111244908]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_0rnbg")
+
+[node name="Pilastra5B" type="MeshInstance3D" parent="Salao" unique_id=879727164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_b8sng")
+
+[node name="Arco5" type="MeshInstance3D" parent="Salao" unique_id=893389411]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_6yt08")
+
+[node name="Pilastra6A" type="MeshInstance3D" parent="Salao" unique_id=1538090673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1.375, -1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_n88co")
+
+[node name="Pilastra6B" type="MeshInstance3D" parent="Salao" unique_id=810530897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1.375, 1.51)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_sjsr1")
+
+[node name="Arco6" type="MeshInstance3D" parent="Salao" unique_id=1470053643]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2.61, 0)
+material_override = ExtResource("5_2xs46")
+mesh = SubResource("BoxMesh_bq85g")
+
+[node name="Tochas" type="Node3D" parent="." unique_id=167115225]
+
+[node name="Tocha0" parent="Tochas" unique_id=1421088751 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.62, -1.6)
+
+[node name="Tocha1" parent="Tochas" unique_id=1336371921 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1, 1.62, -1.6)
+
+[node name="Tocha2" parent="Tochas" unique_id=638086677 instance=ExtResource("6_ql717")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 2.3, 1.62, 1.6)
+
+[node name="Tocha3" parent="Tochas" unique_id=655187605 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.2, 1.62, -1.6)
+
+[node name="Tocha4" parent="Tochas" unique_id=1343449573 instance=ExtResource("6_ql717")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 8.6, 1.62, 1.6)
+
+[node name="Tocha5" parent="Tochas" unique_id=1994591094 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.8, 1.62, -1.6)
+
+[node name="Tocha6" parent="Tochas" unique_id=532471424 instance=ExtResource("6_ql717")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 15.4, 1.62, 1.6)
+
+[node name="Tocha7" parent="Tochas" unique_id=1451813502 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.6, 1.62, -1.6)
+
+[node name="Tocha8" parent="Tochas" unique_id=1789979175 instance=ExtResource("6_ql717")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 22.2, 1.62, 1.6)
+
+[node name="Tocha9" parent="Tochas" unique_id=715513680 instance=ExtResource("6_ql717")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.8, 1.62, -1.6)
+
+[node name="Escudos" type="Node3D" parent="."]
+
+[node name="Escudo0" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 6, 1.75, 1.6)
+
+[node name="Escudo1" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.75, -1.6)
+
+[node name="Escudo2" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 18, 1.75, 1.6)
+
+[node name="Escudo3" parent="Escudos" instance=ExtResource("7_aco01")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 1.75, -1.6)

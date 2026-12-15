@@ -7,6 +7,8 @@ signal quality_selected(preset: String)
 
 const EMBER := Color("ff7a1a")
 const ASH := Color("c9c2b8")
+## cor de cada faixa de BurnablePart.HeatState (frio → em chamas)
+const PART_COLORS: Array[Color] = [Color("8fdc74"), Color("d8e070"), Color("f2c330"), Color("ff7a1a"), Color("e8281a"), Color("ff5a1a")]
 const DIM := Color(0.788, 0.761, 0.722, 0.62)
 
 var panel: TunablesPanel
@@ -19,6 +21,11 @@ var _done_title: Label
 var _bar_fill: TextureRect
 var _done: Control
 var _space_key: PanelContainer
+var _parts_panel: PanelContainer
+var _parts_box: VBoxContainer
+var _part_rows: Array[Label] = []
+## "dragao" ou "corredor": muda os atalhos mostrados (definir antes de entrar na árvore)
+var scene := "dragao"
 var _boot: ColorRect
 var _hideable: Control
 var _serif: Font
@@ -165,13 +172,40 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	_hideable.add_child(hint)
 	var keys := [
 		["ESPAÇO", "cuspir fogo"], ["arrastar", "orbitar"], ["scroll", "zoom"], ["C", "câmera cinema"],
-		["T", "trocar alvo"], ["R", "recomeçar"], ["L", "luz de estúdio"], ["G", "ajustes"], ["H", "ocultar"]]
+		["T", "trocar alvo"], ["Q E", "girar alvo"], ["R", "recomeçar"], ["L", "luz de estúdio"], ["Tab", "corredor"],
+		["G", "ajustes"], ["H", "ocultar"]]
+	if scene == "corredor":
+		keys = [
+			["WASD", "andar"], ["Q E", "descer, subir"], ["Shift", "correr"], ["mouse", "segurar e olhar"],
+			["scroll", "velocidade"], ["C", "câmera cinema"], ["R", "reacender"], ["Tab", "dragão"],
+			["G", "ajustes"], ["H", "ocultar"]]
 	for i in keys.size():
-		var key_box := _key(keys[i][0], 96 if i == 0 else 22)
-		if i == 0:
+		var key_box := _key(keys[i][0], 96 if keys[i][0] == "ESPAÇO" else 22)
+		if keys[i][0] == "ESPAÇO":
 			_space_key = key_box
 		hint.add_child(key_box)
 		hint.add_child(_label(keys[i][1] + ("  ·" if i < keys.size() - 1 else ""), 12, DIM))
+
+	# ---- calor de cada parte (alvos com partes: o boneco) -----------------
+	# fundo escuro: o painel fica legível em cima do fogo
+	_parts_panel = PanelContainer.new()
+	_parts_panel.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	_parts_panel.anchor_top = 0.5
+	_parts_panel.anchor_bottom = 0.5
+	_parts_panel.offset_left = 20.0
+	_parts_panel.offset_top = -180.0
+	_parts_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.02, 0.02, 0.03, 0.62)
+	panel_style.set_corner_radius_all(4)
+	panel_style.set_content_margin_all(10)
+	_parts_panel.add_theme_stylebox_override("panel", panel_style)
+	_parts_panel.visible = false
+	_hideable.add_child(_parts_panel)
+	_parts_box = VBoxContainer.new()
+	_parts_box.add_theme_constant_override("separation", 1)
+	_parts_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_parts_panel.add_child(_parts_box)
 
 	# ---- fim ------------------------------------------------------------
 	var done := VBoxContainer.new()
@@ -193,7 +227,7 @@ func setup(quality: Dictionary, grid: Vector3i, cells: int, gpu_name: String) ->
 	done_title.add_theme_constant_override("shadow_offset_x", 0)
 	done_title.add_theme_constant_override("shadow_offset_y", 0)
 	done.add_child(done_title)
-	var done_hint := _label("R recomeça · T troca o alvo", 12, DIM)
+	var done_hint := _label("R reacende · Tab troca de cena" if scene == "corredor" else "R recomeça · T troca o alvo", 12, DIM)
 	done_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	done.add_child(done_hint)
 	_hideable.add_child(done)
@@ -280,8 +314,35 @@ func set_body_state(left: float, peak_celsius: float) -> void:
 	_rock_value.text = "%d °C · %d%%" % [roundi(peak_celsius), roundi(left * 100.0)]
 
 
+## Calor de cada parte do alvo (Burnable.part_report). Vazio esconde o painel.
+func set_parts(report: Array[Dictionary]) -> void:
+	_parts_panel.visible = not report.is_empty()
+	if report.is_empty():
+		return
+	if _part_rows.size() != report.size() + 1:
+		for child in _parts_box.get_children():
+			child.queue_free()
+		_part_rows.clear()
+		var title := _label("%-22s %7s  %-12s %s" % ["CALOR POR PARTE", "", "", "FOGO NA PELE"], 11, DIM, _mono)
+		_parts_box.add_child(title)
+		_part_rows.append(title)
+		for i in report.size():
+			var row := _label("", 12, ASH, _mono)
+			_parts_box.add_child(row)
+			_part_rows.append(row)
+	for i in report.size():
+		var r: Dictionary = report[i]
+		var row := _part_rows[i + 1]
+		var state: int = r.state
+		# fogo: o gás mais quente que toca a parte agora (· quando nada toca)
+		var fire := "%5d °C" % roundi(r.fire_max_celsius) if r.hit else "      ·"
+		row.text = "%-22s %4d °C  %-12s %s" % [r.label, roundi(r.celsius), BurnablePart.STATE_NAMES[state], fire]
+		row.add_theme_color_override("font_color", PART_COLORS[state])
+
+
 func set_firing(on: bool) -> void:
-	_space_key.add_theme_stylebox_override("panel", _key_style(on))
+	if _space_key != null:
+		_space_key.add_theme_stylebox_override("panel", _key_style(on))
 
 
 func set_done(on: bool, delta: float) -> void:

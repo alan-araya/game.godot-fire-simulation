@@ -3,20 +3,44 @@
 #
 #   bash tools/modelos/texturizar.sh tora
 #   bash tools/modelos/texturizar.sh escudo
+#   bash tools/modelos/texturizar.sh tocha
 #
 # Antes: o GLB (blender -b --python tools/modelos/<peça>.py) e, no escudo, os decalques
 # (python tools/modelos/escudo_decalques.py). O roteiro de camadas está em
 # tools/modelos/<peça>_texturecraft.json: assa os mapas da malha, monta as camadas e exporta
 # com o preset "Godot 4 (ORM)". O projeto .tcraft e a exportação bruta ficam em build/modelos/
 # (fora do git); aqui só renomeamos para <peça>_albedo/_normal/_orm.png e montamos a prévia.
+#
+# A tocha é diferente: são duas texturizações (Suporte + Cabo em tocha_texturecraft.json, a
+# ponta que queima em tocha_ponta_texturecraft.json) e o GLB final, com as texturas do
+# suporte e do cabo embutidas, e a prévia saem do Blender (tools/modelos/tocha_montar.py).
 set -euo pipefail
 
-PECA="${1:?uso: texturizar.sh tora|escudo}"
+PECA="${1:?uso: texturizar.sh tora|escudo|tocha}"
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TC="/d/Program Files/artcraft/TextureCraft/texturecraft-cli.exe"
+BLENDER="/d/Program Files/Blender_5_2/client/blender.exe"
 OUT="$RAIZ/build/modelos"
 DEST="$RAIZ/assets/models/$PECA"
 mkdir -p "$OUT"
+
+if [[ "$PECA" == "tocha" ]]; then
+  # antes: blender -b --python tools/modelos/tocha.py (gera build/modelos/tocha_base.glb e a ponta)
+  python "$RAIZ/tools/modelos/tocha_pano.py"
+  for parte in tocha tocha_ponta; do
+    rm -rf "$OUT/${parte}_tex"
+    "$TC" batch "$RAIZ/tools/modelos/${parte}_texturecraft.json" > "$OUT/${parte}_batch.log" 2>&1
+    grep -q '"failed": null' "$OUT/${parte}_batch.log" || { echo "falhou: veja $OUT/${parte}_batch.log"; exit 1; }
+  done
+  for m in albedo normal orm; do
+    cp "$OUT/tocha_ponta_tex/mesh_tocha_ponta_${m}.png" "$DEST/tocha_ponta_${m}.png"
+  done
+  "$BLENDER" -b --python "$RAIZ/tools/modelos/tocha_montar.py" > "$OUT/tocha_montar.log" 2>&1
+  grep -q "^PREVIA" "$OUT/tocha_montar.log" || { echo "falhou: veja $OUT/tocha_montar.log"; exit 1; }
+  echo "ok: $DEST"
+  ls -la "$DEST"
+  exit 0
+fi
 rm -rf "$OUT/${PECA}_tex"
 
 "$TC" batch "$RAIZ/tools/modelos/${PECA}_texturecraft.json" > "$OUT/${PECA}_batch.log" 2>&1

@@ -87,6 +87,18 @@ var body := {
 	"bounce": 0.0, "fuel": 0.0, "soot": 0.0, "wrap_gain": 1.0, "active": false,
 }
 var time := 0.0
+## Caixa da simulação (mundo, metros). O dragão usa a de FireConfig; o corredor põe a
+## grade das tochas longe da cena (o raymarch a desenha no lugar de cada tocha).
+var box_min: Vector3 = FireConfig.BOX_MIN
+var box_size: Vector3 = FireConfig.BOX_SIZE
+## Largura (m) de um bloco quando a grade guarda vários fogos lado a lado em x (0 = um só).
+var tile_w := 0.0
+var tiles := 1
+## Escala e ritmo do ruído da turbulência (1 = fogo do dragão).
+var noise_freq := 1.0
+var noise_rate := 1.0
+## Fração das espessuras em volta do corpo (1 = corpos de metro como a pedra e a tora).
+var body_scale := 1.0
 
 # texturas (RIDs do RenderingDevice)
 var gas: Array[RID] = []
@@ -116,6 +128,7 @@ var noise_texture: Texture3DRD
 var light_texture: Texture3DRD
 var light_far_texture: Texture3DRD
 var vel_texture: Texture3DRD
+var gas_texture: Texture3DRD
 var vis_texture: Texture3DRD
 
 ## Cena de ray tracing (pode ser nula ou não suportada: aí a luz do fogo fica sem sombra).
@@ -126,6 +139,14 @@ var rt_strength := 0.0
 var gas_passes: Array[GpuKit.Pass] = []
 var vel_passes: Array[GpuKit.Pass] = []
 var light_passes: Array[GpuKit.Pass] = []
+
+## Por bloco (tocha): emissão total e centro da emissão (coordenadas da simulação),
+## lidos de volta de forma assíncrona depois de cada relight. Só com quality.tile_light.
+var tile_emission := PackedFloat32Array()
+var tile_center := PackedVector3Array()
+var _tile_pass: GpuKit.Pass
+var _tile_buf: RID
+var _tile_pending := false
 
 var _params: RID
 var _diag_pass: GpuKit.Pass
@@ -149,6 +170,18 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	grid = quality.grid
 	cells = grid.x * grid.y * grid.z
 	_wind_dir = Vector3(FireConfig.JET_DIR.x, 0.0, FireConfig.JET_DIR.z).normalized()
+	# cena com outra caixa (corredor): quality traz a caixa, os blocos e os ajustes do solver
+	box_min = quality.get("box_min", box_min)
+	box_size = quality.get("box_size", box_size)
+	tiles = int(quality.get("tiles", 1))
+	tile_w = box_size.x / tiles if tiles > 1 else 0.0
+	noise_freq = float(quality.get("noise_freq", 1.0))
+	noise_rate = float(quality.get("noise_rate", 1.0))
+	body_scale = float(quality.get("body_scale", 1.0))
+	_wind_dir = quality.get("wind_dir", _wind_dir)
+	var overrides: Dictionary = quality.get("u", {})
+	for k: String in overrides:
+		u[k] = overrides[k]
 
 	var half := Vector3i(grid.x >> 1, grid.y >> 1, grid.z >> 1)
 	var quarter := Vector3i(grid.x >> 2, grid.y >> 2, grid.z >> 2)
@@ -183,6 +216,8 @@ func _init(p_kit: GpuKit, p_quality: Dictionary, p_rt: RtScene = null) -> void:
 	light_texture = GpuKit.as_texture_3d(light[0])
 	light_far_texture = GpuKit.as_texture_3d(light_far[0])
 	vel_texture = GpuKit.as_texture_3d(centered[0] if solver == "mac" else vel[0])
+	# o gás para materiais (o aço do corredor reflete a chama de verdade)
+	gas_texture = GpuKit.as_texture_3d(gas[0])
 	vis_texture = GpuKit.as_texture_3d(vis[0])
 
 	_params = kit.uniform_buffer(_pack_params())
@@ -281,11 +316,20 @@ func _build_passes(half: Vector3i, quarter: Vector3i, eighth: Vector3i) -> void:
 		light_passes.append(c)
 		light_passes.append(d)
 
+	if quality.get("tile_light", false):
+		var zero := PackedFloat32Array()
+		zero.resize(tiles * 4)
+		zero.fill(0.0)
+		_tile_buf = kit.storage_buffer(zero.to_byte_array())
+		_tile_pass = kit.make_pass("tile_light", [ubo.call(), GpuKit.tex(near, light_src), GpuKit.ssbo(_tile_buf)], Vector3i(tiles, 1, 1), {}, "tileLight")
+		tile_emission.resize(tiles)
+		tile_center.resize(tiles)
+
 
 ## Espelho do bloco SimParams de inc/sim_common.glslinc (std140, só vec4).
 func _pack_params() -> PackedByteArray:
-	var b := FireConfig.BOX_MIN
-	var s := FireConfig.BOX_SIZE
+	var b := box_min
+	var s := box_size
 	var moon := FireConfig.MOON_DIR
 	var bmin: Vector3 = body.min
 	var bsize: Vector3 = body.size
@@ -306,6 +350,7 @@ func _pack_params() -> PackedByteArray:
 		float(body.bounce), float(body.fuel), float(body.soot), 1.0 if body.active else 0.0,
 		moon.x, moon.y, moon.z, 0.0,
 		_wind_dir.x, _wind_dir.y, _wind_dir.z, 0.0,
+		tile_w, noise_freq, noise_rate, body_scale,
 	])
 	return f.to_byte_array()
 
@@ -313,7 +358,7 @@ func _pack_params() -> PackedByteArray:
 ## Solta as Texture3DRD antes de o kit liberar as texturas do RD.
 func dispose() -> void:
 	ready = false
-	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture, body_texture]:
+	for t: Texture3DRD in [noise_texture, light_texture, light_far_texture, vel_texture, vis_texture, body_texture, gas_texture]:
 		if t != null:
 			t.texture_rd_rid = RID()
 
@@ -338,7 +383,23 @@ func relight() -> void:
 		return
 	kit.rd.capture_timestamp("fire:lights")
 	kit.run_all(light_passes)
+	if _tile_pass != null and not _tile_pending:
+		kit.run(_tile_pass)
+		_tile_pending = true
+		kit.rd.buffer_get_data_async(_tile_buf, _on_tile_light)
 	kit.rd.capture_timestamp("fire:lights_end")
+
+
+func _on_tile_light(bytes: PackedByteArray) -> void:
+	_tile_pending = false
+	if not ready:
+		return
+	var f := bytes.to_float32_array()
+	for k in mini(tiles, f.size() / 4):
+		var e := f[k * 4]
+		tile_emission[k] = e
+		if e > 1e-6:
+			tile_center[k] = Vector3(f[k * 4 + 1], f[k * 4 + 2], f[k * 4 + 3]) / e
 
 
 ## Diagnóstico (leitura síncrona: só para medir, nunca no laço normal). Devolve a
@@ -401,6 +462,56 @@ func measure_body() -> Dictionary:
 			img.set_pixel(res.x + a, b, Color(clampf(-v, 0, 1), clampf(1.0 - absf(v) * 8.0, 0, 1) * 0.6, clampf(v, 0, 1)))
 	img.save_png("user://body_slice.png")
 	return {"inside": inside, "near": near_surface, "empty": empty, "min": lo, "max": hi, "burning": burning}
+
+
+## Diagnóstico (--diag): temperatura do gás e velocidade em x ao longo de uma reta em x que
+## passa por `at` (de at.x + x0 a at.x + x1, a cada `step` m). Mostra se o fogo atravessa
+## o alvo: atrás de um corpo inteiro o gás tem de ser frio e a velocidade, fraca.
+func measure_axis(at: Vector3, x0: float, x1: float, step: float) -> Array:
+	var gas_bytes := kit.rd.texture_get_data(gas[0], 0)
+	var vel_bytes := kit.rd.texture_get_data(vel[0], 0)
+	var vgrid := Vector3i(maxi(grid.x / 2, 1), maxi(grid.y / 2, 1), maxi(grid.z / 2, 1))
+	var out := []
+	var x := x0
+	while x <= x1 + 1e-4:
+		var p := at + Vector3(x, 0, 0)
+		var g := Vector3i(((p - box_min) / box_size * Vector3(grid)).floor())
+		var v := Vector3i(((p - box_min) / box_size * Vector3(vgrid)).floor())
+		var temp := 0.0
+		var speed := 0.0
+		if g.x >= 0 and g.y >= 0 and g.z >= 0 and g.x < grid.x and g.y < grid.y and g.z < grid.z:
+			temp = gas_bytes.decode_half(((g.z * grid.y + g.y) * grid.x + g.x) * 8 + 2)
+		if v.x >= 0 and v.y >= 0 and v.z >= 0 and v.x < vgrid.x and v.y < vgrid.y and v.z < vgrid.z:
+			speed = vel_bytes.decode_half(((v.z * vgrid.y + v.y) * vgrid.x + v.x) * 8)
+		out.append([x, temp, speed])
+		x += step
+	# corte horizontal da temperatura (5 × 5 m em volta de `at`, de cima, x para a direita)
+	# com o corpo em azul: user://gas_slice.png
+	var res := 250
+	var img := Image.create(res, res, false, Image.FORMAT_RGB8)
+	for a in res:
+		for b in res:
+			var p := at + Vector3(-2.5 + 5.0 * a / res, 0, -2.5 + 5.0 * b / res)
+			var g := Vector3i(((p - box_min) / box_size * Vector3(grid)).floor())
+			var temp := 0.0
+			if g.x >= 0 and g.z >= 0 and g.x < grid.x and g.z < grid.z and g.y >= 0 and g.y < grid.y:
+				temp = gas_bytes.decode_half(((g.z * grid.y + g.y) * grid.x + g.x) * 8 + 2)
+			var k := clampf(temp / 1.8, 0.0, 1.0)
+			img.set_pixel(a, b, Color(k, k * k * 0.75, k * k * k * 0.3))
+	img.save_png("user://gas_slice.png")
+	# corte vertical (plano z = at.z, 5 m de largura × 4 m de altura a partir do chão)
+	var img_v := Image.create(res, res * 4 / 5, false, Image.FORMAT_RGB8)
+	for a in res:
+		for b in res * 4 / 5:
+			var p := Vector3(at.x - 2.5 + 5.0 * a / res, 4.0 - 5.0 * b / res, at.z)
+			var g := Vector3i(((p - box_min) / box_size * Vector3(grid)).floor())
+			var temp := 0.0
+			if g.x >= 0 and g.z >= 0 and g.x < grid.x and g.z < grid.z and g.y >= 0 and g.y < grid.y:
+				temp = gas_bytes.decode_half(((g.z * grid.y + g.y) * grid.x + g.x) * 8 + 2)
+			var k := clampf(temp / 1.8, 0.0, 1.0)
+			img_v.set_pixel(a, b, Color(k, k * k * 0.75, k * k * k * 0.3))
+	img_v.save_png("user://gas_slice_v.png")
+	return out
 
 
 ## Só o gás ou só a velocidade (para medir cada etapa em separado).

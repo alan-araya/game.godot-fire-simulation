@@ -58,6 +58,14 @@ var max_width := 1152
 ## tamanho atual do alvo do raymarch (para o HUD)
 var volume_size := Vector2i.ZERO
 
+## Onde a grade aparece no mundo (até 16). Cada instância: "xform" = Transform3D da
+## simulação para o mundo (rígida, pode ser espelhada) e "tile" = índice do bloco da grade.
+## Vazio = a caixa inteira no lugar dela (o dragão).
+var instances: Array[Dictionary] = []
+const MAX_INSTANCES := 16
+
+var _instances_buf: RID
+
 var _params: RID
 var _full_size := Vector2i.ZERO
 var _color: RID
@@ -91,6 +99,10 @@ func setup(p_sim: FireSim, quality: Dictionary) -> void:
 	zero.resize(13 * 4)
 	zero.fill(0.0)
 	_params = kit.uniform_buffer(zero.to_byte_array())
+	var zero_inst := PackedFloat32Array()
+	zero_inst.resize((1 + MAX_INSTANCES * 4) * 4)
+	zero_inst.fill(0.0)
+	_instances_buf = kit.uniform_buffer(zero_inst.to_byte_array())
 
 
 func dispose() -> void:
@@ -124,6 +136,7 @@ func _render_callback(_effect_callback_type: int, render_data: RenderData) -> vo
 		return
 
 	kit.update_buffer(_params, _pack_params(scene_data, full))
+	kit.update_buffer(_instances_buf, _pack_instances().to_byte_array())
 
 	var i := _frame & 1
 	kit.rd.capture_timestamp("fire:raymarch")
@@ -181,7 +194,8 @@ func _rebuild(full: Vector2i, color: RID, depth: RID) -> void:
 
 	_march = kit.make_pass("volume_march", [
 		GpuKit.ubo(_params), GpuKit.tex(lin, sim.gas[0]), GpuKit.tex(lin, sim.light[0]), GpuKit.tex(lin, sim.light_far[0]),
-		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.tex(lin, sim.vis[0]), GpuKit.img(_raw)], vol_groups)
+		GpuKit.tex(lin, sim.moon_tex), GpuKit.tex(lin, sim.lut_rd), GpuKit.tex(near, depth), GpuKit.tex(lin, sim.vis[0]), GpuKit.img(_raw),
+		GpuKit.ubo(_instances_buf)], vol_groups)
 	_copy = kit.make_pass("volume_scene_copy", [GpuKit.img(color), GpuKit.img(_scene_copy)], full_groups)
 	# risco anamórfico: brilho forte em 1/4 da resolução, desfocado só na horizontal
 	# (4 passes com passo crescente; começa e termina em _streak[0])
@@ -217,8 +231,8 @@ func _pack_params(scene_data: RenderSceneData, full: Vector2i) -> PackedByteArra
 		right.x, right.y, right.z, cam_far,
 		up.x, up.y, up.z, float(_frame % 64),
 		fwd.x, fwd.y, fwd.z, float(steps),
-		FireConfig.BOX_MIN.x, FireConfig.BOX_MIN.y, FireConfig.BOX_MIN.z, FireConfig.LUT_TMAX,
-		FireConfig.BOX_SIZE.x, FireConfig.BOX_SIZE.y, FireConfig.BOX_SIZE.z, sim.rt_strength,
+		sim.box_min.x, sim.box_min.y, sim.box_min.z, FireConfig.LUT_TMAX,
+		sim.box_size.x, sim.box_size.y, sim.box_size.z, sim.rt_strength,
 		look.thickness, look.edge, look.flame_body, look.emit_gain,
 		look.front_boost, look.smoke_albedo, look.relief, look.fire_on_smoke,
 		look.far_on_smoke, look.moon_on_smoke, look.hold_hue, look.history,
@@ -228,3 +242,33 @@ func _pack_params(scene_data: RenderSceneData, full: Vector2i) -> PackedByteArra
 		lens.chroma, lens.streak, lens.soot_tint, lens.phase_g,
 	])
 	return f.to_byte_array()
+
+
+## Espelho do bloco Instances de volume_march.comp (std140, só vec4).
+func _pack_instances() -> PackedFloat32Array:
+	var tile := Vector3(sim.box_size.x / maxi(sim.tiles, 1), sim.box_size.y, sim.box_size.z)
+	var list := instances
+	if list.is_empty():
+		list = [{"xform": Transform3D.IDENTITY, "tile": 0}]
+	var n := mini(list.size(), MAX_INSTANCES)
+	var f := PackedFloat32Array()
+	f.resize((1 + MAX_INSTANCES * 4) * 4)
+	f.fill(0.0)
+	f[0] = n
+	f[1] = tile.x
+	f[2] = tile.y
+	f[3] = tile.z
+	for k in n:
+		var inv: Transform3D = (list[k].xform as Transform3D).affine_inverse()
+		var corner := sim.box_min + Vector3(tile.x * int(list[k].tile), 0.0, 0.0)
+		var o := 4 + k * 16
+		for r in 3:
+			# linha r da matriz mundo → simulação
+			f[o + r * 4] = inv.basis[0][r]
+			f[o + r * 4 + 1] = inv.basis[1][r]
+			f[o + r * 4 + 2] = inv.basis[2][r]
+			f[o + r * 4 + 3] = inv.origin[r]
+		f[o + 12] = corner.x
+		f[o + 13] = corner.y
+		f[o + 14] = corner.z
+	return f

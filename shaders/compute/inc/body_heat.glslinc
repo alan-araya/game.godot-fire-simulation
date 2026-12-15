@@ -1,0 +1,47 @@
+// Calor que chega à pele do corpo, dividido entre body_step (aquece o vértice) e body_parts
+// (mede, por parte, quanto fogo está tocando: é daí que saem os eventos de "atingido").
+// Quem inclui declara antes `gas_tex` (gás da simulação, g = temperatura) e `body_vol`
+// (volume de distância do corpo, r) e atribui g_part.
+
+// Quanto do jato chega ao ponto p da pele: anda de volta na direção do jato pelo volume de
+// distância; se cruzar sólido (outra parte do corpo, ou o próprio corpo numa reentrância),
+// fica na sombra. Começa um pouco para fora da pele, para não se enxergar.
+float jet_light(vec3 p, vec3 n) {
+	vec3 q = p + n * 0.06;
+	vec3 dir = -JET;
+	float vis = 1.0;
+	float t = 0.0;
+	for (int s = 0; s < 32; s++) {
+		vec3 uvw = (q + dir * t - VOL_MIN) / VOL_SIZE;
+		if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) break;
+		float sd = textureLod(body_vol, uvw, 0.0).r;
+		vis = min(vis, clamp(sd * 14.0 + 0.3, 0.0, 1.0));
+		if (vis <= 0.0) break;
+		t += max(sd * 0.8, 0.025);
+	}
+	return vis;
+}
+
+// Jato direto no ponto (0..~1,2, sem o impacto): de frente, perto do eixo, sem nada na frente.
+// O abraço das chamas (`wrap`: WRAP no passo, 0 na medida dos eventos) vale para todo lado
+// que o jato enxerga.
+float jet_hit(vec3 p, vec3 n, float wrap) {
+	float facing = max(0.0, -dot(n, JET));
+	vec3 r = p - MOUTH;
+	vec3 off = r - JET * dot(r, JET);
+	float beam = exp(-dot(off, off) / 1.7);
+	// quanto mais o corpo some, mais as chamas o envolvem (WRAP)
+	float e = pow(facing, 0.75) * beam * 1.15 + wrap * (0.6 + 0.4 * max(0.0, n.y));
+	// alcance: num corpo comprido (a tora) o jato só aquece em volta de onde bate; o
+	// resto esquenta pelas chamas que sobem (aquecimento pelo gás)
+	e *= exp(-dot(off, off) / (JET_REACH_M * JET_REACH_M));
+	if (e > 1e-4) e *= jet_light(p, n);
+	return e;
+}
+
+// Temperatura do gás logo fora da pele (mesma escala da simulação: 1 ≈ 1620 °C).
+float gas_at(vec3 p, vec3 n) {
+	vec3 uvw = (p + n * 0.12 - GAS_MIN) / GAS_SIZE;
+	if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) return 0.0;
+	return textureLod(gas_tex, uvw, 0.0).g;
+}

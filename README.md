@@ -68,10 +68,13 @@ Press **T** to switch the target. Each one reacts to the fire with its own physi
 | **rock** | heats on the side the jet hits, cracks, glows and runs as lava | heat conducts through the mesh; above the melting point it flows down to a lava pool |
 | **wooden post** | catches fire in seconds, keeps burning on its own after the breath stops, turns to char and then ash | low conductivity (the surface heats alone); above ignition the wood burns, heats itself, is consumed and releases fuel gas into the simulation, so real flames climb the post |
 | **iron shield** | reflects most of the heat, deflects the jet to the sides, embers bounce hard off it; after a long breath it turns red-hot and the metal sags and melts | low absorption, high conductivity; the inflow bounces off its skin; the paint burns off and the oxide shows temper colours that stay after it cools |
+| **dummy with shield** | a test dummy hides behind a wooden shield with iron rim, boss and straps. Each body segment (head, torso, arms, forearms, thighs, calves, feet) is painted as a whole by its own average temperature: light green when cold, then yellow, orange, red and glowing ("scorching"). One breath only warms what sticks out of the shield; **Q** / **E** turn the dummy so the jet hits its side or back | every segment and the shield's wood and iron are separate `BurnablePart`s with their own material, on the same temperature scale as the gas; the jet only heats what it can see (the shield shades the dummy), hot gas heats whatever it touches, and parts exchange heat where they touch (the hands on the shield). The dummy emits signals when fire hits a part, when a part changes heat band and when it ignites (`FireReceiver`) |
 
 The fluid sees whatever is burning through a 3D signed-distance volume built on the GPU from the mesh's
 own vertices (jump flooding), so the fire flows around a post or a shield as well as around the rock.
 The embers collide with that volume.
+
+![The dummy after one breath, behind its shield](docs/devblog/media/2026-12-13-boneco/05-cuspida-recalibrada.jpg)
 
 **Reusing a target:** each one is a prefab in `scenes/burnables/` (a `Burnable` node, the imported model
 and a `BurnableMaterial` `.tres` in `assets/burnables/`). To add a new one, model a closed mesh
@@ -79,9 +82,46 @@ and a `BurnableMaterial` `.tres` in `assets/burnables/`). To add a new one, mode
 `BURNABLES` in `scripts/main.gd`. The post and the shield were made with Codex (references and textures),
 Blender (`tools/modelos/*.py`) and ArtCraft TextureCraft (`tools/modelos/texturizar.sh`).
 
+## The castle corridor
+
+Press **Tab** to switch scenes. The second one is a castle corridor (32 m deep, low ceiling) lit by
+ten wall torches:
+
+![Castle corridor lit by ten simulated torches](docs/media/corredor.jpg)
+
+Each flame is simulated gas, as the dragon's fire is, and the tip of each torch (a rag soaked in pitch)
+is a `Burnable` that heats up, burns and keeps feeding its own flame. All ten torches run in **one**
+grid split into blocks, one per torch, so ten fires cost the dispatches of one. The raymarch draws each
+block on its own wall. Each torch's point light follows the emission of its block, read back from the GPU
+without stalling, so the light flickers with the simulated flame and the bracket's shadow moves with it.
+On `inferno` the ten torches run at 91–101 fps (1600×900, RTX 4060 Laptop). The step-by-step story, with
+the intermediate screenshots, is in the internal devblog ([`docs/devblog`](docs/devblog/README.md), in Portuguese).
+
+![The wall torch](docs/media/corredor-tocha.jpg)
+
+The corridor is a Godot scene (`scenes/corredor.tscn`): open it in the editor to move, rotate, delete or
+duplicate torches (each one is an instance of `scenes/tocha.tscn`) and to change the walls. Every torch in
+the scene gets its own simulated flame, up to 16. To run only this scene, press F6 with it open, or run
+`godot --path . scenes/corredor.tscn`. Inside, the camera is free:
+
+| Key | Action |
+|---|---|
+| `W` `A` `S` `D` (or arrows) | move where you look |
+| `Q` / `E` | down / up |
+| `Shift` / `Ctrl` | run / walk slowly |
+| hold a mouse button | look around |
+| scroll | speed |
+
+Between the torches hang four polished steel shields (`scenes/escudo_aco.tscn`), a shadow and
+reflection test. Each one reflects the simulated flame of the torch across the corridor (the material
+re-runs the fire raymarch along the reflected ray), reflects the corridor (SSR and a reflection probe)
+and casts torch shadows on the wall.
+
+![Steel shield reflecting the flame of the torch across the corridor](docs/media/corredor-escudo.jpg)
+
 ## Running
 
-Requires Godot 4.8 (tested on 4.8-beta3), the Forward+ renderer and a GPU with Vulkan.
+Requires Godot 4.8 (tested on 4.8 stable), the Forward+ renderer and a GPU with Vulkan.
 Open the folder in the editor and press F5, or run from the command line in the project folder:
 
 ```powershell
@@ -93,7 +133,9 @@ godot --path .
 | `SPACE` (hold) | breathe fire |
 | drag / scroll | orbit / zoom (right button pans the target) |
 | `C` | cinema camera (automatic orbit) |
-| `T` | switch the target (rock, wooden post, iron shield) |
+| `T` | switch the target (rock, wooden post, iron shield, dummy with shield) |
+| `Q` / `E` (hold) | turn the target (the dummy) |
+| `Tab` | switch scene (`main.tscn`, the dragon / `corredor.tscn`, the castle corridor) |
 | `R` | restart the target (a new rock) |
 | `L` | studio light (to see the dragon and the rock outside the night) |
 | `G` | tuning panel (fluid, gas look, scene) |
@@ -133,6 +175,9 @@ godot --path . -- --q=inferno --autofire=1 --cam=ref --profile=4
 `--diag` it also prints the divergence left after the pressure projection.
 
 Pick the target with `--alvo=rocha|tora|escudo` and look at it with `--cam=alvo`.
+
+Corridor: `--cena=corredor` (or `scenes/corredor.tscn` before the `--`), `--tochas=N`, `--cam=corredor|tocha|fundo|perto|cinema`,
+`--luz=<gain>` (torch lights), `--nevoa=<density>` (dust in the air, volumetric fog).
 
 To compare steps: `--maccormack=0` (plain advection), `--jacobi=N` (pressure iterations),
 `--set=key=value` (solver parameters), `--look=key=value` (volume look), `--gi=0` (no fire light
@@ -195,11 +240,15 @@ pre-diffused light, empty-space skipping, blackbody color) are the same as in th
 | `scripts/core` | presets and layout (`fire_config.gd`), compute layer (`gpu_kit.gd`), LUT and noise |
 | `scripts/sim` | fluid solver, raymarch, embers |
 | `scripts/burn` | things that burn: `Burnable` (any mesh), `BurnableMaterial`, the procedural rock |
-| `scripts/scene` | procedural dragon, sky and ground, orbit camera |
+| `scripts/fire_app.gd`, `scripts/main.gd` | the scene base (loop, arguments, measurement) and the dragon scene |
+| `scenes` | the scenes: `main.tscn` (dragon), `corredor.tscn` and `tocha.tscn` (corridor), target prefabs |
+| `scripts/scene` | procedural dragon, sky and ground, orbit camera, free camera (`free_camera.gd`), the castle corridor (`corridor.gd`) |
 | `scripts/ui` | HUD and tuning panel |
 | `shaders/compute` | `.comp` kernels (gas, velocity, light, volume, burning target, noise) |
 | `scenes/burnables`, `assets/burnables` | target prefabs and their materials (`.tres`) |
-| `assets/models`, `tools/modelos` | the post and the shield (GLB, textures, references) and the Blender/TextureCraft scripts that rebuild them |
+| `assets/models`, `tools/modelos` | the post, the shield and the wall torch (GLB, textures, references) and the Blender/TextureCraft scripts that rebuild them |
+| `assets/textures/corredor`, `tools/texturas` | corridor stone textures and the script that derives the PBR maps from the Codex images |
+| `docs/devblog` | internal devblog with the intermediate screenshots of each step (in Portuguese) |
 | `shaders/spatial`, `particles`, `sky`, `inc` | materials, particles, sky and includes |
 | `tools` | test probes (ray tracing, light energy, long frames) |
 | `docs` | [`PHYSICS.md`](docs/PHYSICS.md) and [`PHYSICS.pdf`](docs/PHYSICS.pdf) (the project's physics; in Portuguese, [`FISICA.md`](docs/FISICA.md) and [`FISICA.pdf`](docs/FISICA.pdf)), images in `docs/media` |

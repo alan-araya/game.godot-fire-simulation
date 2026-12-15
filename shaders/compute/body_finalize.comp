@@ -22,7 +22,7 @@ vec3 position_of(int i) {
 	return base_jitter[i].xyz;
 #else
 	ivec2 t = texel_of(i);
-	return displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_src, t, 0).y);
+	return displaced(base_jitter[i].xyz, texelFetch(base_normal_tex, t, 0).xyz, texelFetch(state_src, t, 0).y, part_of(base_jitter[i].w));
 #endif
 }
 

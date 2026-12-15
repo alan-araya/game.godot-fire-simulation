@@ -39,6 +39,7 @@ void main() {
 	int best_i = -1;
 
 	for (int i = int(t); i < COUNT; i += 64) {
+		g_part = part_of(base_jitter[i].w);
 		vec3 st = texelFetch(state_tex, texel_of(i), 0).xyz;
 		float h = st.x;
 		float m = st.y;
@@ -52,7 +53,7 @@ void main() {
 			: (BURNS && st.z > 0.6 && m > 0.15 && m < 0.95);
 		if (dripping) {
 			float rnd = float(hash(uint(i) * 2654435761u + TICK * 40503u) % 997u) / 997.0;
-			float score = h * base_jitter[i].w * rnd;
+			float score = h * jitter_of(base_jitter[i].w) * rnd;
 			if (score > best) {
 				best = score;
 				best_i = i;
@@ -67,7 +68,7 @@ void main() {
 	if (best_i >= 0) {
 		ivec2 px = texel_of(best_i);
 		vec3 bn = texelFetch(base_normal_tex, px, 0).xyz;
-		o.pos = vec4(displaced(base_jitter[best_i].xyz, bn, texelFetch(state_tex, px, 0).y), 1.0);
+		o.pos = vec4(displaced(base_jitter[best_i].xyz, bn, texelFetch(state_tex, px, 0).y, part_of(base_jitter[best_i].w)), 1.0);
 		o.nrm = vec4(bn, sum_burn);
 	}
 	partial[t] = o;

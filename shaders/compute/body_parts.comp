@@ -1,0 +1,82 @@
+// Corpo: calor de cada parte (o boneco pinta o segmento inteiro pela média dele) e quanto fogo
+// está tocando cada parte (é daí que saem os eventos de "atingido" na CPU).
+// Um grupo por parte; as 64 threads varrem os vértices e somam só os da parte.
+//   parts_dst (textura MAX_PARTS × 1, lida pelo material): calor médio, calor máximo, queima média, nº de vértices
+//   parts_out (lido de volta pela CPU), 3 vec4 por parte:
+//     0 o mesmo da textura
+//     1 pico médio, consumo médio, gás médio logo fora da pele, gás máximo
+//     2 jato direto médio (0..~1,2 × impacto, já com a sombra), jato direto máximo, fração da pele
+//       com gás acima de 0,15 (~260 °C), -
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Static { vec4 base_jitter[]; };
+layout(set = 0, binding = 2) uniform sampler2D state_tex;
+layout(set = 0, binding = 3, rgba32f) uniform writeonly image2D parts_dst;
+layout(set = 0, binding = 4, std430) writeonly buffer PartsOut { vec4 parts_out[]; };
+layout(set = 0, binding = 5) uniform sampler2D base_normal_tex;
+layout(set = 0, binding = 6) uniform sampler3D gas_tex;
+layout(set = 0, binding = 7) uniform sampler3D body_vol;
+
+#include "inc/body_heat.glslinc"
+
+shared vec4 acc[64];    // calor, calor máx., queima, contagem
+shared vec4 acc2[64];   // pico, consumo, gás, gás máx.
+shared vec4 acc3[64];   // jato, jato máx., pele tocada pelo fogo, -
+
+void main() {
+	int k = int(gl_WorkGroupID.x);
+	uint t = gl_LocalInvocationID.x;
+	vec4 a = vec4(0.0);
+	vec4 b = vec4(0.0);
+	vec4 c = vec4(0.0);
+	if (k < PARTS) {
+		g_part = k;
+		for (int i = int(t); i < COUNT; i += 64) {
+			if (part_of(base_jitter[i].w) != k) continue;
+			ivec2 px = texel_of(i);
+			vec4 st = texelFetch(state_tex, px, 0);
+			a += vec4(st.x, 0.0, st.z, 1.0);
+			a.y = max(a.y, st.x);
+			b.xy += vec2(st.w, st.y);
+			if (st.y < 1.0) {
+				vec3 n = texelFetch(base_normal_tex, px, 0).xyz;
+				vec3 p = displaced(base_jitter[i].xyz, n, st.y, k);
+				float g = gas_at(p, n);
+				b.z += g;
+				b.w = max(b.w, g);
+				c.z += g > 0.15 ? 1.0 : 0.0;
+				if (IMPACT > 0.01) {
+					float e = IMPACT * jet_hit(p, n, 0.0);
+					c.x += e;
+					c.y = max(c.y, e);
+				}
+			}
+		}
+	}
+	acc[t] = a;
+	acc2[t] = b;
+	acc3[t] = c;
+	barrier();
+	for (uint s = 32u; s > 0u; s >>= 1u) {
+		if (t < s) {
+			vec4 o = acc[t + s];
+			acc[t] = vec4(acc[t].x + o.x, max(acc[t].y, o.y), acc[t].z + o.z, acc[t].w + o.w);
+			vec4 o2 = acc2[t + s];
+			acc2[t] = vec4(acc2[t].xyz + o2.xyz, max(acc2[t].w, o2.w));
+			vec4 o3 = acc3[t + s];
+			acc3[t] = vec4(acc3[t].x + o3.x, max(acc3[t].y, o3.y), acc3[t].z + o3.z, 0.0);
+		}
+		barrier();
+	}
+	if (t == 0u) {
+		vec4 sum = acc[0];
+		float inv = 1.0 / max(sum.w, 1.0);
+		vec4 r = vec4(sum.x * inv, sum.y, sum.z * inv, sum.w);
+		imageStore(parts_dst, ivec2(k, 0), r);
+		parts_out[k * 3] = r;
+		parts_out[k * 3 + 1] = vec4(acc2[0].xyz * inv, acc2[0].w);
+		parts_out[k * 3 + 2] = vec4(acc3[0].x * inv, acc3[0].y, acc3[0].z * inv, 0.0);
+	}
+}

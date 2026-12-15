@@ -1,0 +1,17 @@
+// Corpo: aplica o giro (pose) às posições de repouso. Roda só quando o corpo gira (e ao
+// montá-lo); depois dele o Burnable recalcula as normais originais e o volume de distância.
+// O resto dos kernels lê a posição já girada (Static), sem saber do giro.
+layout(local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+
+#include "inc/body_common.glslinc"
+
+layout(set = 0, binding = 1, std430) readonly buffer Rest { vec4 rest[]; };              // xyz repouso · w parte e variação
+layout(set = 0, binding = 2, std430) writeonly buffer Static { vec4 base_jitter[]; };
+
+void main() {
+	int i = int(gl_GlobalInvocationID.x);
+	if (i >= COUNT) return;
+	vec4 r = rest[i];
+	vec4 p = vec4(r.xyz, 1.0);
+	base_jitter[i] = vec4(dot(R.pose_x, p), dot(R.pose_y, p), dot(R.pose_z, p), r.w);
+}

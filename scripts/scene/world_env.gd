@@ -102,6 +102,76 @@ func build(root: Node3D, world_env: WorldEnvironment, moon: DirectionalLight3D, 
 	root.add_child(_build_ridge())
 
 
+## Corredor do castelo: sem céu, sem lua (moon pode ser nulo) e sem chão aberto; só a luz das tochas.
+## Mesmo tone mapping, glow e qualidade de imagem da cena do dragão.
+func build_indoor(root: Node3D, world_env: WorldEnvironment, moon: DirectionalLight3D, studio: DirectionalLight3D, quality: Dictionary) -> void:
+	environment = Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0, 0, 0)
+	# um fio de luz ambiente: a luz das tochas que rebate nas pedras (sem GI calculada)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(1.0, 0.62, 0.38)
+	environment.ambient_light_energy = 0.012
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	set_tonemapper(tonemapper)
+	environment.glow_enabled = true
+	environment.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	environment.glow_intensity = 0.32
+	environment.glow_strength = 1.0
+	environment.glow_bloom = 0.0
+	environment.glow_hdr_threshold = 1.1
+	environment.glow_hdr_scale = 1.0
+	environment.glow_hdr_luminance_cap = 9.0
+	for i in 7:
+		environment.set_glow_level(i, 0.6 if i < 5 else 0.0)
+	# oclusão de ambiente e luz indireta em espaço de tela: cantos, juntas e pilastras
+	environment.ssao_enabled = true
+	environment.ssao_radius = 0.6
+	environment.ssao_intensity = 1.6
+	environment.ssil_enabled = true
+	environment.ssil_radius = 2.5
+	environment.ssil_intensity = 1.2
+	world_env.environment = environment
+
+	var viewport := root.get_viewport()
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+	viewport.use_debanding = true
+	viewport.anisotropic_filtering_level = Viewport.ANISOTROPY_16X
+	# sombras das luzes pontuais (uma por tocha): atlas grande, um quadrante por tamanho
+	var atlas: int = 8192 if int(quality.shadow) >= 4096 else 4096
+	viewport.positional_shadow_atlas_size = atlas
+	viewport.positional_shadow_atlas_16_bits = true
+
+	if moon != null:
+		moon.visible = false
+		moon.shadow_enabled = false
+	studio.light_color = Color("fff4e6")
+	studio.light_energy = 2.0 / PI
+	studio.look_at_from_position(Vector3(-2, 6, 3), Vector3(6, 0, 0))
+	studio.shadow_enabled = false
+	studio.visible = false
+	# ground_material fica nulo: sem chão queimado
+	ground_material = null
+
+
+## Poeira e fumaça velha no ar do corredor: névoa volumétrica do Godot, que recebe a luz
+## (e a sombra) das tochas. 0 desliga.
+var indoor_fog := 0.025
+
+
+func set_indoor_fog(density: float) -> void:
+	indoor_fog = maxf(density, 0.0)
+	environment.volumetric_fog_enabled = indoor_fog > 0.0
+	environment.volumetric_fog_density = indoor_fog
+	environment.volumetric_fog_albedo = Color(0.75, 0.7, 0.65)
+	environment.volumetric_fog_length = 24.0
+	environment.volumetric_fog_detail_spread = 2.0
+	environment.volumetric_fog_gi_inject = 0.0
+	environment.volumetric_fog_anisotropy = 0.35
+	environment.volumetric_fog_temporal_reprojection_enabled = true
+	environment.volumetric_fog_ambient_inject = 0.0
+
+
 ## Tone mapping. A exposição de cada curva foi acertada para o mesmo cinza médio.
 func set_tonemapper(mapper: String) -> void:
 	tonemapper = "aces" if mapper == "aces" else "agx"
@@ -142,14 +212,15 @@ func set_auto_exposure(amount: float) -> void:
 
 
 func set_scorch(value: float) -> void:
-	if value > scorch:
+	if ground_material != null and value > scorch:
 		scorch = value
 		ground_material.set_shader_parameter("scorch", scorch)
 
 
 func reset_scorch() -> void:
 	scorch = 0.0
-	ground_material.set_shader_parameter("scorch", 0.0)
+	if ground_material != null:
+		ground_material.set_shader_parameter("scorch", 0.0)
 
 
 ## Silhueta de montanhas / penhascos ao longe: dois anéis de altura aleatória.

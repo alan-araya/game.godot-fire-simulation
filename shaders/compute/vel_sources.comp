@@ -26,6 +26,8 @@ void main() {
 
 	float core, pulse, t;
 	beam_at(w, core, pulse, t);
+	// atrás do alvo o jato não empurra o ar (ver jet_clear)
+	if (core > 0.0) core *= jet_clear(w);
 	vl = mix(vl, JET_DIR * JET_SPEED, core * 0.92);
 
 	vl.y += (BUOYANCY * gs.y - WEIGHT * gs.x) * DT;
@@ -46,7 +48,7 @@ void main() {
 	// pele do corpo: tira a componente que entra (num metal liso parte dela ricocheteia
 	// para fora, e o jato se abre para os lados) e puxa de leve as chamas em volta dele
 	float sd = body_sd(w);
-	float skin = 1.0 - sstep(0.0, 0.5, sd);
+	float skin = 1.0 - sstep(0.0, 0.5 * BODY_SCALE, sd);
 	if (skin > 0.0) {
 		vec3 nrm = body_normal(w);
 		vl -= nrm * min(dot(vl, nrm), 0.0) * skin * (1.0 + BODY_BOUNCE);
@@ -59,6 +61,6 @@ void main() {
 	// passo de advecção abaixo de 6 células de gás: estável quando o jato bate na pedra
 	float vmax = (h / 2.0) * 6.0 * 60.0;
 	float speed = max(length(vl), 0.001);
-	float keep = sstep(-0.05, 0.05, sd);
+	float keep = sstep(-0.05 * BODY_SCALE, 0.05 * BODY_SCALE, sd);
 	imageStore(dst, c, vec4(vl * (min(speed, vmax) / speed) * keep, gs.w * EXPANSION * keep));
 }

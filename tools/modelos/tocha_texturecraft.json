@@ -1,0 +1,48 @@
+{
+  "open": "D:/Godot Global/GodotFireDemo/build/modelos/tocha_base.glb",
+  "steps": [
+    {"id": "textureSet.resolution", "params": {"ts": 0, "resolution": 1024}},
+    {"id": "textureSet.resolution", "params": {"ts": 1, "resolution": 1024}},
+    {"id": "bake.run", "params": {"ts": "all"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/tocha/ref/madeira_cabo.png"}},
+    {"id": "resource.import", "params": {"path": "D:/Godot Global/GodotFireDemo/assets/models/tocha/ref/ferro_forjado.png"}},
+
+    {"id": "textureSet.select", "params": {"ts": 0}},
+    {"id": "layer.remove", "params": {"layer": 1}},
+    {"id": "layer.add.fill", "params": {"name": "madeira do cabo (Codex)", "roughness": 0.72, "metallic": 0.0}},
+    {"id": "layer.fill.set", "params": {"channel": "baseColor", "image": "madeira_cabo.png"}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "image": "madeira_cabo.png"}},
+    {"id": "layer.fill.projection", "params": {"projection": "uv", "scale": [4, 4]}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.3}},
+    {"id": "layer.add.fill", "params": {"name": "encardido e fuligem", "color": "#1c120b", "roughness": 0.85, "metallic": 0.0}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "dirt", "level": 0.85}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.55}},
+    {"id": "layer.blend", "params": {"channel": "roughness", "opacity": 0.5}},
+
+    {"id": "textureSet.select", "params": {"ts": 1}},
+    {"id": "layer.remove", "params": {"layer": 2}},
+    {"id": "layer.add.fill", "params": {"name": "ferro forjado (Codex)", "roughness": 0.62, "metallic": 0.7}},
+    {"id": "layer.fill.set", "params": {"channel": "baseColor", "image": "ferro_forjado.png"}},
+    {"id": "layer.fill.set", "params": {"channel": "height", "image": "ferro_forjado.png"}},
+    {"id": "layer.fill.projection", "params": {"projection": "triplanar", "scale": 6, "sharpness": 8}},
+    {"id": "layer.blend", "params": {"channel": "height", "opacity": 0.4}},
+    {"id": "layer.add.fill", "params": {"name": "quinas gastas", "color": "#6a6c70", "roughness": 0.35, "metallic": 1.0}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "edgeWear", "level": 0.55}},
+    {"id": "layer.add.fill", "params": {"name": "ferrugem e fuligem", "color": "#3b2315", "roughness": 0.92, "metallic": 0.1}},
+    {"id": "layer.blend", "params": {"channel": "height", "enabled": false}},
+    {"id": "mask.add.black", "params": {}},
+    {"id": "effect.add.generator", "params": {"generator": "dirt", "level": 0.8}},
+    {"id": "layer.blend", "params": {"channel": "baseColor", "opacity": 0.5}},
+    {"id": "layer.blend", "params": {"channel": "roughness", "opacity": 0.6}},
+    {"id": "layer.blend", "params": {"channel": "metallic", "opacity": 0.6}},
+
+    {"id": "layer.list", "params": {"ts": 0}},
+    {"id": "layer.list", "params": {"ts": 1}},
+    {"id": "file.exportTextures", "params": {"dir": "D:/Godot Global/GodotFireDemo/build/modelos/tocha_tex", "preset": "Godot 4 (ORM)", "ts": "all", "format": "png", "padding": "infinite"}}
+  ],
+  "save": "D:/Godot Global/GodotFireDemo/build/modelos/tocha.tcraft"
+}
