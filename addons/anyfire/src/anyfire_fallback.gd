@@ -2,10 +2,12 @@
 class_name AnyFireFallback
 extends MeshInstance3D
 ## What an AnyFire shows where there are no compute shaders (Compatibility renderer, web): a few
-## quads that face the camera, drawn by anyfire_fallback.gdshader from the same profile.
+## quads that face the camera, drawn by anyfire_fallback.gdshader from the same profile, or a ball of
+## puffs (AnyFireBlast) for a blast.
 ## Internal: AnyFire creates it by itself.
 
-const BLAST_LIFE := 3.0
+## Half width of the emitter that the ball of puffs was made for (that of explosion.tres).
+const BALL_EMITTER := 2.1
 
 ## Light given off and where it comes from (world), as the simulation would report them.
 var emission := 0.0
@@ -13,8 +15,10 @@ var centre := Vector3.ZERO
 
 var _profile: AnyFireProfile
 var _material := ShaderMaterial.new()
-var _blast := -1.0
-var _last_age := 0.0
+var _ball: AnyFireBlast
+var _ball_clock := 0.0
+var _ball_scale := 1.0
+var _last_age := INF
 var _half := Vector2.ONE         # half width and length of a flame at scale 1 (m)
 var _reach := 1.0
 var _spots: AnyFireBurnSpots     # laid out over a burning object
@@ -31,6 +35,19 @@ func _init() -> void:
 ## One quad per flame. CUSTOM0 holds where it stands (axes of the node) and its luck.
 func _lay_out(p: AnyFireProfile) -> void:
 	_profile = p
+	if _ball != null:
+		_ball.queue_free()
+		_ball = null
+	if _is_blast():
+		mesh = null
+		_last_age = INF
+		_ball = AnyFireBlast.new()
+		for what: String in ["sparks", "dirt", "pieces", "chunks", "dust", "spray", "flash"]:
+			_ball.set(what, 0)
+		_ball.ball = AnyFireBlast.MAX_LUMPS
+		add_child(_ball, false, Node.INTERNAL_MODE_BACK)
+		_ball.set_up(p.lut())
+		return
 	var e := p.emitter_size
 	var tall := (p.card_height if p.card_height > 0.0 else p.volume_size.y) * 0.62
 	var at := PackedVector3Array([Vector3.ZERO])
@@ -38,11 +55,7 @@ func _lay_out(p: AnyFireProfile) -> void:
 	var head := 0.16
 	var below := 0.05
 	_half = Vector2(maxf(e.x * 2.6, tall * 0.24), tall)
-	if _is_blast():
-		_half = Vector2.ONE * p.volume_size.y * 0.44
-		_half.y *= 2.0
-		below = 0.4
-	elif p.shape == AnyFireProfile.Shape.JET:
+	if p.shape == AnyFireProfile.Shape.JET:
 		_half = Vector2(p.jet_length * 0.17, p.jet_length)
 		foot = 0.1
 		below = 0.0
@@ -109,6 +122,7 @@ func _lay_out(p: AnyFireProfile) -> void:
 	m.set_shader_parameter("below", below)
 	m.set_shader_parameter("opening", 1.0 if p.shape == AnyFireProfile.Shape.JET else 0.0)
 	m.set_shader_parameter("uneven", _spots != null)
+	m.set_shader_parameter("varied", 1.0 if p.shape == AnyFireProfile.Shape.BOX else 0.0)
 
 
 func _build(at: PackedVector3Array) -> void:
@@ -136,7 +150,27 @@ func _build(at: PackedVector3Array) -> void:
 
 
 func _is_blast() -> bool:
-	return _profile.duration > 0.0 and _profile.radial_velocity > 4.0 and not _profile.turns_with_node
+	if _profile.duration <= 0.0 or _profile.turns_with_node:
+		return false
+	return _profile.shape == AnyFireProfile.Shape.BLAST or _profile.radial_velocity > 4.0
+
+
+## A blast: only its ball, its light and how long it lasts.
+func _follow_blast(f: AnyFire, age: float, delta: float) -> bool:
+	if age < _last_age:
+		_ball_clock = 0.0
+		_ball_scale = f.world_size() * maxf(_profile.emitter_size.x, 0.01) / BALL_EMITTER
+		var server := AnyFireServer.get_instance(self)
+		var at := f.global_position
+		_ball.start(at, _ball_scale, -f.floor_offset if f.floor_enabled else INF, server.wind_at(at), server.ambient_for(self) + Vector3.ONE * 0.04)
+	_last_age = age
+	_ball_clock += delta
+	_ball.show_at(_ball_clock, f.global_position)
+	var t := _ball_clock / sqrt(_ball_scale)
+	centre = f.global_position + Vector3.UP * (0.5 + 3.3 * minf(t, 2.4)) * _ball_scale
+	# the light that the simulation of explosion.tres gives off
+	emission = 200.0 * pow(_ball_scale, 3.0) * smoothstep(0.02, 0.35, t) * exp(-maxf(t - 0.42, 0.0) * 2.8)
+	return t < AnyFireBlast.BALL_LIFE
 
 
 ## Follows its fire for a frame. False when there is nothing left to see.
@@ -147,6 +181,8 @@ func follow(f: AnyFire, age: float, strength: float, jet: float, past: Vector3, 
 	if _profile != f.profile or spots != _spots:
 		_spots = spots
 		_lay_out(f.profile)
+	if _ball != null:
+		return _follow_blast(f, age, delta)
 	var p := _profile
 	var s := f.world_size()
 	var m := _material
@@ -156,16 +192,7 @@ func follow(f: AnyFire, age: float, strength: float, jet: float, past: Vector3, 
 	var pace := 1.5 / sqrt(maxf(half.y, 0.001))
 	var pos := f.global_position
 	var e := p.emitter_size
-	if _is_blast():
-		if _blast < 0.0 or age < _last_age:
-			_blast = 0.0
-		_last_age = age
-		_blast += delta / sqrt(s) / BLAST_LIFE
-		m.set_shader_parameter("burst", clampf(_blast, 0.0, 1.0))
-		pos.y += half.y * 0.35 * (1.0 - exp(-_blast * 2.5))
-		strength = 1.0
-		emission = pow(half.x, 3.0) * 1.6 * exp(-_blast * 14.0)
-	elif p.shape == AnyFireProfile.Shape.JET:
+	if p.shape == AnyFireProfile.Shape.JET:
 		axis = -turn.z
 		half = Vector2(jet * 0.17, jet)
 		pace = p.velocity.length() / maxf(p.jet_length, 0.1) * 0.6
@@ -199,5 +226,5 @@ func follow(f: AnyFire, age: float, strength: float, jet: float, past: Vector3, 
 	m.set_shader_parameter("clock", clock + seed_ * 100.0)
 	m.set_shader_parameter("strength", strength)
 	m.set_shader_parameter("ambient", AnyFireServer.get_instance(self).ambient_for(self) + Vector3.ONE * 0.04)
-	visible = strength > 0.01 and f.is_visible_in_tree() and (_blast < 1.0 or not _is_blast())
-	return f.emitting or (strength > 0.0 and not _is_blast()) or (_is_blast() and _blast < 1.0)
+	visible = strength > 0.01 and f.is_visible_in_tree()
+	return f.emitting or strength > 0.0

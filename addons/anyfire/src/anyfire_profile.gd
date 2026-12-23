@@ -9,8 +9,9 @@ extends Resource
 ## 0.15 is where it stops glowing, 2 is white.
 
 ## JET: a stream of burning fuel thrown along the node's -Z (flamethrower). PORTS: a ring of small
-## holes (gas burner).
-enum Shape { NONE, ELLIPSOID, BOX, CYLINDER, RING, JET, PORTS }
+## holes (gas burner). BLAST: a ball that swells up to its size during `duration` and is let go
+## (explosions).
+enum Shape { NONE, ELLIPSOID, BOX, CYLINDER, RING, JET, PORTS, BLAST }
 enum Palette { BLACKBODY, TINTED, GRADIENT }
 
 const LUT_SIZE := 256
@@ -37,12 +38,21 @@ const T_MAX := 2.2
 	set(v):
 		turns_with_node = v
 		emit_changed()
+## Share of the box there is at the start. Below 1 it opens up to its full size while the gas
+## spreads, always with the same cells: an explosion is born with fine detail and its smoke still
+## has room to climb. 1: a box that never changes.
+@export_range(0.1, 1.0, 0.01) var start_size := 1.0
+## Seconds before the box starts to open.
+@export_range(0.0, 20.0, 0.01) var growth_delay := 0.3
+## Seconds it takes to open.
+@export_range(0.1, 60.0, 0.05) var growth_time := 3.0
 
 @export_group("Emitter")
 ## Where the burning gas comes out.
 @export var shape: Shape = Shape.ELLIPSOID
 ## Radii (ellipsoid), half extents (box), radius + half height (cylinder), radius + tube (ring),
-## radius at the nozzle (jet), radius of the ring + radius of a hole (ports).
+## radius at the nozzle (jet), radius of the ring + radius of a hole (ports), radii of the ball once
+## it is full (blast).
 @export var emitter_size := Vector3(0.1, 0.05, 0.1)
 ## Fuel in the gas that comes out: more fuel, taller flame.
 @export_range(0.0, 2.0, 0.01) var fuel := 0.8
@@ -52,7 +62,7 @@ const T_MAX := 2.2
 @export_range(0.0, 4.0, 0.01) var soot := 0.0
 ## Velocity of the gas that comes out, in the axes of the node (m/s).
 @export var velocity := Vector3(0.0, 0.6, 0.0)
-## Extra velocity away from the centre of the emitter (explosions, fireballs).
+## Extra velocity away from the centre of the emitter (fireballs). A BLAST has its own.
 @export_range(-20.0, 80.0, 0.1) var radial_velocity := 0.0
 ## How firmly the emitter imposes its velocity on the gas.
 @export_range(0.0, 1.0, 0.01) var push := 0.3
@@ -60,7 +70,7 @@ const T_MAX := 2.2
 @export_range(0.0, 1.0, 0.01) var inherit_velocity := 0.15
 ## Irregularity of the source: 0 is a clean burner, 1 a messy pile of wood.
 @export_range(0.0, 2.0, 0.01) var noise_amount := 0.6
-## Size of those irregularities (m).
+## Size of those irregularities (m). BLAST: the biggest lumps; smaller ones ride on them.
 @export_range(0.005, 5.0, 0.005) var noise_scale := 0.08
 ## How fast they change.
 @export_range(0.0, 20.0, 0.05) var noise_speed := 0.5
@@ -229,6 +239,23 @@ func variant() -> AnyFireProfile:
 	var p := duplicate() as AnyFireProfile
 	p._lut = lut()
 	return p
+
+
+## Share of the box that is open `age` seconds after the fire was lit (at size 1).
+func box_share(age: float) -> float:
+	if start_size >= 1.0:
+		return 1.0
+	return lerpf(start_size, 1.0, smoothstep(0.0, 1.0, clampf((age - growth_delay) / maxf(growth_time, 0.01), 0.0, 1.0)))
+
+
+## BLAST: how big the ball is (0..1) `age` seconds after it was lit, and how fast its volume grows (1/s).
+func swell(age: float) -> Vector2:
+	const SEED_BALL := 0.18
+	const EASE := 1.7
+	var d := maxf(duration, 0.001)
+	var left := clampf(1.0 - age / d, 0.0, 1.0)
+	var r := 1.0 - (1.0 - SEED_BALL) * pow(left, EASE)
+	return Vector2(r, 3.0 * (1.0 - SEED_BALL) * EASE * pow(left, EASE - 1.0) / d / r)
 
 
 func _build_lut() -> ImageTexture:

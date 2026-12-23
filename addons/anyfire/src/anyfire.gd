@@ -107,6 +107,9 @@ const DEFAULT_PROFILE := "res://addons/anyfire/profiles/campfire.tres"
 @export var light_enabled := true
 ## Multiplies the energy of that light.
 @export_range(0.0, 20.0, 0.01) var light_scale := 1.0
+## That light may cast shadows, when the profile has them and it is one of the nearest fires
+## (AnyFireServer.max_shadows).
+@export var shadow_enabled := true
 ## Sparks and embers in the air. The profile says how many.
 @export var sparks_enabled := true
 ## Off: the fire makes no smoke.
@@ -166,6 +169,10 @@ var _box_material: ShaderMaterial
 var _cells := Vector3i.ZERO
 var _cell := 0.02
 var _box_size := Vector3.ONE
+var _full_cell := 0.02                     # the same two once the box is all open (start_size)
+var _full_size := Vector3.ONE
+var _before_cell := 0.02                   # size of the cells in the last step
+var _box_clock := 0.0                      # seconds simulated in this box
 var _fitted := 0.0                         # world size that everything was measured for
 var _box_frame := Transform3D.IDENTITY     # corner and axes of the box, last step
 var _box_ready := false
@@ -285,6 +292,15 @@ func heat_radius() -> float:
 ## Middle of the flame (world space).
 func heat_centre() -> Vector3:
 	return _light_target[0][0] if not _light_target.is_empty() else global_position
+
+
+## The strongest of its lights right now (null: it has none).
+func main_light() -> OmniLight3D:
+	var best: OmniLight3D = null
+	for l in _lights:
+		if best == null or l.light_energy > best.light_energy:
+			best = l
+	return best
 
 
 ## Where the end of the jet is (world space); the same as heat_centre() for other flames.
@@ -492,11 +508,10 @@ func _advance(steps: int, dt: float, delta: float) -> void:
 
 	# ---- is it over?
 	if not emitting and _strength <= 0.0:
-		if _emission < 1e-6 * pow(world_size(), 3) + 1e-9 and _soot < 2e-4 * pow(world_size(), 3):
-			_quiet += delta
-		else:
-			_quiet = 0.0
-		if _quiet > 0.4:
+		var out := _emission < 1e-6 * pow(world_size(), 3) + 1e-9 and _soot < 2e-4 * pow(world_size(), 3)
+		_quiet = _quiet + delta if out or not awake else 0.0
+		# asleep its gas stands still and would never be gone: a few seconds, and nobody will miss it
+		if _quiet > (0.4 if out else 3.0):
 			_release_volume()
 			_release_card()
 			_finish()
@@ -521,6 +536,7 @@ func _cross_fade(volume: bool, _steps: int, _dt: float, delta: float) -> void:
 			_volume_age = 0.0
 			_volume_alpha = 1.0 if _card < 0 else 0.0
 			_box_ready = false
+			_box_clock = 0.0
 			_stats_seen = 0
 	elif _card < 0:
 		_card = _server.cards.acquire(self, share_cards and profile.duration <= 0.0 and _velocity.length_squared() < 1e-6)
@@ -598,6 +614,11 @@ func _step_volume(steps: int, dt: float) -> void:
 		var a := float(i + 1) / steps
 		var at := _last_pos.lerp(pos, a)
 		var before := _last_pos.lerp(pos, float(i) / steps)
+		_box_clock += dt
+		var share := profile.box_share(_box_clock * _k())
+		var opening := share < 1.0 or _cell < _full_cell
+		_cell = _full_cell * share
+		_box_size = _full_size * share
 		# the box hangs back, to keep the trail of a moving fire inside, and makes room downwind
 		var want := Vector3.ZERO
 		if not turn:
@@ -606,11 +627,11 @@ func _step_volume(steps: int, dt: float) -> void:
 				want.y = 0.0
 		_lag = _lag.lerp(want, 1.0 - exp(-6.0 * dt))
 		var b := basis_ if turn else Basis.IDENTITY
-		var corner := at + _lag - b * (profile.volume_anchor * _box_size) + Vector3.DOWN * room_below
+		var corner := at + _lag - b * (profile.volume_anchor * _box_size) + Vector3.DOWN * room_below * share
 		if floor_enabled and not turn:
 			# the floor of the box is the floor of the scene
 			corner.y = maxf(corner.y, pos.y + floor_offset)
-		if not _box_ready or b.is_equal_approx(_box_frame.basis):
+		if not opening and (not _box_ready or b.is_equal_approx(_box_frame.basis)):
 			# whole velocity cells: moving the box then costs no blur at all
 			var q := _cell * 2.0
 			corner = b * (((b.transposed() * corner) / q).round() * q)
@@ -620,15 +641,17 @@ func _step_volume(steps: int, dt: float) -> void:
 		if not _box_ready:
 			_box_frame = now
 			_box_ready = true
+			_before_cell = _cell
 			_lag = want
-		var params := _pack(now, _box_frame, at, before, basis_, s, dt, a, sun)
+		var params := _pack(now, _box_frame, at, before, basis_, s, dt, a, sun, _age - (steps - 1 - i) * dt)
 		var last := i == steps - 1
 		var slabs := profile.light_count if last and (light_enabled or not emitting) else (1 if last else 0)
 		var field := RID()
 		if burn_field != null:
 			field = burn_field.field_rid()
-		RenderingServer.call_on_render_thread(_volume.step.bind(params, AnyFireServer.PRESSURE_SWEEPS[AnyFireServer.quality], last, has_sun, slabs, field))
+		RenderingServer.call_on_render_thread(_volume.step.bind(params, AnyFireServer.PRESSURE_SWEEPS[AnyFireServer.quality], last, has_sun, slabs, field, now))
 		_box_frame = now
+		_before_cell = _cell
 
 
 ## The stream grows at the speed of its droplets, up to its reach or to what it hits.
@@ -664,7 +687,7 @@ func _reach_jet(dt: float) -> void:
 
 
 ## Mirrors the Params block of vol_common.glslinc.
-func _pack(now: Transform3D, prev: Transform3D, at: Vector3, before: Vector3, node_basis: Basis, s: float, dt: float, when: float, sun: Array) -> PackedByteArray:
+func _pack(now: Transform3D, prev: Transform3D, at: Vector3, before: Vector3, node_basis: Basis, s: float, dt: float, when: float, sun: Array, lit: float) -> PackedByteArray:
 	var p := profile
 	var k := 1.0 / sqrt(s)
 	var m := prev.affine_inverse() * now
@@ -684,6 +707,18 @@ func _pack(now: Transform3D, prev: Transform3D, at: Vector3, before: Vector3, no
 	if p.turns_with_node and p.push > 0.5 and p.shape != Shape.JET and (vel * dt).length() > sweep.length():
 		sweep = to_box * vel * dt
 	var es := p.emitter_size * s
+	var swell := 0.0
+	var lumps := p.noise_scale * s
+	var soft := p.softness * s
+	if p.shape == Shape.BLAST:
+		var ball := p.swell(lit * k)
+		es *= ball.x
+		swell = ball.y * k if emitting else 0.0
+		# it moves as a whole while it swells
+		e += to_box * vel * minf(lit, p.duration / k)
+		# (these two are relative to the ball)
+		lumps = p.noise_scale / maxf(p.emitter_size.x, 0.001)
+		soft = p.softness / maxf(p.emitter_size.x, 0.001)
 	var on := 1.0 if burn_field != null else 0.0
 	var f := Transform3D.IDENTITY
 	var fg := Vector3.ZERO
@@ -693,7 +728,7 @@ func _pack(now: Transform3D, prev: Transform3D, at: Vector3, before: Vector3, no
 	var sd: Vector3 = to_box * (sun[0] as Vector3)
 	var data := PackedFloat32Array([
 		_box_size.x, _box_size.y, _box_size.z, _cell,
-		dt, _server.time + when * dt, _seed, 0.0,
+		dt, _server.time + when * dt, _seed, _before_cell / _cell,
 		m.basis.x.x, m.basis.y.x, m.basis.z.x, m.origin.x,
 		m.basis.x.y, m.basis.y.y, m.basis.z.y, m.origin.y,
 		m.basis.x.z, m.basis.y.z, m.basis.z.z, m.origin.z,
@@ -711,8 +746,8 @@ func _pack(now: Transform3D, prev: Transform3D, at: Vector3, before: Vector3, no
 		er.x.z, er.y.z, er.z.z, 0.0,
 		ev.x, ev.y, ev.z, p.push,
 		p.fuel, p.temperature, p.soot, p.radial_velocity / k,
-		p.noise_amount, p.noise_scale * s, p.noise_speed / k, p.softness * s,
-		sweep.x, sweep.y, sweep.z, 0.0,
+		p.noise_amount, lumps, p.noise_speed / k, soft,
+		sweep.x, sweep.y, sweep.z, swell,
 		_jet, p.jet_opening, p.jet_fall * 0.5 / maxf(vel.length_squared(), 0.01), float(p.ports),
 		f.basis.x.x, f.basis.y.x, f.basis.z.x, f.origin.x,
 		f.basis.x.y, f.basis.y.y, f.basis.z.y, f.origin.y,
@@ -746,7 +781,7 @@ func _read_volume_stats() -> void:
 		total += e
 		soot += st[k * 8 + 4]
 		if e > 1e-7:
-			_light_target.append([_box_frame * (Vector3(st[k * 8 + 1], st[k * 8 + 2], st[k * 8 + 3]) / e), e])
+			_light_target.append([_volume.stats_frame * (Vector3(st[k * 8 + 1], st[k * 8 + 2], st[k * 8 + 3]) / e), e])
 		else:
 			_light_target.append([global_position, 0.0])
 	_emission = total
@@ -877,22 +912,24 @@ func _refresh() -> void:
 			c = cells_for(profile, world_size(), AnyFireServer.quality, detail_scale * fit)
 	if _volume != null and _cells != c.cells:
 		_release_volume()
+	_full_cell = c.cell
+	_full_size = c.size
+	var share := profile.box_share(_box_clock * _k())
 	if _box_ready:
 		# the gas inside grows with the box: keep it around the emitter, not around the corner
-		_box_frame.origin -= _box_frame.basis * (profile.volume_anchor * ((c.size as Vector3) - _box_size))
+		_box_frame.origin -= _box_frame.basis * (profile.volume_anchor * (_full_size * share - _box_size))
 	_fitted = world_size()
 	_cells = c.cells
-	_cell = c.cell
-	_box_size = c.size
+	_cell = _full_cell * share
+	_box_size = _full_size * share
+	_before_cell = _cell
 	_make_parts()
 	var m := _box_material
 	var p := profile
 	var s := world_size()
 	m.set_shader_parameter("ramp", p.lut())
 	m.set_shader_parameter("t_max", AnyFireProfile.T_MAX)
-	m.set_shader_parameter("box_size", _box_size)
-	m.set_shader_parameter("cell", _cell)
-	m.set_shader_parameter("near_fade", _box_size.length() * 0.06)
+	_fit_material()
 	m.set_shader_parameter("max_steps", AnyFireServer.VIEW_STEPS[AnyFireServer.quality])
 	m.set_shader_parameter("brightness", p.brightness)
 	m.set_shader_parameter("flame_density", p.flame_density / s)
@@ -914,7 +951,7 @@ func _refresh() -> void:
 		cm.set_shader_parameter("hold_hue", p.hold_hue)
 		cm.set_shader_parameter("reaction", Vector3(blue.r, blue.g, blue.b) * p.reaction_light)
 		cm.set_shader_parameter("depth", p.card_depth)
-	var reach := maxf(_box_size.length(), p.card_height * s)
+	var reach := maxf(_full_size.length(), p.card_height * s)
 	_quad.custom_aabb = AABB(Vector3.ONE * -reach, Vector3.ONE * reach * 2.0)
 	_notifier.aabb = AABB(Vector3.ONE * -reach * 0.7, Vector3.ONE * reach * 1.4)
 	for l in _lights:
@@ -934,18 +971,28 @@ func _refresh() -> void:
 		sp.set_shader_parameter("gravity", p.spark_gravity)
 		sp.set_shader_parameter("eddy", p.eddy_size * s)
 		sp.set_shader_parameter("burst", p.velocity / _k() * 0.8 if p.turns_with_node else Vector3.ZERO)
-		sp.set_shader_parameter("radial", p.radial_velocity / _k() * 0.5)
+		var blast := p.shape == Shape.BLAST
+		sp.set_shader_parameter("ball", blast)
+		sp.set_shader_parameter("floor_y", -1e6)
+		sp.set_shader_parameter("radial", (p.emitter_size.x / maxf(p.duration, 0.05) if blast else p.radial_velocity) / _k() * 0.5)
 		sp.set_shader_parameter("emitter_size", p.emitter_size * s)
 		var d := (_sparks.draw_pass_1 as QuadMesh).material as ShaderMaterial
 		d.set_shader_parameter("size", p.spark_size * s)
 		d.set_shader_parameter("glow", p.spark_glow)
 		d.set_shader_parameter("ramp", p.lut())
-		var r := _box_size.length() * 0.7 + p.spark_speed * p.spark_life * 1.5 * s
+		var r := _full_size.length() * 0.7 + p.spark_speed * p.spark_life * 1.5 * s
 		_sparks.visibility_aabb = AABB(Vector3.ONE * -r, Vector3.ONE * r * 2.0)
 
 
 func _k() -> float:
 	return 1.0 / sqrt(world_size())
+
+
+## What the ray march has to know about the box (every frame, while it opens).
+func _fit_material() -> void:
+	_box_material.set_shader_parameter("box_size", _box_size)
+	_box_material.set_shader_parameter("cell", _cell)
+	_box_material.set_shader_parameter("near_fade", _box_size.length() * 0.06)
 
 
 ## The nodes that draw the fire: internal children, never saved in the scene.
@@ -977,6 +1024,7 @@ func _make_parts() -> void:
 	while _lights.size() < want:
 		var l := OmniLight3D.new()
 		l.top_level = true
+		l.visible = false
 		l.light_energy = 0.0
 		l.light_specular = 0.6
 		l.shadow_bias = 0.05
@@ -1006,12 +1054,14 @@ func _make_parts() -> void:
 
 
 func _draw(awake: bool) -> void:
-	_notifier.global_position = global_position + Vector3.UP * _box_size.y * (0.5 - profile.volume_anchor.y)
+	_notifier.global_position = global_position + Vector3.UP * _full_size.y * (0.5 - profile.volume_anchor.y)
 	var tick := (Engine.get_process_frames() + get_instance_id()) % 8 == 0
 	if _volume != null:
 		_box.visible = _volume.ready
 		_box.global_transform = Transform3D(_box_frame.basis.scaled_local(_box_size), _box_frame * (_box_size * 0.5))
 		var m := _box_material
+		if profile.start_size < 1.0:
+			_fit_material()
 		if m.get_shader_parameter("gas") != _volume.gas:
 			m.set_shader_parameter("gas", _volume.gas)
 			m.set_shader_parameter("light_field", _volume.light)
@@ -1138,6 +1188,9 @@ func _update_parts(delta: float) -> void:
 	_light_wait += delta
 	var pace := SHADOW_STEP if casts_shadow else (CARD_STEP if _volume == null else 0.0)
 	var moves := _light_wait >= pace or not global_position.is_equal_approx(_last_pos)
+	var blast := profile.shape == Shape.BLAST
+	# where a mesh gets eight lights at most, none is spent on what nobody would see
+	var least := 0.1 * s * s if blast and _server.few_lights else 0.001
 	for i in _lights.size():
 		var l := _lights[i]
 		var energy := 0.0
@@ -1148,6 +1201,9 @@ func _update_parts(delta: float) -> void:
 			var top := profile.light_max / _lights.size()
 			energy = top * (1.0 - exp(-energy / top)) * light_scale
 			var at: Vector3 = t[0]
+			if _server.few_lights and not blast and _server.outshone(at, energy):
+				energy = 0.0
+				l.light_energy = 0.0
 			if l.light_energy <= 0.001:
 				l.global_position = at
 			elif moves:
@@ -1155,7 +1211,7 @@ func _update_parts(delta: float) -> void:
 		# fast up (a flash is a flash), a little softer down
 		var rate := 60.0 if energy > l.light_energy else 22.0
 		l.light_energy = lerpf(l.light_energy, energy, 1.0 - exp(-rate * delta))
-		l.visible = l.light_energy > 0.001
+		l.visible = l.light_energy > least
 	if moves:
 		_light_wait = 0.0
 	if _sparks != null:
@@ -1168,6 +1224,11 @@ func _update_parts(delta: float) -> void:
 		if burn_field != null:
 			frame = burn_field.spark_frame()
 			_spark_material.set_shader_parameter("emitter_size", burn_field.spark_extents())
+		elif blast:
+			# they come out of the ball as it swells, not from where it has yet to get
+			frame.origin += frame.basis * profile.velocity / _k() * minf(_age, profile.duration / _k())
+			_spark_material.set_shader_parameter("emitter_size", profile.emitter_size * s * profile.swell(_age * _k()).x)
+			_spark_material.set_shader_parameter("floor_y", global_position.y + floor_offset if floor_enabled else -1e6)
 		_sparks.global_transform = frame
 		_spark_material.set_shader_parameter("wind", _server.wind_at(global_position))
 		var carry := 1.0 if _volume != null and _volume.ready else 0.0

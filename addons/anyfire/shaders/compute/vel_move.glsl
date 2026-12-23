@@ -21,7 +21,7 @@ vec3 face(vec3 p) {
 	vec4 g = SAMPLE(gas_tex, p / SIZE);
 	float hot = g.y;
 
-	vec3 a = to_now(SAMPLE(vortex_tex, q / SIZE).xyz);
+	vec3 a = to_now(SAMPLE(vortex_tex, q / PREV_SIZE).xyz);
 	v = to_now(v);
 
 	// buoyancy: hot gas rises, soot weighs
@@ -53,9 +53,11 @@ vec3 face(vec3 p) {
 	vec3 e;
 	float cover = min(emitter(p, e), 1.0);
 	if (cover > 0.0 && P.em_vel.w > 0.0) {
-		if (P.em_shape.x > 5.5) e.y = 0.0;      // the holes of a burner blow outwards
+		if (P.em_shape.x > 5.5 && P.em_shape.x < 6.5) e.y = 0.0;      // the holes of a burner blow outwards
 		vec3 dir = P.em_x.xyz * e.x + P.em_y.xyz * e.y + P.em_z.xyz * e.z;
 		vec3 want = P.em_vel.xyz + dir / max(length(dir), CELL) * P.em_gas.w;
+		// a ball that swells: every point moves out in proportion to where it is
+		if (SWELL > 0.0) want = P.em_vel.xyz + (p - P.em_pos.xyz) * SWELL / 3.0;
 		// droplets of a jet are braked by the air
 		if (P.em_shape.x > 4.5 && P.em_shape.x < 5.5) want = P.em_vel.xyz * (1.0 - 0.45 * clamp(-e.z / max(P.em_jet.x, 0.01), 0.0, 1.0));
 		v = mix(v, want, cover * P.em_vel.w);
@@ -76,5 +78,11 @@ void main() {
 	// a step never crosses more than a quarter of the box
 	vec3 cap = SIZE * 0.25 / DT;
 	v = clamp(v, -cap, cap);
-	imageStore(dst, c, vec4(v, SAMPLE(gas_tex, p / SIZE).a * P.motion2.z));
+	float grows = SAMPLE(gas_tex, p / SIZE).a * P.motion2.z;
+	if (SWELL > 0.0) {
+		// and it makes room for itself: without this the pressure would hold it back
+		vec3 e;
+		grows += step(0.1, emitter(p, e)) * SWELL;
+	}
+	imageStore(dst, c, vec4(v, grows));
 }

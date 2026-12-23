@@ -60,8 +60,9 @@ O [README do addon](addons/anyfire/README.md) traz os nós, as configurações, 
 - **Os objetos queimam.** O `AnyFireBurnable` funciona em qualquer malha, sem preparo: o fogo começa onde você aponta,
   anda pela superfície, sobe, vira carvão na madeira, come as folhas e a palha, e apaga onde você joga água. Outros fogos
   também o acendem.
-- **Explosão, bola de fogo e barril** vêm prontos, com o empurrão nos corpos rígidos, a reação em cadeia, os destroços e
-  a marca de queimado no chão.
+- **Explosão, bola de fogo e barril** vêm prontos. A bola é simulada, do clarão à coluna de fumaça preta, com centenas de
+  faíscas, pedaços em chamas, terra e poeira em volta. A explosão empurra os corpos rígidos, detona o próximo barril e
+  deixa foguinhos e uma marca de queimado no chão.
 - **Fogo é luz.** Cada um leva uma luz que acompanha a chama simulada, com um limite de quantas fazem sombra.
 - **Vento e sólidos.** A chama se inclina com o vento e contorna os sólidos que você marcar.
 - **O seu próprio fogo.** Um perfil é um recurso com o combustível, o movimento e as cores. Duplique um, mude no inspetor

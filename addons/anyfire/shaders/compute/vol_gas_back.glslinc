@@ -12,7 +12,7 @@ vec3 gas_back(vec3 p) {
 
 // gas of the last step at a point of the last step's box; empty outside of it
 vec4 gas_at(vec3 q) {
-	vec3 uvw = q / SIZE;
+	vec3 uvw = q / PREV_SIZE;
 	if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) return vec4(0.0);
 	return SAMPLE(gas_tex, uvw);
 }

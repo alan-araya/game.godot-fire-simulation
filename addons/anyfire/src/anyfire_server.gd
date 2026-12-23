@@ -48,6 +48,8 @@ var gpu: AnyFireGpu
 var cards: AnyFireCards
 ## GPU not available (Compatibility renderer, headless): fires draw a procedural flame.
 var fallback := false
+## The renderer lights each mesh with eight point lights at most (Mobile, Compatibility).
+var few_lights := false
 var time := 0.0
 ## Some wind is blowing somewhere.
 var windy := false
@@ -62,6 +64,7 @@ var _colliders: Array[Node3D] = []
 var _winds: Array[Node3D] = []
 var _suns: Array[DirectionalLight3D] = []
 var _suns_dirty := true
+var _glares: Array[Array] = []          # the lights of the explosions: where, energy, range, falloff
 var _pool: Array[AnyFireVolume] = []
 var _acc := 0.0
 var _lod_clock := 0.0
@@ -79,11 +82,14 @@ static func get_instance(from: Node) -> AnyFireServer:
 
 
 ## Creates the GPU resources ahead of time (call it from a loading screen: `count` boxes of
-## the size this profile needs), so the first explosion does not hitch.
+## the size this profile needs), so the first explosion does not hitch. For an explosion it also
+## prepares the particles, which takes a few frames and a 3D camera in use.
 static func prewarm(from: Node, profile: AnyFireProfile, count := 1, size := 1.0) -> void:
 	var s := get_instance(from)
 	s._start()
 	profile.lut()
+	if profile.shape == AnyFireProfile.Shape.BLAST:
+		AnyFireBlast.prewarm(s, from.get_tree(), profile.lut(), s.fallback)
 	if s.fallback:
 		return
 	var cells: Vector3i = AnyFire.cells_for(profile, size, quality).cells
@@ -102,6 +108,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	get_tree().node_added.disconnect(_on_node_added)
 	AnyFireProfile._ramps.clear()
+	AnyFireBlast._meshes.clear()
 
 
 func _notification(what: int) -> void:
@@ -115,6 +122,7 @@ func _start() -> void:
 	_started = true
 	gpu = AnyFireGpu.new()
 	fallback = not gpu.ok
+	few_lights = RenderingServer.get_current_rendering_method() != "forward_plus"
 	if not fallback:
 		cards = AnyFireCards.new(gpu)
 
@@ -272,6 +280,8 @@ func _process(delta: float) -> void:
 	for n in _winds:
 		windy = windy or n.is_visible_in_tree()
 
+	if few_lights:
+		_find_glares()
 	for b in _burnables:
 		b.advance(steps, DT, time)
 	for f in _fires.duplicate():
@@ -288,6 +298,27 @@ func _process(delta: float) -> void:
 	cpu_ms = (Time.get_ticks_usec() - began) / 1000.0
 
 
+func _find_glares() -> void:
+	_glares.clear()
+	for f in _fires:
+		if f.profile != null and f.profile.shape == AnyFireProfile.Shape.BLAST:
+			for l in f._lights:
+				if l.visible:
+					_glares.append([l.global_position, l.light_energy, l.omni_range, l.omni_attenuation])
+
+
+## Next to an explosion nobody would notice this light. Mobile and Compatibility give each mesh the
+## eight lights nearest to its middle, faint ones too: left on, a few embers take the place of the
+## fireball, and the ground under it stays dark.
+func outshone(at: Vector3, energy: float) -> bool:
+	var sum := 0.0
+	for g in _glares:
+		var d := (g[0] as Vector3).distance_to(at)
+		if d < g[2]:
+			sum += g[1] * pow(1.0 - pow(d / g[2], 4.0), 2.0) * pow(maxf(d, 1.0), -g[3])
+	return sum > energy * 6.0
+
+
 func _pick_volumes() -> void:
 	var autos: Array = []
 	for f in _fires:
@@ -297,12 +328,19 @@ func _pick_volumes() -> void:
 	autos.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var near: Array = []
 	for f in _fires:
-		if f.light_enabled and f.profile != null and f.profile.light_shadow and f.is_burning():
+		if f.light_enabled and f.shadow_enabled and f.profile != null and f.profile.light_shadow and f.is_burning():
 			near.append([f.view_distance() / maxf(f.world_size() * f.profile.light_range, 0.1), f])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var blasts := 0
 	for i in near.size():
 		var f := near[i][1] as AnyFire
-		f.casts_shadow = i < max_shadows
+		var casts := i < max_shadows
+		if casts and fallback and f.profile.shape == AnyFireProfile.Shape.BLAST:
+			# Compatibility adds up the lights with shadows after converting them to sRGB: with
+			# several explosions the ground would turn white
+			casts = blasts == 0
+			blasts += 1
+		f.casts_shadow = casts
 		if f.casts_shadow:
 			f._set_shadows()
 	var budget := max_volumes

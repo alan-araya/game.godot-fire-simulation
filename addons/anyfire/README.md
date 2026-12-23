@@ -54,7 +54,7 @@ health -= 10.0 * AnyFireServer.heat_at(global_position) * delta
 |---|---|
 | `AnyFire` | a fire. `profile` says which kind (left empty, a campfire) |
 | `AnyFireBurnable` | put it inside an object and the object can burn |
-| `AnyFireExplosion` | the explosion prefab: blast, push on the bodies, scorch mark, sound |
+| `AnyFireExplosion` | the explosion prefab: fireball, flash, sparks, debris, dust, push on the bodies, burn mark, sound |
 | `AnyFireProjectile` | the fireball prefab: flies, hits and leaves an explosion |
 | `AnyFireExplosiveBarrel` | a rigid body that explodes when it burns for a while or when a blast reaches it |
 | `AnyFireCollider` | a solid the 3D fires flow around: sphere, box or capsule |
@@ -76,7 +76,7 @@ Every property has a description in the inspector and in the built-in help (F1).
 | `use_colliders`, `wind_scale` | whether it flows around `AnyFireCollider` nodes, and how much of the wind it feels |
 | `ignites` | how fast its flames, 3D or 2D, light the `AnyFireBurnable` objects they touch. 1 is a torch, 4 or more a flamethrower, 0 never lights anything |
 | `jet_mask` | `JET` profiles: physics layers that stop the stream |
-| `light_enabled`, `light_scale`, `sparks_enabled`, `smoke_enabled` | turn the parts on and off |
+| `light_enabled`, `light_scale`, `shadow_enabled`, `sparks_enabled`, `smoke_enabled` | turn the parts on and off |
 | `loop_sound`, `sound_db`, `sound_pitch`, `sound_bus` | played while it burns, louder with the flame |
 | `volume_distance` | `AUTO`: metres (at size 1) up to which it burns in 3D |
 | `sleep_distance` | beyond it the simulation stops |
@@ -84,8 +84,9 @@ Every property has a description in the inspector and in the built-in help (F1).
 | `share_cards` | still 2D fires with the same profile share a few simulations. Turn it off for a fire that must be unique |
 
 Signals: `started`, `stopped`, `finished`. For your game logic: `is_burning()`, `is_hot()`, `heat_centre()`,
-`heat_radius()` and, for jets, `heat_end()`, which is where the stream lands. A hidden fire (`visible = false`) is put
-away: it simulates nothing, lights nothing, heats nothing and makes no sound until you show it again.
+`heat_radius()` and, for jets, `heat_end()`, which is where the stream lands. `main_light()` is the strongest of its lights
+right now. A hidden fire (`visible = false`) is put away: it simulates nothing, lights nothing, heats nothing and makes no
+sound until you show it again.
 
 ### AnyFireBurnable
 
@@ -119,12 +120,32 @@ $Tree/AnyFireBurnable.burnt_out.connect(func(consumed: float) -> void: print("co
 
 - `AnyFireExplosion` pushes the rigid bodies within `blast_radius`, lights the burnables near it and calls
   `on_blast(from: Vector3, power: float)` on the bodies that have that method. Use it for damage.
+- It looks for the ground below it. Near the ground the blast raises dust and leaves a burn mark and a few small fires; in
+  mid-air it is a round ball. `finished` is emitted when the smoke is gone and nothing burns on the ground any more, and
+  the node frees itself once the burn mark has faded.
 - `AnyFireProjectile` emits `hit(collision)`, with the result of the ray cast.
 - `AnyFireExplosiveBarrel` explodes after `fuse` seconds in the flames, or when another blast reaches it. `chain_delay`
   spreads a chain reaction over time.
 
-Call `AnyFireServer.prewarm(self, preload("res://addons/anyfire/profiles/explosion.tres"), 3)` from your loading screen, so
-the first explosion does not have to create its GPU textures in the middle of the game.
+What an explosion throws around:
+
+| Property | What to know |
+|---|---|
+| `size` | scales everything. As in nature, a bigger blast is also slower |
+| `particles` | multiplies the numbers below. 0 leaves only the fire, the smoke and the flash |
+| `sparks`, `dirt`, `pieces`, `burning_pieces`, `dust`, `dirt_spray` | how many of each |
+| `dust_color` | the colour of your ground: snow, sand, grass |
+| `flash` | the flash of the first instant. 0 turns it off |
+| `ground_fires`, `ground_fire_life` | the small fires left on the ground |
+| `scorch`, `scorch_life` | the burn mark |
+
+Set them before the node enters the tree, which is when the particles are prepared. Nothing simulates these particles: the
+vertex shader works out where each one is from the age of the blast. They follow `AnyFireServer.time_scale` and look the
+same in the three renderers.
+
+Call `AnyFireServer.prewarm(self, preload("res://addons/anyfire/profiles/explosion.tres"), 3)` from your loading screen,
+with a 3D camera active, so the first explosion does not have to create its textures, meshes and shaders in the middle of
+the game. On the test machine creating the first one takes 29 ms without it and less than 1 ms with it.
 
 ## Make your own fire
 
@@ -143,6 +164,7 @@ changes with it. Units are metres and seconds.
 | a dark crust with glowing cracks | `core_heat` (3D only) |
 | a flamethrower | shape `JET`: `jet_length`, `jet_opening`, `jet_fall`. The stream leaves along the node's -Z |
 | a gas burner | shape `PORTS`: a ring of small flames |
+| an explosion | shape `BLAST`: a ball that swells to `emitter_size` in `duration` seconds and is let go. With `start_size`, `growth_delay` and `growth_time` the simulated box starts small, for a detailed ball, and opens up as the smoke climbs |
 | a finer simulation | `detail`. The cost grows with the cube of it |
 | no 2D version | `card_height = 0` |
 
@@ -172,7 +194,8 @@ Nine objects burning at once, on an RTX 4060 Laptop at 1600×900 and 60 fps:
 | `ULTRA` | 10.3 M | 290 MB | 7.2 ms |
 
 Fifteen fires in an otherwise empty project (8 volumes, 8.4 M cells), with no frame limit: 277 fps in Forward+, 398 in
-Mobile. A hundred torches hold 60 fps with about 2 ms of simulation, and four hundred run at 52 to 56 fps.
+Mobile. A hundred torches hold 60 fps with about 2 ms of simulation, and four hundred run at 52 to 56 fps. One explosion
+takes 1.2 ms of simulation at `HIGH`.
 
 ## Tips
 
@@ -182,6 +205,12 @@ Mobile. A hundred torches hold 60 fps with about 2 ms of simulation, and four hu
 - **Shadows are the expensive part.** A fire that moves redraws the shadows of everything around it. Lower `max_shadows`
   before you lower `quality`, and turn off `cast_shadow` on the thing that carries the fire: the prefab of the hand torch
   does it.
+- **Mobile and Compatibility light each mesh with eight point lights at most**, the ones nearest to its middle, faint or
+  not. Split a large ground into tiles, and turn off `light_enabled` in the fires that can do without it. In both, the
+  small fire lights next to an explosion go out while it is bright, so that they do not take its place.
+- **No fire shadows on the ground in Compatibility?** It draws none on a plane made of a single square of 200 m or more.
+  Give the `PlaneMesh` some subdivisions. Only one explosion at a time casts shadows there: that renderer adds up lights
+  with shadows in sRGB, and several would turn the ground white.
 - **Small lights.** `light_falloff` and `light_radius` of the profile control how the light behaves right next to the
   flame. Candles use a lower falloff so that they do not burn out the wax.
 - **Vertical sync.** Use Mailbox (`display/window/vsync/vsync_mode`). On our test laptop, plain V-Sync lowers the clock of
@@ -194,9 +223,9 @@ Mobile. A hundred torches hold 60 fps with about 2 ms of simulation, and four hu
 ## Without compute shaders
 
 The Compatibility renderer cannot run the simulation. The same scenes still work there: flames are drawn from animated
-noise, and objects burn with a simpler model that runs on the CPU and emits the same signals. Lights, sparks, embers and
-sounds are the same. There is no simulated smoke, and flames ignore colliders. It was tested on Windows; web exports,
-which use this renderer, were not.
+noise, and objects burn with a simpler model that runs on the CPU and emits the same signals. The fireball of an explosion
+is built from puffs, with the same sparks, debris and dust around it. Lights, embers and sounds are the same. There is no
+simulated smoke, and flames ignore colliders. It was tested on Windows; web exports, which use this renderer, were not.
 
 ## Known limits
 
@@ -205,6 +234,7 @@ which use this renderer, were not.
 - A 3D fire takes the 8 nearest colliders.
 - `AnyFireBurnable` burns `MeshInstance3D` nodes and moves with the object, but it does not follow a skeleton: the grid is
   made from the mesh at rest.
+- The particles of an explosion bounce on the ground below it and go through everything else.
 - The first fire of a kind may take one longer frame (26 ms on the test machine) to create its textures: see `prewarm()`.
 
 ## Credits

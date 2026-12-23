@@ -23,7 +23,10 @@ void main() {
 	float e = 0.0;
 	for (int i = 0; i < 8; i++) {
 		vec3 o = (vec3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * 2.0 - 1.0) * CELL;
-		vec4 g = SAMPLE(gas_tex, (p + o) / SIZE);
+		// (the gas has not moved yet: it is where the last step left it)
+		vec3 at = previous(p + o) / PREV_SIZE;
+		if (any(lessThan(at, vec3(0.0))) || any(greaterThan(at, vec3(1.0)))) continue;
+		vec4 g = SAMPLE(gas_tex, at);
 		s += g;
 		// same curve as the brightness of the blackbody ramp (AnyFireProfile)
 		e += sstep(0.1, 0.4, g.y) * pow(max(g.y, 0.0), 2.2) * (1.0 + 0.9 * g.y * g.y);

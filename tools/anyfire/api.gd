@@ -26,6 +26,8 @@ class Teste:
 	var _fires := {}
 	var _burnables := {}
 	var _exploded := false
+	var _behind: AnyFireExplosion    # atrás da câmera: tem de acabar e sumir do mesmo jeito
+	var _behind_over := 0
 	var _hit := false
 	var _burnt := false
 	var _far: Node3D                 # alvo que não é o pai do nó
@@ -108,6 +110,13 @@ class Teste:
 		e.exploded.connect(func() -> void: _exploded = true)
 		add_child(e)
 		e.global_position = Vector3(0, 0.5, 5)
+		_behind = _new("explosion") as AnyFireExplosion
+		_behind.size = 0.3
+		_behind.ground_fire_life = 1.0
+		_behind.scorch_life = 2.0
+		_behind.finished.connect(func() -> void: _behind_over += 1)
+		add_child(_behind)
+		_behind.global_position = Vector3(0, 0.1, 40)
 		var ball := _new("fireball") as AnyFireProjectile
 		ball.hit.connect(func(_c: Dictionary) -> void: _hit = true)
 		add_child(ball)
@@ -146,9 +155,11 @@ class Teste:
 			_check("cresce queimando: continua aceso", grown.emission() > 0.0)
 			if AnyFireServer.get_instance(self).fallback == false:
 				_check("cresce queimando: a caixa acompanha", absf(grown.volume_aabb().size.y / _was - 2.0) < 0.15)
-		elif _step == 3 and (_burnt or _t > 16.0):
+		elif _step == 3 and ((_burnt and not is_instance_valid(_behind)) or _t > 16.0):
 			_step = 4
 			_check("queima até o fim e avisa (burnt_out)", _burnt)
+			_check("explosão atrás da câmera: avisa o fim uma vez e some", _behind_over == 1 and not is_instance_valid(_behind))
+			print("(%.1f s)" % _t)
 			print("API: %s" % ("tudo certo" if _failed == 0 else "%d falha(s)" % _failed))
 			get_tree().quit(1 if _failed > 0 else 0)
 

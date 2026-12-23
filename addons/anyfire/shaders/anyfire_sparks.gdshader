@@ -4,6 +4,8 @@ shader_type particles;
 render_mode keep_data;
 
 uniform vec3 emitter_size = vec3(0.1);
+uniform bool ball = false;                          // born on the skin of a ball, not all over a box
+uniform float floor_y = -1e6;                       // and never below this height
 uniform float speed = 1.2;
 uniform float gravity = 0.0;
 uniform float carry : hint_range(0.0, 1.0) = 0.0;   // 1: follow the velocity field
@@ -39,8 +41,10 @@ void start() {
 	vec3 r = rand3(n) * 2.0 - 1.0;
 	vec3 q = rand3(n + 977U);
 	ACTIVE = q.x < strength;
-	vec3 at = r * emitter_size;
-	TRANSFORM[3].xyz = (EMISSION_TRANSFORM * vec4(at, 1.0)).xyz;
+	if (ball) r /= max(length(r), 0.6);
+	vec3 at = (EMISSION_TRANSFORM * vec4(r * emitter_size, 1.0)).xyz;
+	at.y = max(at.y, 2.0 * floor_y - at.y);
+	TRANSFORM[3].xyz = at;
 	vec3 up = vec3(r.x * 0.5, 0.4 + q.y, r.z * 0.5) * speed;
 	vec3 out_dir = normalize(r + vec3(0.0, 0.35, 0.0) + vec3(1e-4));
 	VELOCITY = up + mat3(EMISSION_TRANSFORM) * (burst * (0.3 + q.z)) + out_dir * radial * (0.25 + q.z);

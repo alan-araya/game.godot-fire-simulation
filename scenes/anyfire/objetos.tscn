@@ -18,6 +18,8 @@
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_gq0pm"]
 size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
 
 [sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_dw12i"]
 

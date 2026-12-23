@@ -105,6 +105,9 @@ func _floor(r: Node, mat: Material, size := 700.0) -> void:
 	var m := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE * size
+	# num quadro só, o Compatibility não faz a sombra das luzes pontuais
+	plane.subdivide_width = 7
+	plane.subdivide_depth = 7
 	m.mesh = plane
 	m.material_override = mat
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

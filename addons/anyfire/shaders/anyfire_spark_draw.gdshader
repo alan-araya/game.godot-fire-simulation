@@ -34,4 +34,5 @@ void fragment() {
 	float shape = exp(-dot(d, d) * 3.0);
 	vec3 c = textureLod(ramp, vec2(mix(0.35, 1.15, COLOR.a) / t_max, 0.5), 0.0).rgb * glow * shape * heat;
 	ALBEDO = OUTPUT_IS_SRGB ? to_srgb(c) : c;
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e6);      // no decals on it
 }

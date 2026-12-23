@@ -173,4 +173,7 @@ void fragment() {
 	c = max(c, vec4(0.0));
 	ALBEDO = c.rgb * opacity;
 	ALPHA = c.a * opacity;
+	// Decals are painted on whatever surface is inside them, and the side of the box where the ray
+	// starts would do: this takes it out of their reach (a scorch mark would float in the flames).
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e6);
 }

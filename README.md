@@ -59,8 +59,9 @@ health -= 10.0 * AnyFireServer.heat_at(global_position) * delta
 - **Objects burn.** `AnyFireBurnable` works on any mesh, with no preparation: the fire starts where you point, spreads
   over the surface, climbs, chars the wood, eats the leaves and the straw, and goes out where you throw water. Other
   fires light it too.
-- **Explosions, fireballs and barrels** come ready, with the push on the rigid bodies, the chain reaction, the debris and
-  the scorch mark on the floor.
+- **Explosions, fireballs and barrels** come ready. The fireball is simulated, from the flash to the column of black smoke,
+  with hundreds of sparks, burning pieces, dirt and dust around it. A blast pushes the rigid bodies, sets off the next
+  barrel, and leaves small fires and a burn mark on the ground.
 - **Fire is a light.** Each one carries a light that follows the flame it simulates, with a budget for the shadows.
 - **Wind and solids.** Flames lean with the wind and flow around the solids you mark.
 - **Your own fire.** A profile is a resource with the fuel, the motion and the colours. Duplicate one, change it in the

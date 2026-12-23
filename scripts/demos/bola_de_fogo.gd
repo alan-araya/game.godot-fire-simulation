@@ -24,6 +24,8 @@ func _demo_status() -> String:
 
 func _demo_ready() -> void:
 	AnyFireServer.prewarm(self, load("res://addons/anyfire/profiles/fireball.tres"), 2)
+	# a explosão do impacto também (0,45 é o impact_size da bola)
+	AnyFireServer.prewarm(self, load("res://addons/anyfire/profiles/explosion.tres"), 2, 0.45)
 	_cast = AudioStreamPlayer3D.new()
 	_cast.stream = preload("res://addons/anyfire/sounds/fireball_cast.wav")
 	_cast.unit_size = 6.0

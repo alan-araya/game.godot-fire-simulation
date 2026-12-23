@@ -34,13 +34,13 @@ void main() {
 	vec3 from = gas_back(p);
 	vec4 hat = LOAD(fwd_tex, c);
 	vec4 g = hat;
-	vec3 uvw = from / SIZE;
+	vec3 uvw = from / PREV_SIZE;
 	if (all(greaterThan(uvw, vec3(0.0))) && all(lessThan(uvw, vec3(1.0)))) {
 		vec3 q0 = previous(p);
 		vec4 bar = SAMPLE(fwd_tex, (p + to_now(q0 - from)) / SIZE);
 		g = hat + (gas_at(q0) - bar) * 0.5;
 		ivec3 top = N - 1;
-		ivec3 base = ivec3(floor(from / CELL - 0.5));
+		ivec3 base = ivec3(floor(from / PREV_CELL - 0.5));
 		vec4 lo = LOAD(gas_tex, clamp(base, ivec3(0), top));
 		vec4 hi = lo;
 		for (int i = 1; i < 8; i++) {
@@ -61,8 +61,8 @@ void main() {
 	vec3 q;
 	float cover = emitter(p, q);
 	if (cover > 0.0) {
-		fuel = max(fuel, cover * P.em_gas.x);
-		T = max(T, min(cover, 1.0) * P.em_gas.y);
+		fuel = max(fuel, cover * pocket * P.em_gas.x);
+		T = max(T, min(cover, 1.0) * mix(1.0, pocket, 0.3) * P.em_gas.y);
 		soot = max(soot, cover * P.em_gas.z);
 	}
 

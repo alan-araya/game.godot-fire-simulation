@@ -120,13 +120,26 @@ dragão; `--menu` força o menu).
   duas amostras por passo (trapézio) foi testado e **rejeitado**: custa mais e o erro fica igual ou maior.
 - `trail` esfria o gás que chega ainda aceso à parede da caixa (tocha balançada, vento): ele termina em ponta, não num corte.
 - Bloco de parâmetros em dois lugares: `vol_common.glslinc` ↔ `AnyFire._pack` (28 `vec4` + 8 colisores × 5; `em_x.w` é o calor
-  guardado no miolo, `core_heat`) e `card_common.glslinc` ↔ `AnyFire._pack_card`. Mudou um, mude o outro.
+  guardado no miolo, `core_heat`; `time.w` é a célula do passo anterior dividida pela atual; `em_sweep.w` é o ritmo em que a
+  bola da explosão cresce) e `card_common.glslinc` ↔ `AnyFire._pack_card`. Mudou um, mude o outro.
+- **Explosão** = fluido + partículas calculadas.
+  - Fluido: forma `BLAST` (bola com gomos que incha durante `duration`, `AnyFireProfile.swell`) numa **caixa que abre**
+    (`start_size`, `growth_*`) sempre com as mesmas células: nasce com detalhe fino e a fumaça tem onde subir. O que o passo
+    anterior deixou (gás e velocidade antes da advecção) está na caixa antiga: leia com `PREV_SIZE`/`PREV_CELL`, nunca `SIZE`.
+  - `AnyFireBlast` (faíscas, terra, cacos, pedaços em chamas, poeira, clarão): cada camada é uma malha, e o shader de vértice
+    acha cada peça só pela idade da explosão (`anyfire_blast.gdshaderinc`). Não há sistema de partículas: segue a câmera lenta
+    e é igual nos três renderizadores. As camadas translúcidas são desenhadas duas vezes, atrás e na frente do fogo.
+  - `finished` espera os foguinhos do chão. Um fogo que dorme (longe ou fora da tela) nunca veria o gás sumir: acaba após 3 s.
+  - Números medidos em vídeos reais: `docs/devblog/2026-12-23-explosao.md`.
 - `size` escala por Froude (o tempo vai com a raiz do tamanho): fogo pequeno é rápido, grande é lento. O mesmo perfil tem de
   parecer igual a 20, 60, 145 e 400 fps.
 - Vento: `AnyFireServer.wind` somado aos nós `AnyFireWind` (`wind_at`).
 - **O que custa caro não é só o fluido, são as luzes.** O Godot redesenha o mapa de sombra quando a luz se mexe, e refaz os
   pares luz-objeto de tudo em volta; quem tem `TIME` e `discard` no material redesenha todo quadro. Por isso a luz de fogo parado
   anda a cada 0,05 s (com sombra) ou 0,12 s (cartão), e cartão longe da câmera é cuidado um quadro em três (`_may_rest`).
+- **No Mobile e no Compatibility cada malha recebe só 8 luzes pontuais**: as mais próximas do centro dela, mesmo com energia zero
+  (medido). Luz sem uso fica `visible = false`, e perto de uma explosão as pequenas se apagam (`AnyFireServer.outshone`). Mexeu em
+  luz, olhe o chão nos três renderizadores.
 - No editor `VisibleOnScreenNotifier3D.is_on_screen()` é sempre falso: `_on_screen()` testa o tronco da câmera do editor.
 - As rampas de corpo negro ficam num cache estático (`AnyFireProfile._ramps`), limpo quando o servidor sai da árvore.
 - **Objetos que queimam** (`AnyFireBurnable`): campo 3D de calor e combustível em volta da malha (`burn_step.glsl`), que alimenta
@@ -138,7 +151,10 @@ dragão; `--menu` força o menu).
 **Sem compute shader** (Compatibility, web): `AnyFireFallback` desenha chamas de ruído e `AnyFireBurnSpots` queima o objeto na
 CPU com 24 a 40 pontos, com os mesmos sinais, luzes, fagulhas e sons; não há fumaça simulada. Esse renderizador espera sRGB em
 `ALBEDO`/`EMISSION` (`OUTPUT_IS_SRGB`): use `to_srgb` de `anyfire_output.gdshaderinc`. O ritmo da queima foi acertado contra o
-simulado (`SPREAD`). Teste com `--rendering-method gl_compatibility --disable-vsync` (OpenGL não tem mailbox, e com vsync comum
+simulado (`SPREAD`). A bola da explosão são 96 tufos (`AnyFireBlast.ball`). Ali, material translúcido com luz é redesenhado
+somando uma vez por luz com sombra (vira branco): os tufos são `unshaded` e recebem sol e fogo por uniform. As luzes com sombra
+somam em sRGB, então só uma explosão por vez faz sombra. Chão de um quadrado só com 200 m ou mais não recebe a sombra das luzes
+pontuais: subdivida o plano (as cenas usam 8×8). Teste com `--rendering-method gl_compatibility --disable-vsync` (OpenGL não tem mailbox, e com vsync comum
 este notebook cai para ~10 fps).
 
 **Ao mexer**
@@ -157,7 +173,11 @@ este notebook cai para ~10 fps).
 - Mexeu no que acende os objetos? `tools/anyfire/contato.gd` mede em quanto tempo uma caixa pega fogo conforme a distância
   (`-- torch 1`, `-- vizinhas`): 3D, 2D e Compatibility têm de concordar.
 - Mexeu na API do addon (`AnyFire`, `AnyFireBurnable`, explosão, projétil)? Rode `tools/anyfire/api.gd` nos três renderizadores
-  (comandos no topo dele): chama cada função no `_ready()` e antes de o nó entrar na árvore, e diz OK ou FALHOU.
+  (comandos no topo dele): chama cada função no `_ready()` e antes de o nó entrar na árvore, e diz OK ou FALHOU. Num projeto
+  vazio o vsync é o comum, e o teste falha por lentidão: use `--disable-vsync --max-fps 60`.
+- Mexeu na explosão? `tools/anyfire/explosao.gd` detona com passo fixo e grava uma folha nos instantes pedidos
+  (`--fixed-fps 60 ... --times=0.05,0.2,0.5,1.2,2.6 --sheet=5`, `--noite`, `--y=<altura>`, `--set=`, `--exp=`, `--profile-ms`).
+  Olhe também a câmera lenta e os três renderizadores. As imagens das partículas saem de `tools/anyfire/sprites.py`.
 - Cenas: `scenes/anyfire/*.tscn`, scripts em `scripts/demos/`. Argumentos no topo de `fire_demo.gd` (`--auto --shot= --profile=
   --lentos= --sem= --sombras= --filtro=`). `cem_tochas` usa o filtro de sombra mais barato.
 - Mouse e teclado simulados em qualquer cena: `--input="1:move:0.5,0.5; 1.2:click; 2:sclick:0.4,0.6; 3:shot:<png>; 4:quit"`
@@ -170,7 +190,8 @@ este notebook cai para ~10 fps).
   `tools/modelos/glb_externo.py` (tira as texturas de dentro do GLB) e `tools/modelos/texturas_import.py` (compressão de vídeo),
   e então `--import`.
 - Sons: `python tools/anyfire/sons.py` (síntese pura; o cabeçalho conta o que funcionou). Mudou um som, ouça.
-- Imagens: `tools/cenas/miniaturas.sh` (menu e README), `folha_prefabs.sh`, `filme.sh` (animação do README).
+- Imagens: `tools/cenas/miniaturas.sh` (menu e README), `folha_prefabs.sh`, `filme.sh` (animação do README). Os três aceitam nomes
+  para refazer só uma parte; explosão e bola variam a cada execução: tire algumas e escolha.
 - Textos: `python tools/i18n/conferir.py` acusa texto sem tradução.
 
 ## Regras para o Claude

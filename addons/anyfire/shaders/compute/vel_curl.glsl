@@ -1,7 +1,7 @@
 #[compute]
 #version 450
 
-// Vorticity at the cell centres, from the staggered velocity: xyz vector, w length.
+// Vorticity at the cell centres, from the staggered velocity of the last step: xyz vector, w length.
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 
 layout(set = 0, binding = 1) uniform sampler3D vel_tex;
@@ -29,6 +29,6 @@ void main() {
 	vec3 dx = centre(c + ivec3(1, 0, 0)) - centre(c - ivec3(1, 0, 0));
 	vec3 dy = centre(c + ivec3(0, 1, 0)) - centre(c - ivec3(0, 1, 0));
 	vec3 dz = centre(c + ivec3(0, 0, 1)) - centre(c - ivec3(0, 0, 1));
-	vec3 w = vec3(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x) / (4.0 * CELL);
+	vec3 w = vec3(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x) / (4.0 * PREV_CELL);
 	imageStore(dst, c, vec4(w, length(w)));
 }

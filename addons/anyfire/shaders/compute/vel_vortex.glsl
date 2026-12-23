@@ -20,5 +20,5 @@ void main() {
 		LOAD(curl_tex, min(c + ivec3(0, 1, 0), top)).w - LOAD(curl_tex, max(c - ivec3(0, 1, 0), ivec3(0))).w,
 		LOAD(curl_tex, min(c + ivec3(0, 0, 1), top)).w - LOAD(curl_tex, max(c - ivec3(0, 0, 1), ivec3(0))).w);
 	vec3 n = g / max(length(g), 1e-4);
-	imageStore(dst, c, vec4(cross(n, w.xyz) * P.motion.w * CELL * 2.0, 0.0));
+	imageStore(dst, c, vec4(cross(n, w.xyz) * P.motion.w * PREV_CELL * 2.0, 0.0));
 }

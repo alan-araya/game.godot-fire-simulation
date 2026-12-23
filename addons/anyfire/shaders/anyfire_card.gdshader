@@ -113,4 +113,5 @@ void fragment() {
 	}
 	ALBEDO = color;
 	ALPHA = alpha;
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e6);      // no decals on it
 }

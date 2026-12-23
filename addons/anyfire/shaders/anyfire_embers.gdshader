@@ -43,4 +43,5 @@ void fragment() {
 	if (falloff > 0.0) hot *= exp(-distance(world_pos, centre) / falloff);
 	hot *= energy * strength;
 	ALBEDO = OUTPUT_IS_SRGB ? to_srgb(to_linear(color) * hot) : color * hot;
+	LIGHT_VERTEX = vec3(0.0, 0.0, 1e6);      // no decals on it
 }

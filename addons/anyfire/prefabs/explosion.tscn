@@ -8,6 +8,7 @@
 [ext_resource type="AudioStream" path="res://addons/anyfire/sounds/explosion_2.wav" id="6_mpl0u"]
 [ext_resource type="AudioStream" path="res://addons/anyfire/sounds/explosion_3.wav" id="7_fw2ar"]
 [ext_resource type="Texture2D" path="res://addons/anyfire/props/scorch.png" id="8_i6n58"]
+[ext_resource type="Shader" path="res://addons/anyfire/shaders/anyfire_scorch.gdshader" id="9_sc0rc"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k0v6e"]
 render_priority = 0
@@ -23,6 +24,13 @@ streams_count = 3
 stream_0/stream = ExtResource("5_0me6c")
 stream_1/stream = ExtResource("6_mpl0u")
 stream_2/stream = ExtResource("7_fw2ar")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sc0rc"]
+render_priority = -10
+shader = ExtResource("9_sc0rc")
+shader_parameter/mark = ExtResource("8_i6n58")
+
+[sub_resource type="BoxMesh" id="BoxMesh_sc0rc"]
 
 [node name="Explosion" type="Node3D" unique_id=237749687]
 script = ExtResource("1_tk0uh")
@@ -49,9 +57,8 @@ max_db = 0.0
 max_distance = 260.0
 attenuation_filter_cutoff_hz = 6000.0
 
-[node name="Scorch" type="Decal" parent="." unique_id=1309863453]
+[node name="Scorch" type="MeshInstance3D" parent="." unique_id=1309863453]
 visible = false
-size = Vector3(4.6, 1.2, 4.6)
-texture_albedo = ExtResource("8_i6n58")
-upper_fade = 0.6
-lower_fade = 0.6
+material_override = SubResource("ShaderMaterial_sc0rc")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_sc0rc")

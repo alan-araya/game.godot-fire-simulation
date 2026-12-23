@@ -25,6 +25,8 @@ var velocity := Texture3DRD.new()
 ## Last statistics read back, 8 floats per slab (see light_stats.glsl).
 var stats := PackedFloat32Array()
 var stats_serial := 0
+## Where the box was when they were measured.
+var stats_frame := Transform3D.IDENTITY
 
 var _tex: Array[RID] = []
 var _params: RID
@@ -137,7 +139,7 @@ func _bind_field(field: RID) -> void:
 
 ## Render thread: one step. `params` mirrors vol_common.glslinc. `last`: the one that will be
 ## drawn this frame. `slabs` > 0 also reads the light statistics back.
-func step(params: PackedByteArray, iterations: int, last: bool, sun: bool, slabs: int, field: RID) -> void:
+func step(params: PackedByteArray, iterations: int, last: bool, sun: bool, slabs: int, field: RID, frame: Transform3D) -> void:
 	if not ready:
 		create()
 		if not ready:
@@ -168,15 +170,16 @@ func step(params: PackedByteArray, iterations: int, last: bool, sun: bool, slabs
 		(_passes.stats as AnyFireGpu.Pass).groups = Vector3i(slabs, 1, 1)
 		gpu.run(_passes.stats)
 		_pending = true
-		rd.buffer_get_data_async(_stats, _on_stats.bind(_epoch))
+		rd.buffer_get_data_async(_stats, _on_stats.bind(_epoch, frame))
 	rd.capture_timestamp("anyfire:volume_end")
 
 
-func _on_stats(bytes: PackedByteArray, epoch: int) -> void:
+func _on_stats(bytes: PackedByteArray, epoch: int, frame: Transform3D) -> void:
 	_pending = false
 	if epoch != _epoch:
 		return
 	stats = bytes.to_float32_array()
+	stats_frame = frame
 	stats_serial += 1
 
 
