@@ -1,17 +1,19 @@
-# A Física por trás de Project Dracarys
+# A Física por trás do AnyFire
 
 **Como simular fogo em GPU no Godot com altíssimo nível de fidelidade e realismo**
 
 *[English version](PHYSICS.md) · [PDF](FISICA.pdf)*
 
-> O Project Dracarys nasceu de um projeto Web do mesmo autor:
+> O AnyFire nasceu de um projeto Web do mesmo autor:
 > **[Dracarys em three.js + WebGPU](https://github.com/alan-araya/ai.fable5_2.fire-simulation)**.
-> Este porte para o Godot segue o solver, as constantes e a cena de lá, etapa por etapa, e
-> acrescenta a grade escalonada, a sombra por ray tracing e o pós-processamento de cinema.
+> A [cena Dracarys](DRACARYS.pt-BR.md), o porte dele para o Godot, segue o solver, as constantes e a
+> cena de lá, etapa por etapa, e acrescenta a grade escalonada, a sombra por ray tracing e o
+> pós-processamento de cinema. Os números e os prints abaixo são dessa cena; os fogos do
+> [addon](../addons/anyfire/README.md) rodam a mesma física em caixas pequenas.
 
 ![O dragão cuspindo fogo no preset inferno](media/inferno-perfil.png)
 
-O fogo do Project Dracarys não é um vídeo nem uma animação pronta. É **ar quente simulado**
+O fogo do AnyFire não é um vídeo nem uma animação pronta. É **ar quente simulado**
 com equações usadas para estudar escoamentos. A tela mostra o resultado dessas contas.
 
 Cada quadro resolve, ao mesmo tempo:

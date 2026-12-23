@@ -1,0 +1,17 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/concrete_albedo.png" id="1_hodk4"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/concrete_normal.png" id="2_ea2oc"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/concrete_orm.png" id="3_duwn0"]
+
+[resource]
+albedo_color = Color(0.2, 0.2, 0.215, 1)
+albedo_texture = ExtResource("1_hodk4")
+orm_texture = ExtResource("3_duwn0")
+normal_enabled = true
+normal_scale = 0.3
+normal_texture = ExtResource("2_ea2oc")
+uv1_scale = Vector3(1.1111112, 1.1111112, 1.1111112)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

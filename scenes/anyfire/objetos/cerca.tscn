@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/fence/fence.glb" id="1_mmshi"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_kefrh"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_x8axq"]
+
+[node name="Cerca" type="Node3D" unique_id=7011407]
+
+[node name="Modelo" parent="." unique_id=1365088161 instance=ExtResource("1_mmshi")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=1871781614]
+script = ExtResource("2_kefrh")
+profile = ExtResource("3_x8axq")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray()
+spread_speed = 0.12
+burn_time = 26.0
+flame_room = Vector2(1.5, 2.6)
+char_size = 0.045

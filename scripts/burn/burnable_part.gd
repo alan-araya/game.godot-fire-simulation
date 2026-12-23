@@ -15,7 +15,7 @@ extends Node3D
 
 ## Faixas de temperatura da parte, de fria a em chamas.
 enum HeatState { COLD, WARM, HOT, VERY_HOT, SCORCHING, BURNING }
-const STATE_NAMES: Array[String] = ["frio", "morno", "quente", "muito quente", "pelando", "em chamas"]
+const STATE_NAMES: Array[String] = ["cold", "warm", "hot", "very hot", "scorching", "on fire"]
 ## °C a partir dos quais a parte entra em cada faixa (a de "em chamas" é a queima, não a temperatura).
 const STATE_CELSIUS: Array[float] = [-INF, 45.0, 85.0, 130.0, 185.0]
 ## Para voltar a uma faixa mais fria a parte tem de esfriar isto abaixo do limite (sem piscar

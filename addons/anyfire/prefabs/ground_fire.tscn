@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="1_os5yp"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/ground_fire.tres" id="2_5tvqf"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/brush_loop.wav" id="3_2oah4"]
+
+[node name="GroundFire" type="Node3D" unique_id=1564592106]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1757246787]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+script = ExtResource("1_os5yp")
+profile = ExtResource("2_5tvqf")
+floor_enabled = true
+floor_offset = -0.04
+loop_sound = ExtResource("3_2oah4")
+volume_distance = 14.0

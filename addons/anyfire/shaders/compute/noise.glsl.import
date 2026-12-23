@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://kre86eiujvkp"
+path="res://.godot/imported/noise.glsl-b5207aab46f3588241c8d4a02b322390.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/noise.glsl"
+dest_files=["res://.godot/imported/noise.glsl-b5207aab46f3588241c8d4a02b322390.res"]
+
+[params]
+

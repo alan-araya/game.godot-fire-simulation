@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_projectile.gd" id="1_57yr8"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/explosion.tscn" id="2_7vvrq"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="3_2xi3k"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/fireball.tres" id="4_41mx8"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/fireball_loop.wav" id="5_5tsng"]
+
+[node name="Fireball" type="Node3D" unique_id=300451711]
+script = ExtResource("1_57yr8")
+impact = ExtResource("2_7vvrq")
+
+[node name="Fire" type="Node3D" parent="." unique_id=1666211050]
+script = ExtResource("3_2xi3k")
+profile = ExtResource("4_41mx8")
+mode = 1
+loop_sound = ExtResource("5_5tsng")

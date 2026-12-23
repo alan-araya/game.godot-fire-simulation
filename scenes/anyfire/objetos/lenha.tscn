@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/woodpile/woodpile.glb" id="1_8uvtt"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_0vxip"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_xbs01"]
+
+[node name="Lenha" type="Node3D" unique_id=1917981462]
+
+[node name="Modelo" parent="." unique_id=1132916270 instance=ExtResource("1_8uvtt")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=548998996]
+script = ExtResource("2_0vxip")
+profile = ExtResource("3_xbs01")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray()
+spread_speed = 0.1
+burn_time = 45.0
+flame_room = Vector2(1.9, 3)
+char_size = 0.05

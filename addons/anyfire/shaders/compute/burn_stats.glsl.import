@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dvxhuapp0vjlq"
+path="res://.godot/imported/burn_stats.glsl-0a8d1eebf91bd4295f8752f43bca8120.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/burn_stats.glsl"
+dest_files=["res://.godot/imported/burn_stats.glsl-0a8d1eebf91bd4295f8752f43bca8120.res"]
+
+[params]
+

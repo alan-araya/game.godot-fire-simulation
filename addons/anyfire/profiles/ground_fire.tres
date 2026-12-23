@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="AnyFireProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+volume_size = Vector3(4.0, 2.0, 1.6)
+detail = 144
+volume_anchor = Vector3(0.5, 0.03, 0.5)
+shape = 2
+emitter_size = Vector3(1.6, 0.05, 0.22)
+fuel = 0.85
+temperature = 0.68
+velocity = Vector3(0, 0.4, 0)
+push = 0.1
+noise_amount = 1.6
+noise_scale = 0.22
+noise_speed = 0.35
+softness = 0.09
+attack = 1.0
+release = 0.8
+burn_rate = 3.4
+heat = 1.1
+cooling = 2.2
+radiation = 0.35
+smoke_yield = 1.6
+smoke_fade = 0.5
+buoyancy = 10.0
+turbulence = 16.0
+eddy_size = 0.35
+eddy_speed = 1.1
+vorticity = 8.0
+sway = 3.0
+sway_speed = 0.9
+fine_swirl = 1.4
+expansion = 0.8
+brightness = 3.2
+flame_density = 11.0
+smoke_density = 4.5
+smoke_color = Color(0.36, 0.34, 0.32, 1)
+smoke_glow = 1.3
+hold_hue = 0.07
+light_energy = 0.05
+light_range = 10.0
+light_count = 2
+sparks = 60.0
+spark_life = 2.2
+spark_size = 0.006
+spark_speed = 1.4
+card_height = 2.4
+card_anchor = 0.04
+card_depth = 0.35
+light_max = 6

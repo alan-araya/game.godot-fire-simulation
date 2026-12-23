@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/brazier/brazier.glb" id="1_774v1"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_asyha"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/brazier.tres" id="3_pqafy"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/campfire_loop.wav" id="4_2rga2"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_embers.gd" id="5_d3lwj"]
+
+[node name="Brazier" type="Node3D" unique_id=1835227210]
+
+[node name="Model" parent="." unique_id=87891385 instance=ExtResource("1_774v1")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=159581468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.93, 0)
+script = ExtResource("2_asyha")
+profile = ExtResource("3_pqafy")
+loop_sound = ExtResource("4_2rga2")
+sound_db = -4.0
+volume_distance = 9.0
+
+[node name="Embers" type="Node" parent="." unique_id=553428713 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("5_d3lwj")
+fire = NodePath("../Fire")
+meshes = [NodePath("../Model/Coals")]
+energy = 5.0
+coverage = 0.62
+
+[editable path="Model"]

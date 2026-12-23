@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://b7etnntpn7u7l"
+path="res://.godot/imported/vel_vortex.glsl-f3a66887cfab1c31c4c37696dcaef6eb.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_vortex.glsl"
+dest_files=["res://.godot/imported/vel_vortex.glsl-f3a66887cfab1c31c4c37696dcaef6eb.res"]
+
+[params]
+

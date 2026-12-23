@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/dead_tree/dead_tree.glb" id="1_yc22o"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_7t8oj"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_v6mov"]
+
+[node name="ArvoreSeca" type="Node3D" unique_id=978041764]
+
+[node name="Modelo" parent="." unique_id=459734138 instance=ExtResource("1_yc22o")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=1782222631]
+script = ExtResource("2_7t8oj")
+profile = ExtResource("3_v6mov")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray()
+field_detail = 64
+spread_speed = 0.28
+burn_time = 30.0
+flame_room = Vector2(1.5, 1.9)
+flame_scale = 0.55

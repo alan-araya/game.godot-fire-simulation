@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/tocha.gd" id="1_v1i2j"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/estudio.tres" id="2_pclmw"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_tti4m"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_dirt.tres" id="4_m5fkd"]
+[ext_resource type="Material" path="res://assets/materials/corredor/parede.tres" id="5_jpo0n"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/hand_torch.tscn" id="6_02gek"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_0j733"]
+size = Vector2(40, 40)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_mhr87"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_rfk07"]
+size = Vector3(12, 5, 0.4)
+
+[node name="Tocha" type="Node3D" unique_id=1428360893]
+script = ExtResource("1_v1i2j")
+id = "tocha"
+title = "Hand torch"
+text = "The same torch, simulated twice: a 3D volume and a 2D fluid on a card that faces the camera. Both have inertia, so the flame trails behind."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1259578945]
+environment = ExtResource("2_pclmw")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=489588713]
+transform = Transform3D(1, 0, 0, 0, 0.99997354, 0.007272528, 0, -0.007272528, 0.99997354, 0, 1.62, 2.75)
+h_offset = -0.22
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_tti4m")
+target = Vector3(0, 1.6, 0)
+min_distance = 0.7
+max_distance = 6.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=209713593]
+material_override = ExtResource("4_m5fkd")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_0j733")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=1890896765]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=2057765717]
+shape = SubResource("WorldBoundaryShape3D_mhr87")
+
+[node name="Preenchimento" type="DirectionalLight3D" parent="." unique_id=1308358443]
+transform = Transform3D(0.9135454, -0.21553758, 0.34493223, 0, 0.8480481, 0.52991927, -0.40673664, -0.48410532, 0.77473044, 0, 8, 0)
+light_color = Color(0.6627451, 0.72156864, 0.9019608, 1)
+light_energy = 0.1
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Parede" type="MeshInstance3D" parent="." unique_id=1718482637]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -2.4)
+material_override = ExtResource("5_jpo0n")
+mesh = SubResource("BoxMesh_rfk07")
+
+[node name="Mao3D" type="Node3D" parent="." unique_id=517731294]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.2, 0)
+
+[node name="Tocha" parent="Mao3D" unique_id=287841215 instance=ExtResource("6_02gek")]
+
+[node name="Mao2D" type="Node3D" parent="." unique_id=2009378721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.2, 0)
+
+[node name="Tocha" parent="Mao2D" unique_id=1622297998 instance=ExtResource("6_02gek")]

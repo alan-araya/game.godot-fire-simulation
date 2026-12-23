@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://jmxxa2vkpvhm"
+path="res://.godot/imported/gas_forward.glsl-bda3fb1175619ac98bac720a5daf09b4.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/gas_forward.glsl"
+dest_files=["res://.godot/imported/gas_forward.glsl-bda3fb1175619ac98bac720a5daf09b4.res"]
+
+[params]
+

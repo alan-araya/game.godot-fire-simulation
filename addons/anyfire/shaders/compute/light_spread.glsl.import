@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bvbd8bbw0ip5q"
+path="res://.godot/imported/light_spread.glsl-4ac9f2dee96622bd6c7a6bd994b91efc.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/light_spread.glsl"
+dest_files=["res://.godot/imported/light_spread.glsl-4ac9f2dee96622bd6c7a6bd994b91efc.res"]
+
+[params]
+

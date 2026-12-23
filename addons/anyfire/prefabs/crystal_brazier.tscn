@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/crystal_brazier/crystal_brazier.glb" id="1_tu5c7"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_h14l2"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/arcane.tres" id="3_jc7ip"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/arcane_loop.wav" id="4_ctp80"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_embers.gd" id="5_a74nr"]
+
+[node name="CrystalBrazier" type="Node3D" unique_id=2115306969]
+
+[node name="Model" parent="." unique_id=1681615092 instance=ExtResource("1_tu5c7")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1279665807]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 0)
+script = ExtResource("2_h14l2")
+profile = ExtResource("3_jc7ip")
+loop_sound = ExtResource("4_ctp80")
+volume_distance = 9.0
+
+[node name="Embers" type="Node" parent="." unique_id=2005141323 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("5_a74nr")
+fire = NodePath("../Fire")
+meshes = [NodePath("../Model/Runes")]
+color = Color(0.25, 0.6, 1, 1)
+energy = 2.4
+noise_size = 0.12
+noise_amount = 0.55
+coverage = 0.7
+speed = 0.35
+cool_time = 2.0
+
+[editable path="Model"]

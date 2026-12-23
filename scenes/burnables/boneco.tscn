@@ -33,7 +33,7 @@ rotatable = true
 
 [node name="Cabeca" type="Node3D" parent="." unique_id=2018276074]
 script = ExtResource("3_qkqfk")
-label = "cabeça"
+label = "head"
 
 [node name="Malha" type="MeshInstance3D" parent="Cabeca" unique_id=1991237768]
 mesh = ExtResource("4_mjibo")
@@ -43,77 +43,77 @@ mesh = ExtResource("5_k2slv")
 
 [node name="Tronco" type="Node3D" parent="." unique_id=1813941611]
 script = ExtResource("3_qkqfk")
-label = "tronco"
+label = "torso"
 
 [node name="Malha" type="MeshInstance3D" parent="Tronco" unique_id=1761787383]
 mesh = ExtResource("6_h728r")
 
 [node name="BracoE" type="Node3D" parent="." unique_id=1913930867]
 script = ExtResource("3_qkqfk")
-label = "braço esquerdo"
+label = "left upper arm"
 
 [node name="Malha" type="MeshInstance3D" parent="BracoE" unique_id=702685697]
 mesh = ExtResource("7_2jhie")
 
 [node name="AntebracoE" type="Node3D" parent="." unique_id=1342540877]
 script = ExtResource("3_qkqfk")
-label = "antebraço esquerdo"
+label = "left forearm"
 
 [node name="Malha" type="MeshInstance3D" parent="AntebracoE" unique_id=684741972]
 mesh = ExtResource("8_aku4t")
 
 [node name="BracoD" type="Node3D" parent="." unique_id=1319034687]
 script = ExtResource("3_qkqfk")
-label = "braço direito"
+label = "right upper arm"
 
 [node name="Malha" type="MeshInstance3D" parent="BracoD" unique_id=1373498400]
 mesh = ExtResource("9_v1k63")
 
 [node name="AntebracoD" type="Node3D" parent="." unique_id=462268163]
 script = ExtResource("3_qkqfk")
-label = "antebraço direito"
+label = "right forearm"
 
 [node name="Malha" type="MeshInstance3D" parent="AntebracoD" unique_id=459006911]
 mesh = ExtResource("10_dqnfl")
 
 [node name="CoxaE" type="Node3D" parent="." unique_id=1382039794]
 script = ExtResource("3_qkqfk")
-label = "coxa esquerda"
+label = "left thigh"
 
 [node name="Malha" type="MeshInstance3D" parent="CoxaE" unique_id=2091455403]
 mesh = ExtResource("11_ht1fy")
 
 [node name="CoxaD" type="Node3D" parent="." unique_id=1035276054]
 script = ExtResource("3_qkqfk")
-label = "coxa direita"
+label = "right thigh"
 
 [node name="Malha" type="MeshInstance3D" parent="CoxaD" unique_id=1432417525]
 mesh = ExtResource("12_hf70b")
 
 [node name="PanturrilhaE" type="Node3D" parent="." unique_id=178611029]
 script = ExtResource("3_qkqfk")
-label = "panturrilha esquerda"
+label = "left calf"
 
 [node name="Malha" type="MeshInstance3D" parent="PanturrilhaE" unique_id=858333051]
 mesh = ExtResource("13_ku0rk")
 
 [node name="PanturrilhaD" type="Node3D" parent="." unique_id=299466543]
 script = ExtResource("3_qkqfk")
-label = "panturrilha direita"
+label = "right calf"
 
 [node name="Malha" type="MeshInstance3D" parent="PanturrilhaD" unique_id=144904901]
 mesh = ExtResource("14_e3uxv")
 
 [node name="PeE" type="Node3D" parent="." unique_id=197121351]
 script = ExtResource("3_qkqfk")
-label = "pé esquerdo"
+label = "left foot"
 
 [node name="Malha" type="MeshInstance3D" parent="PeE" unique_id=2139656206]
 mesh = ExtResource("15_1v205")
 
 [node name="PeD" type="Node3D" parent="." unique_id=1295247137]
 script = ExtResource("3_qkqfk")
-label = "pé direito"
+label = "right foot"
 
 [node name="Malha" type="MeshInstance3D" parent="PeD" unique_id=1341059965]
 mesh = ExtResource("16_br2fu")
@@ -123,7 +123,7 @@ mesh = ExtResource("16_br2fu")
 [node name="Madeira" type="Node3D" parent="Escudo" unique_id=322081215]
 script = ExtResource("3_qkqfk")
 burn_material = ExtResource("17_do3lu")
-label = "escudo (madeira)"
+label = "shield (wood)"
 
 [node name="Malha" type="MeshInstance3D" parent="Escudo/Madeira" unique_id=605897184]
 mesh = ExtResource("18_hw481")
@@ -131,7 +131,7 @@ mesh = ExtResource("18_hw481")
 [node name="Ferro" type="Node3D" parent="Escudo" unique_id=1224673446]
 script = ExtResource("3_qkqfk")
 burn_material = ExtResource("19_kub83")
-label = "escudo (ferro)"
+label = "shield (iron)"
 
 [node name="Malha" type="MeshInstance3D" parent="Escudo/Ferro" unique_id=1306888592]
 mesh = ExtResource("20_5kd2r")

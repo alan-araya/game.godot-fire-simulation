@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/campfire/campfire.glb" id="1_uf2ua"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_6u13i"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/campfire.tres" id="3_upn3r"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/campfire_loop.wav" id="4_c0daq"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_embers.gd" id="5_cx803"]
+
+[node name="Campfire" type="Node3D" unique_id=1785193290]
+
+[node name="Model" parent="." unique_id=1155841282 instance=ExtResource("1_uf2ua")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1948559403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+script = ExtResource("2_6u13i")
+profile = ExtResource("3_upn3r")
+floor_enabled = true
+floor_offset = -0.12
+loop_sound = ExtResource("4_c0daq")
+volume_distance = 12.0
+
+[node name="Embers" type="Node" parent="." unique_id=1316175616 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("5_cx803")
+fire = NodePath("../Fire")
+meshes = [NodePath("../Model/Logs"), NodePath("../Model/Ash")]
+energy = 5.0
+noise_size = 0.06
+coverage = 0.42
+falloff = 0.3
+
+[editable path="Model"]

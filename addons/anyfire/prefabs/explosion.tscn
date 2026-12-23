@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_explosion.gd" id="1_tk0uh"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_0js4u"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/explosion.tres" id="3_tj0l4"]
+[ext_resource type="Shader" path="res://addons/anyfire/shaders/anyfire_shockwave.gdshader" id="4_8crru"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/explosion_1.wav" id="5_0me6c"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/explosion_2.wav" id="6_mpl0u"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/explosion_3.wav" id="7_fw2ar"]
+[ext_resource type="Texture2D" path="res://addons/anyfire/props/scorch.png" id="8_i6n58"]
+[ext_resource type="Shader" path="res://addons/anyfire/shaders/anyfire_scorch.gdshader" id="9_sc0rc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_k0v6e"]
+render_priority = 0
+shader = ExtResource("4_8crru")
+shader_parameter/strength = null
+
+[sub_resource type="SphereMesh" id="SphereMesh_dwvbl"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_bcayx"]
+streams_count = 3
+stream_0/stream = ExtResource("5_0me6c")
+stream_1/stream = ExtResource("6_mpl0u")
+stream_2/stream = ExtResource("7_fw2ar")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sc0rc"]
+render_priority = -10
+shader = ExtResource("9_sc0rc")
+shader_parameter/mark = ExtResource("8_i6n58")
+
+[sub_resource type="BoxMesh" id="BoxMesh_sc0rc"]
+
+[node name="Explosion" type="Node3D" unique_id=237749687]
+script = ExtResource("1_tk0uh")
+
+[node name="Fire" type="Node3D" parent="." unique_id=279661455]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+script = ExtResource("2_0js4u")
+profile = ExtResource("3_tj0l4")
+mode = 1
+emitting = false
+floor_enabled = true
+floor_offset = -0.35
+
+[node name="Shock" type="MeshInstance3D" parent="." unique_id=1876850584]
+visible = false
+material_override = SubResource("ShaderMaterial_k0v6e")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_dwvbl")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="." unique_id=1087583182]
+stream = SubResource("AudioStreamRandomizer_bcayx")
+unit_size = 14.0
+max_db = 0.0
+max_distance = 260.0
+attenuation_filter_cutoff_hz = 6000.0
+
+[node name="Scorch" type="MeshInstance3D" parent="." unique_id=1309863453]
+visible = false
+material_override = SubResource("ShaderMaterial_sc0rc")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_sc0rc")

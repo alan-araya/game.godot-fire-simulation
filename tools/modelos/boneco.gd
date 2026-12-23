@@ -31,18 +31,18 @@ const SHIELD_T := 0.035
 ## o outro só onde encostam (contact_conductance do material). As mãos (ponta dos antebraços)
 ## ficam a ~1,5 cm do verso do escudo e trocam calor com ele do mesmo jeito.
 var SEGMENTS := [
-	["Cabeca", "cabeça", Vector3(0.0, 1.55, 0.0), Vector3(-0.02, 1.76, 0.0), 0.1, 0.1, 0.82],
-	["Tronco", "tronco", Vector3(0.03, 0.9, 0.0), Vector3(0.02, 1.46, 0.0), 0.15, 0.17, 1.45],
-	["BracoE", "braço esquerdo", Vector3(0.02, 1.38, 0.25), Vector3(-0.12, 1.14, 0.25), 0.058, 0.05, 1.0],
-	["AntebracoE", "antebraço esquerdo", Vector3(-0.15, 1.15, 0.24), Vector3(-0.505, 1.28, 0.1), 0.048, 0.042, 1.0],
-	["BracoD", "braço direito", Vector3(0.02, 1.38, -0.25), Vector3(-0.08, 1.12, -0.28), 0.058, 0.05, 1.0],
-	["AntebracoD", "antebraço direito", Vector3(-0.11, 1.11, -0.27), Vector3(-0.5, 1.12, -0.15), 0.048, 0.042, 1.0],
-	["CoxaE", "coxa esquerda", Vector3(0.03, 0.9, 0.1), Vector3(-0.04, 0.5, 0.11), 0.085, 0.064, 1.0],
-	["CoxaD", "coxa direita", Vector3(0.03, 0.9, -0.1), Vector3(-0.04, 0.5, -0.11), 0.085, 0.064, 1.0],
-	["PanturrilhaE", "panturrilha esquerda", Vector3(-0.04, 0.47, 0.11), Vector3(0.02, 0.1, 0.11), 0.062, 0.045, 1.0],
-	["PanturrilhaD", "panturrilha direita", Vector3(-0.04, 0.47, -0.11), Vector3(0.02, 0.1, -0.11), 0.062, 0.045, 1.0],
-	["PeE", "pé esquerdo", Vector3(0.06, 0.05, 0.11), Vector3(-0.17, 0.045, 0.12), 0.05, 0.045, 1.15],
-	["PeD", "pé direito", Vector3(0.06, 0.05, -0.11), Vector3(-0.17, 0.045, -0.12), 0.05, 0.045, 1.15],
+	["Cabeca", "head", Vector3(0.0, 1.55, 0.0), Vector3(-0.02, 1.76, 0.0), 0.1, 0.1, 0.82],
+	["Tronco", "torso", Vector3(0.03, 0.9, 0.0), Vector3(0.02, 1.46, 0.0), 0.15, 0.17, 1.45],
+	["BracoE", "left upper arm", Vector3(0.02, 1.38, 0.25), Vector3(-0.12, 1.14, 0.25), 0.058, 0.05, 1.0],
+	["AntebracoE", "left forearm", Vector3(-0.15, 1.15, 0.24), Vector3(-0.505, 1.28, 0.1), 0.048, 0.042, 1.0],
+	["BracoD", "right upper arm", Vector3(0.02, 1.38, -0.25), Vector3(-0.08, 1.12, -0.28), 0.058, 0.05, 1.0],
+	["AntebracoD", "right forearm", Vector3(-0.11, 1.11, -0.27), Vector3(-0.5, 1.12, -0.15), 0.048, 0.042, 1.0],
+	["CoxaE", "left thigh", Vector3(0.03, 0.9, 0.1), Vector3(-0.04, 0.5, 0.11), 0.085, 0.064, 1.0],
+	["CoxaD", "right thigh", Vector3(0.03, 0.9, -0.1), Vector3(-0.04, 0.5, -0.11), 0.085, 0.064, 1.0],
+	["PanturrilhaE", "left calf", Vector3(-0.04, 0.47, 0.11), Vector3(0.02, 0.1, 0.11), 0.062, 0.045, 1.0],
+	["PanturrilhaD", "right calf", Vector3(-0.04, 0.47, -0.11), Vector3(0.02, 0.1, -0.11), 0.062, 0.045, 1.0],
+	["PeE", "left foot", Vector3(0.06, 0.05, 0.11), Vector3(-0.17, 0.045, 0.12), 0.05, 0.045, 1.15],
+	["PeD", "right foot", Vector3(0.06, 0.05, -0.11), Vector3(-0.17, 0.045, -0.12), 0.05, 0.045, 1.15],
 ]
 
 
@@ -104,8 +104,8 @@ func _build_scene(meshes: Dictionary) -> void:
 	shield.name = "Escudo"
 	root.add_child(shield)
 	shield.owner = root
-	_add_part(root, shield, "Madeira", "escudo (madeira)", load(MAT_MADEIRA), meshes["Madeira"])
-	_add_part(root, shield, "Ferro", "escudo (ferro)", load(MAT_FERRO), meshes["Ferro"])
+	_add_part(root, shield, "Madeira", "shield (wood)", load(MAT_MADEIRA), meshes["Madeira"])
+	_add_part(root, shield, "Ferro", "shield (iron)", load(MAT_FERRO), meshes["Ferro"])
 	# eventos do fogo: o modelo de quem recebe (troque o script pelo do seu jogo)
 	var receiver := BonecoFireReceiver.new()
 	receiver.name = "ReceptorFogo"

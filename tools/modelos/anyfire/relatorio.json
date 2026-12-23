@@ -1,0 +1,1023 @@
+{
+ "hand_torch": {
+  "arquivo": "addons/anyfire/props/hand_torch/hand_torch.glb",
+  "KB": 1845,
+  "objetos": {
+   "HandTorch": {
+    "tris": 9644,
+    "vertices": 9240,
+    "materiais": [
+     "Wood",
+     "Iron",
+     "Leather",
+     "TarCloth"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.085,
+     -0.16,
+     -0.074
+    ],
+    "max": [
+     0.082,
+     0.46,
+     0.073
+    ]
+   }
+  },
+  "triangulos": 9644,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "topo_do_bojo": [
+    0,
+    0.46,
+    0
+   ],
+   "centro_do_bojo": [
+    0,
+    0.385,
+    0
+   ],
+   "raio_do_bojo": 0.05,
+   "base_do_cabo": [
+    0,
+    -0.16,
+    0
+   ]
+  }
+ },
+ "campfire": {
+  "arquivo": "addons/anyfire/props/campfire/campfire.glb",
+  "KB": 2009,
+  "objetos": {
+   "Ash": {
+    "tris": 3156,
+    "vertices": 2936,
+    "materiais": [
+     "Ash",
+     "Charcoal"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.535,
+     0.002,
+     -0.537
+    ],
+    "max": [
+     0.536,
+     0.072,
+     0.531
+    ]
+   },
+   "Logs": {
+    "tris": 2134,
+    "vertices": 1569,
+    "materiais": [
+     "Firewood"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.334,
+     -0.019,
+     -0.367
+    ],
+    "max": [
+     0.367,
+     0.51,
+     0.36
+    ]
+   },
+   "Stones": {
+    "tris": 4730,
+    "vertices": 4277,
+    "materiais": [
+     "Stone"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.612,
+     -0.004,
+     -0.653
+    ],
+    "max": [
+     0.647,
+     0.168,
+     0.63
+    ]
+   }
+  },
+  "triangulos": 10020,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "centro_da_cama_de_cinza": [
+    0,
+    0.05,
+    0
+   ],
+   "topo_da_lenha": [
+    0,
+    0.47,
+    0
+   ],
+   "raio_da_brasa": 0.3
+  }
+ },
+ "brazier": {
+  "arquivo": "addons/anyfire/props/brazier/brazier.glb",
+  "KB": 1922,
+  "objetos": {
+   "Coals": {
+    "tris": 4476,
+    "vertices": 6293,
+    "materiais": [
+     "Ash",
+     "Coal"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.281,
+     0.815,
+     -0.281
+    ],
+    "max": [
+     0.292,
+     0.94,
+     0.3
+    ]
+   },
+   "Iron": {
+    "tris": 7492,
+    "vertices": 7784,
+    "materiais": [
+     "Iron"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.357,
+     0.001,
+     -0.33
+    ],
+    "max": [
+     0.357,
+     0.95,
+     0.409
+    ]
+   }
+  },
+  "triangulos": 11968,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "topo_do_carvao": [
+    0,
+    0.93,
+    0
+   ],
+   "raio_do_carvao": 0.27,
+   "borda": [
+    0,
+    0.9,
+    0
+   ]
+  }
+ },
+ "candles": {
+  "arquivo": "addons/anyfire/props/candles/candles.glb",
+  "KB": 1122,
+  "objetos": {
+   "CandleMid": {
+    "tris": 3746,
+    "vertices": 2381,
+    "materiais": [
+     "Wax",
+     "Wick",
+     "Brass"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.055,
+     0.0,
+     -0.055
+    ],
+    "max": [
+     0.055,
+     0.13,
+     0.075
+    ]
+   },
+   "CandleShort": {
+    "tris": 2854,
+    "vertices": 1878,
+    "materiais": [
+     "Wax",
+     "Wick",
+     "Brass"
+    ],
+    "origem": [
+     0.12,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     0.063,
+     0.0,
+     -0.057
+    ],
+    "max": [
+     0.177,
+     0.07,
+     0.057
+    ]
+   },
+   "CandleTall": {
+    "tris": 4682,
+    "vertices": 2870,
+    "materiais": [
+     "Wax",
+     "Wick",
+     "Brass"
+    ],
+    "origem": [
+     -0.12,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.173,
+     0.0,
+     -0.053
+    ],
+    "max": [
+     -0.055,
+     0.2,
+     0.053
+    ]
+   }
+  },
+  "triangulos": 11282,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "pavio_CandleTall": [
+    -0.1178,
+    0.2,
+    -0.0012
+   ],
+   "pavio_local_CandleTall": [
+    0.0022,
+    0.2,
+    -0.0012
+   ],
+   "pavio_CandleMid": [
+    0.0022,
+    0.13,
+    -0.0012
+   ],
+   "pavio_local_CandleMid": [
+    0.0022,
+    0.13,
+    -0.0012
+   ],
+   "pavio_CandleShort": [
+    0.1178,
+    0.07,
+    -0.0012
+   ],
+   "pavio_local_CandleShort": [
+    -0.0022,
+    0.07,
+    -0.0012
+   ]
+  }
+ },
+ "explosive_barrel": {
+  "arquivo": "addons/anyfire/props/explosive_barrel/explosive_barrel.glb",
+  "KB": 811,
+  "objetos": {
+   "Barrel": {
+    "tris": 6952,
+    "vertices": 4556,
+    "materiais": [
+     "BarrelSteel"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.29,
+     0.0,
+     -0.291
+    ],
+    "max": [
+     0.29,
+     0.88,
+     0.291
+    ]
+   }
+  },
+  "triangulos": 6952,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "centro": [
+    0,
+    0.44,
+    0
+   ],
+   "bujao": [
+    0.12,
+    0.875,
+    -0.1512
+   ],
+   "raio": 0.29,
+   "altura": 0.88
+  }
+ },
+ "barrel_debris": {
+  "arquivo": "addons/anyfire/props/explosive_barrel/barrel_debris.glb",
+  "KB": 1628,
+  "objetos": {
+   "Piece0": {
+    "tris": 1116,
+    "vertices": 1075,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     0.2156,
+     0.7088,
+     -0.1166
+    ],
+    "tem_uv": true,
+    "min": [
+     0.095,
+     0.436,
+     -0.273
+    ],
+    "max": [
+     0.299,
+     0.888,
+     0.066
+    ]
+   },
+   "Piece1": {
+    "tris": 1064,
+    "vertices": 1143,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     -0.0473,
+     0.6824,
+     -0.2792
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.253,
+     0.393,
+     -0.342
+    ],
+    "max": [
+     0.142,
+     0.9,
+     -0.214
+    ]
+   },
+   "Piece2": {
+    "tris": 1160,
+    "vertices": 1150,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     -0.2354,
+     0.7247,
+     -0.0298
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.286,
+     0.434,
+     -0.24
+    ],
+    "max": [
+     -0.15,
+     0.891,
+     0.19
+    ]
+   },
+   "Piece3": {
+    "tris": 1052,
+    "vertices": 1018,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     -0.0994,
+     0.6872,
+     0.2257
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.281,
+     0.431,
+     0.118
+    ],
+    "max": [
+     0.113,
+     0.889,
+     0.309
+    ]
+   },
+   "Piece4": {
+    "tris": 1064,
+    "vertices": 917,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     0.1969,
+     0.722,
+     0.194
+    ],
+    "tem_uv": true,
+    "min": [
+     0.036,
+     0.466,
+     0.057
+    ],
+    "max": [
+     0.332,
+     0.896,
+     0.323
+    ]
+   },
+   "Piece5": {
+    "tris": 1364,
+    "vertices": 1172,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     0.1923,
+     0.1933,
+     -0.1944
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.018,
+     0.006,
+     -0.367
+    ],
+    "max": [
+     0.362,
+     0.478,
+     0.031
+    ]
+   },
+   "Piece6": {
+    "tris": 1280,
+    "vertices": 1077,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     -0.2035,
+     0.1804,
+     -0.18
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.347,
+     0.005,
+     -0.345
+    ],
+    "max": [
+     0.003,
+     0.49,
+     0.014
+    ]
+   },
+   "Piece7": {
+    "tris": 1220,
+    "vertices": 950,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     -0.1944,
+     0.2028,
+     0.1931
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.355,
+     0.006,
+     0.019
+    ],
+    "max": [
+     -0.032,
+     0.5,
+     0.351
+    ]
+   },
+   "Piece8": {
+    "tris": 1320,
+    "vertices": 1119,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     0.1789,
+     0.1855,
+     0.2001
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.032,
+     0.006,
+     -0.0
+    ],
+    "max": [
+     0.337,
+     0.477,
+     0.329
+    ]
+   },
+   "Piece9": {
+    "tris": 1340,
+    "vertices": 808,
+    "materiais": [
+     "BarrelSteel",
+     "BurntSteel"
+    ],
+    "origem": [
+     0.0,
+     0.8737,
+     -0.0001
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.254,
+     0.853,
+     -0.255
+    ],
+    "max": [
+     0.249,
+     0.934,
+     0.251
+    ]
+   }
+  },
+  "triangulos": 11980,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "Piece0": [
+    0.2156,
+    0.7088,
+    -0.1166
+   ],
+   "Piece1": [
+    -0.0473,
+    0.6824,
+    -0.2792
+   ],
+   "Piece2": [
+    -0.2354,
+    0.7247,
+    -0.0298
+   ],
+   "Piece3": [
+    -0.0994,
+    0.6872,
+    0.2257
+   ],
+   "Piece4": [
+    0.1969,
+    0.722,
+    0.194
+   ],
+   "Piece5": [
+    0.1923,
+    0.1933,
+    -0.1944
+   ],
+   "Piece6": [
+    -0.2035,
+    0.1804,
+    -0.18
+   ],
+   "Piece7": [
+    -0.1944,
+    0.2028,
+    0.1931
+   ],
+   "Piece8": [
+    0.1789,
+    0.1855,
+    0.2001
+   ],
+   "Piece9": [
+    0.0,
+    0.8737,
+    -0.0001
+   ]
+  }
+ },
+ "fire_barrel": {
+  "arquivo": "addons/anyfire/props/fire_barrel/fire_barrel.glb",
+  "KB": 1535,
+  "objetos": {
+   "Drum": {
+    "tris": 8012,
+    "vertices": 5962,
+    "materiais": [
+     "RustySteel"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.295,
+     0.0,
+     -0.29
+    ],
+    "max": [
+     0.296,
+     0.887,
+     0.291
+    ]
+   },
+   "Wood": {
+    "tris": 2612,
+    "vertices": 2510,
+    "materiais": [
+     "Ash",
+     "Charcoal",
+     "Firewood"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.269,
+     0.461,
+     -0.269
+    ],
+    "max": [
+     0.269,
+     1.031,
+     0.269
+    ]
+   }
+  },
+  "triangulos": 10624,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "cama_de_cinza": [
+    0,
+    0.54,
+    0
+   ],
+   "borda": [
+    0,
+    0.88,
+    0
+   ],
+   "raio_interno": 0.277
+  }
+ },
+ "crystal_brazier": {
+  "arquivo": "addons/anyfire/props/crystal_brazier/crystal_brazier.glb",
+  "KB": 2021,
+  "objetos": {
+   "Runes": {
+    "tris": 2592,
+    "vertices": 4028,
+    "materiais": [
+     "Runes"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.299,
+     0.262,
+     -0.296
+    ],
+    "max": [
+     0.298,
+     0.977,
+     0.298
+    ]
+   },
+   "Stone": {
+    "tris": 5762,
+    "vertices": 7143,
+    "materiais": [
+     "CarvedStone"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.303,
+     0.0,
+     -0.3
+    ],
+    "max": [
+     0.301,
+     1.001,
+     0.302
+    ]
+   }
+  },
+  "triangulos": 8354,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "fundo_da_bacia": [
+    0,
+    0.904,
+    0
+   ],
+   "borda": [
+    0,
+    1.0,
+    0
+   ],
+   "raio_da_bacia": 0.25
+  }
+ },
+ "flamethrower": {
+  "arquivo": "addons/anyfire/props/flamethrower/flamethrower.glb",
+  "KB": 1431,
+  "objetos": {
+   "Flamethrower": {
+    "tris": 9696,
+    "vertices": 9836,
+    "materiais": [
+     "Steel",
+     "PaintedSteel",
+     "Brass",
+     "RedKnob",
+     "Rubber",
+     "HotSteel"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.051,
+     -0.066,
+     -0.84
+    ],
+    "max": [
+     0.051,
+     0.139,
+     0.209
+    ]
+   }
+  },
+  "triangulos": 9696,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "boca_do_bocal": [
+    0,
+    0.078,
+    -0.84
+   ],
+   "raio_da_boca": 0.046,
+   "raio_externo": 0.051,
+   "ponta_do_piloto": [
+    0.0361,
+    0.0409,
+    -0.8196
+   ],
+   "empunhadura_da_frente": [
+    0,
+    -0.012,
+    -0.306
+   ]
+  }
+ },
+ "gas_burner": {
+  "arquivo": "addons/anyfire/props/gas_burner/gas_burner.glb",
+  "KB": 1043,
+  "objetos": {
+   "GasBurner": {
+    "tris": 6328,
+    "vertices": 6470,
+    "materiais": [
+     "Enamel",
+     "Rubber",
+     "Steel",
+     "CastIron",
+     "Brass",
+     "Knob"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.112,
+     0.0,
+     -0.153
+    ],
+    "max": [
+     0.119,
+     0.102,
+     0.143
+    ]
+   }
+  },
+  "triangulos": 6328,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "altura_dos_furos": 0.0665,
+   "raio_dos_furos": 0.0807,
+   "raio_do_anel": 0.07,
+   "topo_da_trempe": 0.1025,
+   "furos": 28
+  }
+ },
+ "rocket_nozzle": {
+  "arquivo": "addons/anyfire/props/rocket_nozzle/rocket_nozzle.glb",
+  "KB": 1754,
+  "objetos": {
+   "Engine": {
+    "tris": 8918,
+    "vertices": 8048,
+    "materiais": [
+     "BellSteel",
+     "EngineSteel",
+     "Copper",
+     "StandSteel"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.639,
+     0.207,
+     -0.37
+    ],
+    "max": [
+     0.625,
+     1.47,
+     0.407
+    ]
+   },
+   "TestStand": {
+    "tris": 2800,
+    "vertices": 4211,
+    "materiais": [
+     "StandSteel",
+     "StandPaint"
+    ],
+    "origem": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "tem_uv": true,
+    "min": [
+     -0.785,
+     0.0,
+     -0.395
+    ],
+    "max": [
+     0.425,
+     1.38,
+     0.395
+    ]
+   }
+  },
+  "triangulos": 11718,
+  "texturas": [
+   "albedo 1024x1024 JPEG",
+   "normal 1024x1024 JPEG",
+   "orm 1024x1024 JPEG"
+  ],
+  "ancoras_godot": {
+   "centro_da_saida": [
+    0.62,
+    1.1,
+    0
+   ],
+   "raio_da_saida": 0.35,
+   "garganta": [
+    -0.06,
+    1.1,
+    0
+   ],
+   "raio_da_garganta": 0.088
+  }
+ }
+}

@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/objetos.gd" id="1_ytt3m"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/noite.tres" id="2_7shqd"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_xisim"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_meadow.tres" id="4_2doey"]
+[ext_resource type="Script" path="res://scripts/demos/espalhar.gd" id="5_iyllq"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/grass/grass_tuft.glb" id="6_315nn"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/casa.tscn" id="7_qeji6"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/lenha.tscn" id="8_x3voc"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/carroca.tscn" id="9_5iyn0"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/cerca.tscn" id="10_x35ko"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/arvore.tscn" id="11_22awu"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/oak_tree/oak_tree.glb" id="12_tgifb"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/dead_tree/dead_tree.glb" id="13_ree4h"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ogb2i"]
+size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_v2qdi"]
+
+[node name="Casa" type="Node3D" unique_id=481575519]
+script = ExtResource("1_ytt3m")
+sparks = Array[Vector3]([Vector3(-0.8, 0.9, 2.2)])
+ignite_radius = 0.5
+water_radius = 1.6
+space_hint = "light the door"
+id = "casa"
+title = "The house"
+text = "Start the fire wherever you like, or press Space to light the door. The thatched roof burns the most; stone and plaster stay."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1201825748]
+environment = ExtResource("2_7shqd")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1563802960]
+transform = Transform3D(0.87056285, -0.0074489955, -0.49200085, 0, 0.99988544, -0.015138473, 0.49205723, 0.013178992, 0.8704631, -6.5, 2.4, 11.5)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_xisim")
+target = Vector3(0, 2.6, 0)
+min_distance = 4.0
+max_distance = 30.0
+orbit_button = 2
+
+[node name="Lua" type="DirectionalLight3D" parent="." unique_id=1081275947]
+transform = Transform3D(-0.77292824, 0.31702483, -0.54961544, 0, 0.86622715, 0.49965036, 0.63449335, 0.38619387, -0.6695315, 0, 8, 0)
+light_color = Color(0.6156863, 0.7058824, 1, 1)
+light_energy = 0.34
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Preenchimento" type="DirectionalLight3D" parent="." unique_id=63406437]
+transform = Transform3D(0.9135454, -0.21553758, 0.34493223, 0, 0.8480481, 0.52991927, -0.40673664, -0.48410532, 0.77473044, 0, 8, 0)
+light_color = Color(0.6627451, 0.72156864, 0.9019608, 1)
+light_energy = 0.22
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=1795133674]
+material_override = ExtResource("4_2doey")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ogb2i")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=486444079]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1934556074]
+shape = SubResource("WorldBoundaryShape3D_v2qdi")
+
+[node name="Capim" type="MultiMeshInstance3D" parent="." unique_id=530197114]
+script = ExtResource("5_iyllq")
+source = ExtResource("6_315nn")
+count = 4200
+radius = 15.0
+tint = Color(0.8, 0.85, 0.75, 1)
+
+[node name="Objetos" type="Node3D" parent="." unique_id=829876297]
+
+[node name="Casa" parent="Objetos" unique_id=370055371 instance=ExtResource("7_qeji6")]
+
+[node name="Lenha" parent="Objetos" unique_id=1917981462 instance=ExtResource("8_x3voc")]
+transform = Transform3D(0.9945219, 0, 0.104528464, 0, 1, 0, -0.104528464, 0, 0.9945219, 1.6, 0, 3.1)
+
+[node name="Carroca" parent="Objetos" unique_id=330105933 instance=ExtResource("9_5iyn0")]
+transform = Transform3D(0.81915206, 0, 0.57357645, 0, 1, 0, -0.57357645, 0, 0.81915206, 5.4, 0, 2.6)
+
+[node name="Cerca0" parent="Objetos" unique_id=7011407 instance=ExtResource("10_x35ko")]
+transform = Transform3D(0.95105654, 0, -0.309017, 0, 1, 0, 0.309017, 0, 0.95105654, -6.2, 0, 4.4)
+
+[node name="Cerca1" parent="Objetos" unique_id=2083048965 instance=ExtResource("10_x35ko")]
+transform = Transform3D(0.9702957, 0, -0.2419219, 0, 1, 0, 0.2419219, 0, 0.9702957, -4.2, 0, 5)
+
+[node name="Cerca2" parent="Objetos" unique_id=841577601 instance=ExtResource("10_x35ko")]
+transform = Transform3D(0.9975641, 0, 0.06975647, 0, 1, 0, -0.06975647, 0, 0.9975641, 4, 0, 5.6)
+
+[node name="Cerca3" parent="Objetos" unique_id=1340191926 instance=ExtResource("10_x35ko")]
+transform = Transform3D(0.9945219, 0, -0.104528464, 0, 1, 0, 0.104528464, 0, 0.9945219, 6, 0, 5.4)
+
+[node name="Arvore" parent="Objetos" unique_id=1595514742 instance=ExtResource("11_22awu")]
+transform = Transform3D(-0.50000006, 0, 0.8660254, 0, 1, 0, -0.8660254, 0, -0.50000006, -6.6, 0, -3.4)
+
+[node name="Fundo" type="Node3D" parent="." unique_id=753099505]
+
+[node name="Fundo0" parent="Fundo" unique_id=1490645564 instance=ExtResource("12_tgifb")]
+transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 8.5, 0, -8)
+
+[node name="Fundo1" parent="Fundo" unique_id=1262460803 instance=ExtResource("12_tgifb")]
+transform = Transform3D(-7.430936e-08, 0, 1.7, 0, 1.7, 0, -1.7, 0, -7.430936e-08, -3, 0, -13)
+
+[node name="Fundo2" parent="Fundo" unique_id=1765292164 instance=ExtResource("12_tgifb")]
+transform = Transform3D(-1.409539, 0, -0.51303023, 0, 1.5, 0, 0.51303023, 0, -1.409539, -14, 0, -7)
+
+[node name="Fundo3" parent="Fundo" unique_id=459734138 instance=ExtResource("13_ree4h")]
+transform = Transform3D(0.24310741, 0, -1.3787308, 0, 1.4, 0, 1.3787308, 0, 0.24310741, 12, 0, -1)

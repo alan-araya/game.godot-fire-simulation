@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/cottage/cottage.glb" id="1_1oew4"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_xtcy6"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_hakp3"]
+
+[node name="Casa" type="Node3D" unique_id=370055371]
+
+[node name="Modelo" parent="." unique_id=1056840208 instance=ExtResource("1_1oew4")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=1200515877]
+script = ExtResource("2_xtcy6")
+profile = ExtResource("3_hakp3")
+fireproof = PackedStringArray("Stone", "Chimney", "Walls")
+vanishing = PackedStringArray("Roof")
+field_detail = 64
+spread_speed = 0.32
+burn_time = 34.0
+ember_time = 25.0
+flame_room = Vector2(1.45, 2.3)
+flame_scale = 0.52
+char_size = 0.09

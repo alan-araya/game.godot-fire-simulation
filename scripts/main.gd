@@ -63,8 +63,8 @@ func _scene_dispose() -> void:
 
 
 func _scene_panel() -> void:
-	hud.panel.add_section("Brasas", [
-		{"label": "volume dos emissores", "lo": 0.5, "hi": 2.0,
+	hud.panel.add_section("Embers", [
+		{"label": "emitter volume", "lo": 0.5, "hi": 2.0,
 			"getter": func() -> float: return embers.emitter_volume,
 			"setter": func(v: float) -> void: embers.emitter_volume = v},
 	])

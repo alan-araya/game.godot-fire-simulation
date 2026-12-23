@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/lanca_chamas.gd" id="1_5i2ff"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/noite.tres" id="2_kan72"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_lp2uk"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_dirt_escuro.tres" id="4_j0frb"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/flamethrower.tscn" id="5_vns8h"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/alvo.tscn" id="6_6i1nn"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_collider.gd" id="7_aespx"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/feno.tscn" id="8_qekw0"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/caixote.tscn" id="9_xudfh"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/caixote_pequeno.tscn" id="10_60ai6"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/carroca.tscn" id="11_guf22"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/ruin_pillar/ruin_pillar.glb" id="12_r7r8k"]
+[ext_resource type="Material" path="res://assets/materials/corredor/parede.tres" id="13_o7al0"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_u7jto"]
+size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_el764"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_yxrcr"]
+height = 2.4
+radius = 0.38
+
+[sub_resource type="BoxMesh" id="BoxMesh_h4qxt"]
+size = Vector3(9, 2.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_miucd"]
+size = Vector3(9, 2.2, 0.4)
+
+[node name="Lanca" type="Node3D" unique_id=1079968086]
+script = ExtResource("1_5i2ff")
+sweep = Array[NodePath]([NodePath("Objetos/Alvo"), NodePath("Objetos/Feno"), NodePath("Objetos/Caixote"), NodePath("Objetos/Carroca")])
+id = "lanca"
+title = "Flamethrower"
+text = "The stream is a real fluid: it hits things, spreads sideways and ignites what it touches."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=201675504]
+environment = ExtResource("2_kan72")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1739221241]
+transform = Transform3D(0.9930971, -0.016348572, 0.116150014, 0, 0.99023896, 0.13938004, -0.11729494, -0.13841791, 0.98340344, 1.1, 1.95, 4.75)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_lp2uk")
+target = Vector3(0.35, 1.05, -1.6)
+min_distance = 2.0
+max_distance = 16.0
+orbit_button = 2
+
+[node name="Lua" type="DirectionalLight3D" parent="." unique_id=713481696]
+transform = Transform3D(-0.77292824, 0.31702483, -0.54961544, 0, 0.86622715, 0.49965036, 0.63449335, 0.38619387, -0.6695315, 0, 8, 0)
+light_color = Color(0.6156863, 0.7058824, 1, 1)
+light_energy = 0.34
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Preenchimento" type="DirectionalLight3D" parent="." unique_id=229334531]
+transform = Transform3D(0.9135454, -0.21553758, 0.34493223, 0, 0.8480481, 0.52991927, -0.40673664, -0.48410532, 0.77473044, 0, 8, 0)
+light_color = Color(0.6627451, 0.72156864, 0.9019608, 1)
+light_energy = 0.2
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=1144844305]
+material_override = ExtResource("4_j0frb")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_u7jto")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=942171868]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1963373358]
+shape = SubResource("WorldBoundaryShape3D_el764")
+
+[node name="Lanca" type="Node3D" parent="." unique_id=2015210696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 2.6)
+
+[node name="Flamethrower" parent="Lanca" unique_id=271831941 instance=ExtResource("5_vns8h")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.08, 0)
+
+[node name="Objetos" type="Node3D" parent="." unique_id=314098650]
+
+[node name="Alvo" parent="Objetos" unique_id=985120719 instance=ExtResource("6_6i1nn")]
+transform = Transform3D(0.9702957, 0, 0.2419219, 0, 1, 0, -0.2419219, 0, 0.9702957, -2.5, 0, -1.9)
+
+[node name="AlvoFogo" type="Node3D" parent="Objetos" unique_id=1121089316]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.95, -1.9)
+script = ExtResource("7_aespx")
+shape = 2
+radius = 0.18
+size = Vector3(0.36, 1.5, 0.36)
+
+[node name="Feno" parent="Objetos" unique_id=128351801 instance=ExtResource("8_qekw0")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -0.9, 0, -4.3)
+
+[node name="FenoFogo" type="Node3D" parent="Objetos" unique_id=1117743215]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.55, -4.3)
+script = ExtResource("7_aespx")
+shape = 2
+size = Vector3(1, 1.2, 1)
+
+[node name="Caixote" parent="Objetos" unique_id=1720158325 instance=ExtResource("9_xudfh")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 2.5, 0, -2.4)
+
+[node name="CaixoteFogo" type="Node3D" parent="Objetos" unique_id=1149431838]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 2.5, 0.4, -2.4)
+script = ExtResource("7_aespx")
+shape = 1
+radius = 0.34
+size = Vector3(0.68, 0.7, 0.68)
+
+[node name="CaixotePequeno" parent="Objetos" unique_id=1942054118 instance=ExtResource("10_60ai6")]
+transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 2.55, 0.81, -2.4)
+
+[node name="Carroca" parent="Objetos" unique_id=330105933 instance=ExtResource("11_guf22")]
+transform = Transform3D(-0.34202006, 0, -0.9396927, 0, 1, 0, 0.9396927, 0, -0.34202006, 4.3, 0, -1.7)
+
+[node name="Coluna" parent="." unique_id=654549780 instance=ExtResource("12_r7r8k")]
+transform = Transform3D(0.95262796, 0, 0.55, 0, 1.1, 0, -0.55, 0, 0.95262796, 0.75, 0, -2.2)
+
+[node name="ColunaSolida" type="StaticBody3D" parent="." unique_id=2045518726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.2, -2.2)
+
+[node name="Forma" type="CollisionShape3D" parent="ColunaSolida" unique_id=1606909511]
+shape = SubResource("CylinderShape3D_yxrcr")
+
+[node name="ColunaFogo" type="Node3D" parent="." unique_id=1407204273]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 1.15, -2.2)
+script = ExtResource("7_aespx")
+shape = 2
+radius = 0.36
+size = Vector3(0.72, 2.7, 0.72)
+
+[node name="Mureta" type="MeshInstance3D" parent="." unique_id=156982658]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -6.4)
+material_override = ExtResource("13_o7al0")
+mesh = SubResource("BoxMesh_h4qxt")
+
+[node name="MuretaSolido" type="StaticBody3D" parent="." unique_id=1096287079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -6.4)
+
+[node name="Forma" type="CollisionShape3D" parent="MuretaSolido" unique_id=506024491]
+shape = SubResource("BoxShape3D_miucd")
+
+[node name="MuretaFogo" type="Node3D" parent="." unique_id=74745262]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -6.4)
+script = ExtResource("7_aespx")
+shape = 1
+radius = 4.5
+size = Vector3(9, 2.2, 0.4)

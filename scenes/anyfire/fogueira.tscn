@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/fogueira.gd" id="1_matxn"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/noite.tres" id="2_yt34p"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_ihgcp"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_meadow.tres" id="4_xo0rk"]
+[ext_resource type="Script" path="res://scripts/demos/espalhar.gd" id="5_kjgkx"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/grass/grass_tuft.glb" id="6_u4gvi"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/campfire.tscn" id="7_pvoqf"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/rocks/rocks.glb" id="8_47003"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/lenha.tscn" id="9_nimlr"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/oak_tree/oak_tree.glb" id="10_n6f2u"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/dead_tree/dead_tree.glb" id="11_nx860"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_wind.gd" id="12_x01iq"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_x8yhl"]
+size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_dqjvj"]
+
+[node name="Fogueira" type="Node3D" unique_id=1628943143]
+script = ExtResource("1_matxn")
+id = "fogueira"
+title = "Campfire"
+text = "The fire lights its own smoke and the embers ride the hot air."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=265787522]
+environment = ExtResource("2_yt34p")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1934334280]
+transform = Transform3D(0.83205026, -0.076193936, 0.5494423, 0, 0.9905211, 0.13736057, -0.5547002, -0.1142909, 0.8241634, 2.4, 1.35, 3.6)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_ihgcp")
+target = Vector3(0, 0.75, 0)
+min_distance = 1.0
+max_distance = 14.0
+
+[node name="Lua" type="DirectionalLight3D" parent="." unique_id=1611276977]
+transform = Transform3D(-0.77292824, 0.31702483, -0.54961544, 0, 0.86622715, 0.49965036, 0.63449335, 0.38619387, -0.6695315, 0, 8, 0)
+light_color = Color(0.6156863, 0.7058824, 1, 1)
+light_energy = 0.34
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=447232946]
+material_override = ExtResource("4_xo0rk")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_x8yhl")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=1036740321]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1293673700]
+shape = SubResource("WorldBoundaryShape3D_dqjvj")
+
+[node name="Capim" type="MultiMeshInstance3D" parent="." unique_id=2047914103]
+script = ExtResource("5_kjgkx")
+source = ExtResource("6_u4gvi")
+count = 2600
+radius = 11.0
+clear_radius = 1.15
+tint = Color(0.8, 0.85, 0.75, 1)
+
+[node name="Fogueira" parent="." unique_id=1785193290 instance=ExtResource("7_pvoqf")]
+
+[node name="Pedras" parent="." unique_id=1889057787 instance=ExtResource("8_47003")]
+transform = Transform3D(0.6128356, 0, 0.5142301, 0, 0.8, 0, -0.5142301, 0, 0.6128356, -2.6, 0, -1.7)
+
+[node name="Lenha" parent="." unique_id=1917981462 instance=ExtResource("9_nimlr")]
+transform = Transform3D(0.9396926, 0, 0.34202012, 0, 1, 0, -0.34202012, 0, 0.9396926, 2.6, 0, -1.9)
+
+[node name="Fundo" type="Node3D" parent="." unique_id=1858312683]
+
+[node name="Fundo0" parent="Fundo" unique_id=1490645564 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(1.1746157, 0, 0.42752516, 0, 1.25, 0, -0.42752516, 0, 1.1746157, -6.5, 0, -6)
+
+[node name="Fundo1" parent="Fundo" unique_id=67211483 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(-1.0724622, 0, 0.8999027, 0, 1.4, 0, -0.8999027, 0, -1.0724622, 5.2, 0, -7.5)
+
+[node name="Fundo2" parent="Fundo" unique_id=459734138 instance=ExtResource("11_nx860")]
+transform = Transform3D(0.6499999, 0, 1.125833, 0, 1.3, 0, -1.125833, 0, 0.6499999, -1, 0, -8.5)
+
+[node name="Fundo3" parent="Fundo" unique_id=1812943469 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(-0.9192534, 0, -0.77134514, 0, 1.2, 0, 0.77134514, 0, -0.9192534, 9.5, 0, -1.5)
+
+[node name="Fundo4" parent="Fundo" unique_id=333554964 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(0.6749999, 0, -1.1691344, 0, 1.35, 0, 1.1691344, 0, 0.6749999, -9.5, 0, 1)
+
+[node name="Fundo5" parent="Fundo" unique_id=1842013156 instance=ExtResource("11_nx860")]
+transform = Transform3D(1.0832886, 0, 0.191013, 0, 1.1, 0, -0.191013, 0, 1.0832886, 8, 0, 6.5)
+
+[node name="Fundo6" parent="Fundo" unique_id=1095061396 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(0.3105829, 0, 1.159111, 0, 1.2, 0, -1.159111, 0, 0.3105829, -7, 0, 8)
+
+[node name="Fundo7" parent="Fundo" unique_id=1332089803 instance=ExtResource("10_n6f2u")]
+transform = Transform3D(-1.28025, 0, -0.22574268, 0, 1.3, 0, 0.22574268, 0, -1.28025, 1.5, 0, 11)
+
+[node name="Vento" type="Node3D" parent="." unique_id=1142767284]
+transform = Transform3D(-0.34202012, 0, -0.9396926, 0, 1, 0, 0.9396926, 0, -0.34202012, 0, 1, 0)
+visible = false
+script = ExtResource("12_x01iq")
+strength = 1.3
+gusts = 0.7

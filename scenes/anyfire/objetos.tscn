@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/objetos.gd" id="1_qoh68"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/entardecer.tres" id="2_a0i4r"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_thub1"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_meadow.tres" id="4_agh3d"]
+[ext_resource type="Script" path="res://scripts/demos/espalhar.gd" id="5_k0vdl"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/grass/grass_tuft.glb" id="6_0qmhq"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/arvore.tscn" id="7_ep7mu"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/feno.tscn" id="8_76p5f"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/carroca.tscn" id="9_3pglm"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/lenha.tscn" id="10_okio5"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/caixote.tscn" id="11_5pn3t"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/arvore_seca.tscn" id="12_cfhva"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/cerca.tscn" id="13_78c36"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/oak_tree/oak_tree.glb" id="14_rex2v"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/rocks/rocks.glb" id="15_i70xa"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_gq0pm"]
+size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_dw12i"]
+
+[node name="Objetos" type="Node3D" unique_id=1690694882]
+script = ExtResource("1_qoh68")
+id = "objetos"
+title = "Burning objects"
+text = "Ordinary models with an AnyFireBurnable node inside. The fire spreads over the surface, climbs, chars wood and eats leaves and straw."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=54284246]
+environment = ExtResource("2_a0i4r")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1960056415]
+transform = Transform3D(0.968493, 0.020602942, -0.24818735, 0, 0.99657214, 0.0827291, 0.24904105, -0.08012255, 0.965173, -2.5, 2.6, 10.5)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_thub1")
+target = Vector3(0.2, 1.7, 0)
+min_distance = 2.0
+max_distance = 26.0
+orbit_button = 2
+
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=779304020]
+transform = Transform3D(0.4694716, 0.25814888, -0.84436697, 0, 0.9563048, 0.2923717, 0.88294756, -0.13726021, 0.44895795, 0, 8, 0)
+light_color = Color(1, 0.66, 0.42, 1)
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=1471228557]
+material_override = ExtResource("4_agh3d")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_gq0pm")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=1253270508]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1325506117]
+shape = SubResource("WorldBoundaryShape3D_dw12i")
+
+[node name="Capim" type="MultiMeshInstance3D" parent="." unique_id=329749784]
+script = ExtResource("5_k0vdl")
+source = ExtResource("6_0qmhq")
+count = 3600
+radius = 14.0
+
+[node name="Objetos" type="Node3D" parent="." unique_id=722332964]
+
+[node name="Arvore" parent="Objetos" unique_id=1595514742 instance=ExtResource("7_ep7mu")]
+transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -4.6, 0, -2.6)
+
+[node name="Feno" parent="Objetos" unique_id=128351801 instance=ExtResource("8_76p5f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 0, -0.6)
+
+[node name="Carroca" parent="Objetos" unique_id=330105933 instance=ExtResource("9_3pglm")]
+transform = Transform3D(0.88294756, 0, -0.46947157, 0, 1, 0, 0.46947157, 0, 0.88294756, 2, 0, -1.8)
+
+[node name="Lenha" parent="Objetos" unique_id=1917981462 instance=ExtResource("10_okio5")]
+transform = Transform3D(0.64278764, 0, -0.76604444, 0, 1, 0, 0.76604444, 0, 0.64278764, 4.6, 0, 0.4)
+
+[node name="Caixote" parent="Objetos" unique_id=1720158325 instance=ExtResource("11_5pn3t")]
+transform = Transform3D(0.95105654, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.95105654, 1.4, 0, 1.6)
+
+[node name="ArvoreSeca" parent="Objetos" unique_id=978041764 instance=ExtResource("12_cfhva")]
+transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 6.4, 0, -4.4)
+
+[node name="Cerca0" parent="Objetos" unique_id=7011407 instance=ExtResource("13_78c36")]
+transform = Transform3D(0.99939084, 0, 0.034899496, 0, 1, 0, -0.034899496, 0, 0.99939084, -3.2, 0, -5.6)
+
+[node name="Cerca1" parent="Objetos" unique_id=1382981670 instance=ExtResource("13_78c36")]
+transform = Transform3D(0.9986295, 0, -0.05233596, 0, 1, 0, 0.05233596, 0, 0.9986295, -1.2, 0, -5.5)
+
+[node name="Cerca2" parent="Objetos" unique_id=1638241466 instance=ExtResource("13_78c36")]
+transform = Transform3D(0.9975641, 0, 0.06975647, 0, 1, 0, -0.06975647, 0, 0.9975641, 0.8, 0, -5.7)
+
+[node name="Fundo" type="Node3D" parent="." unique_id=1083338150]
+
+[node name="Fundo0" parent="Fundo" unique_id=1490645564 instance=ExtResource("14_rex2v")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -12, 0, -12)
+
+[node name="Fundo1" parent="Fundo" unique_id=38240661 instance=ExtResource("14_rex2v")]
+transform = Transform3D(-7.430936e-08, 0, 1.7, 0, 1.7, 0, -1.7, 0, -7.430936e-08, -3, 0, -17)
+
+[node name="Fundo2" parent="Fundo" unique_id=1266953190 instance=ExtResource("14_rex2v")]
+transform = Transform3D(-1.5035082, 0, -0.5472323, 0, 1.6, 0, 0.5472323, 0, -1.5035082, 9, 0, -15)
+
+[node name="Fundo3" parent="Fundo" unique_id=1148213843 instance=ExtResource("14_rex2v")]
+transform = Transform3D(0.24310741, 0, -1.3787308, 0, 1.4, 0, 1.3787308, 0, 0.24310741, 16, 0, -8)
+
+[node name="Fundo4" parent="Fundo" unique_id=1889057787 instance=ExtResource("15_i70xa")]
+transform = Transform3D(0.7794228, 0, 0.45, 0, 0.9, 0, -0.45, 0, 0.7794228, 8.6, 0, 2.6)

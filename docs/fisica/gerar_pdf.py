@@ -7,6 +7,7 @@ Chrome sem janela imprime o PDF.
 """
 import html
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -17,8 +18,8 @@ import markdown
 DOCS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (Markdown, PDF, idioma da página, título)
 DOCUMENTOS = [
-    ("FISICA.md", "FISICA.pdf", "pt-BR", "A Física por trás de Project Dracarys"),
-    ("PHYSICS.md", "PHYSICS.pdf", "en", "The Physics Behind Project Dracarys"),
+    ("FISICA.md", "FISICA.pdf", "pt-BR", "A Física por trás do AnyFire"),
+    ("PHYSICS.md", "PHYSICS.pdf", "en", "The Physics Behind AnyFire"),
 ]
 
 CHROMES = [
@@ -27,6 +28,10 @@ CHROMES = [
     "google-chrome",
     "chromium",
 ]
+
+# No PDF, link para outro arquivo do projeto aponta para o repositório (relativo, ele viraria o
+# caminho desta máquina).
+REPOSITORIO = "https://github.com/alan-araya/game.godot-fire-simulation/blob/master/"
 
 KATEX = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist"
 
@@ -93,7 +98,11 @@ def convert(md_text):
 
     body = re.sub(r"<p>MATHX(\d+)X</p>", put, body)
     body = re.sub(r"MATHX(\d+)X", put, body)
-    return body
+    return re.sub(r'<a href="(?!https?:|#)([^"]+)"', no_repositorio, body)
+
+
+def no_repositorio(m):
+    return f'<a href="{REPOSITORIO}{posixpath.normpath(posixpath.join("docs", m.group(1)))}"'
 
 
 def gerar(src, out, lang, title):
@@ -108,13 +117,15 @@ def gerar(src, out, lang, title):
 <script src="{KATEX}/katex.min.js"></script>
 <style>{CSS}</style></head><body>{body}{SCRIPT}</body></html>"""
 
-    tmp = os.path.join(tempfile.mkdtemp(prefix="fisica_pdf_"), "doc.html")
+    pasta = tempfile.mkdtemp(prefix="fisica_pdf_")
+    tmp = os.path.join(pasta, "doc.html")
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(page)
 
     chrome = next((c for c in CHROMES if os.path.exists(c)), None) or CHROMES[-1]
     cmd = [chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
            "--allow-file-access-from-files", "--virtual-time-budget=20000",
+           f"--user-data-dir={os.path.join(pasta, 'perfil')}",  # não mexe no Chrome aberto
            f"--print-to-pdf={out}", "file:///" + tmp.replace("\\", "/")]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(out, os.path.getsize(out), "bytes")

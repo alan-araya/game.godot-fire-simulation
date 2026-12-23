@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/flamethrower/flamethrower.glb" id="1_i8uvf"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_0c3ka"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/flamethrower.tres" id="3_m7d2s"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/flamethrower_loop.wav" id="4_y1yfe"]
+
+[node name="Flamethrower" type="Node3D" unique_id=271831941]
+
+[node name="Model" parent="." unique_id=1630318492 instance=ExtResource("1_i8uvf")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1622411821]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.078, -0.86)
+script = ExtResource("2_0c3ka")
+profile = ExtResource("3_m7d2s")
+mode = 1
+ignites = 5.0
+loop_sound = ExtResource("4_y1yfe")

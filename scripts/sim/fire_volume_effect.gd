@@ -13,10 +13,10 @@ extends CompositorEffect
 
 ## Ajustes expostos no painel (tecla G): [chave, rótulo, mínimo, máximo]
 const TUNABLES: Array = [
-	["emit_gain", "brilho da chama", 0.0, 10.0], ["flame_body", "corpo da chama", 0.0, 12.0], ["front_boost", "frente de chama", 0.0, 1.0],
-	["thickness", "espessura da fumaça", 0.0, 4.0], ["edge", "borda da fumaça", 0.02, 2.0], ["smoke_albedo", "claridade da fumaça", 0.0, 1.0],
-	["relief", "relevo das dobras", 0.0, 1.0], ["fire_on_smoke", "fogo na fumaça (perto)", 0.0, 6.0], ["far_on_smoke", "fogo na fumaça (longe)", 0.0, 6.0],
-	["moon_on_smoke", "luar na fumaça", 0.0, 3.0], ["hold_hue", "teto de brilho", 0.0, 1.0], ["history", "filtro temporal", 0.0, 0.9],
+	["emit_gain", "flame brightness", 0.0, 10.0], ["flame_body", "flame body", 0.0, 12.0], ["front_boost", "flame front", 0.0, 1.0],
+	["thickness", "smoke thickness", 0.0, 4.0], ["edge", "smoke edge", 0.02, 2.0], ["smoke_albedo", "smoke lightness", 0.0, 1.0],
+	["relief", "depth of the folds", 0.0, 1.0], ["fire_on_smoke", "fire on smoke (near)", 0.0, 6.0], ["far_on_smoke", "fire on smoke (far)", 0.0, 6.0],
+	["moon_on_smoke", "moonlight on smoke", 0.0, 3.0], ["hold_hue", "brightness ceiling", 0.0, 1.0], ["history", "temporal filter", 0.0, 0.9],
 ]
 
 var look: Dictionary = {
@@ -42,8 +42,8 @@ var lens: Dictionary = {
 	"phase_g": 0.35,      # anisotropia do espalhamento do luar na fumaça
 }
 const LENS_TUNABLES: Array = [
-	["chroma", "aberração cromática", 0.0, 0.06], ["streak", "risco anamórfico", 0.0, 0.4],
-	["soot_tint", "cor da fuligem no fundo", 0.0, 2.0], ["phase_g", "espalhamento da fumaça", 0.0, 0.8],
+	["chroma", "chromatic aberration", 0.0, 0.06], ["streak", "anamorphic streak", 0.0, 0.4],
+	["soot_tint", "soot tint behind", 0.0, 2.0], ["phase_g", "smoke scattering", 0.0, 0.8],
 ]
 var post_time := 0.0
 var cam_near := 0.1

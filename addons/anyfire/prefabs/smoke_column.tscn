@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="1_gy01e"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/smoke_column.tres" id="2_h6vr0"]
+
+[node name="SmokeColumn" type="Node3D" unique_id=171966402]
+
+[node name="Fire" type="Node3D" parent="." unique_id=84568838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+script = ExtResource("1_gy01e")
+profile = ExtResource("2_h6vr0")
+floor_enabled = true
+floor_offset = -0.1
+volume_distance = 25.0

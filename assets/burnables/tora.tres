@@ -7,8 +7,8 @@
 
 [resource]
 script = ExtResource("1_mat")
-hud_name = "TORA"
-done_message = "A TORA VIROU CINZA"
+hud_name = "LOG"
+done_message = "THE LOG BURNED TO ASHES"
 hud_celsius = 900.0
 conductivity = 0.6
 absorption = 0.7

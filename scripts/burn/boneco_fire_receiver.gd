@@ -23,9 +23,9 @@ signal knocked_down(part: Node3D)
 ## Vida por segundo a mais com o segmento em chamas.
 @export var burning_damage := 6.0
 ## Partes que não perdem vida (o escudo).
-@export var no_health: Array[String] = ["escudo (madeira)", "escudo (ferro)"]
+@export var no_health: Array[String] = ["shield (wood)", "shield (iron)"]
 ## Segmentos que derrubam o boneco quando chegam a zero.
-@export var vital: Array[String] = ["cabeça", "tronco"]
+@export var vital: Array[String] = ["head", "torso"]
 
 ## vida de cada segmento (rótulo → vida)
 var health := {}

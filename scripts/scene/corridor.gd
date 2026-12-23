@@ -42,11 +42,11 @@ const TILE_SIZE := Vector3(0.48, 0.96, 0.48)
 const TILE_CELLS := {
 	"potato": Vector3i(24, 48, 24), "low": Vector3i(32, 64, 32), "medium": Vector3i(40, 80, 40),
 	"high": Vector3i(48, 96, 48), "ultra": Vector3i(56, 112, 56), "inferno": Vector3i(64, 128, 64),
-	"cataclismo": Vector3i(80, 160, 80),
+	"cataclysm": Vector3i(80, 160, 80),
 }
 ## Passos do raymarch por bloco atravessado (o bloco tem ~1,2 m na diagonal).
 const TILE_STEPS := {
-	"potato": 32, "low": 48, "medium": 64, "high": 80, "ultra": 96, "inferno": 112, "cataclismo": 128,
+	"potato": 32, "low": 48, "medium": 64, "high": 80, "ultra": 96, "inferno": 112, "cataclysm": 128,
 }
 ## A grade das tochas mora aqui, longe do corredor: só o raymarch a mostra, no lugar de cada tocha.
 const SIM_ORIGIN := Vector3(0.0, 0.0, -80.0)
@@ -55,10 +55,12 @@ const SIM_ORIGIN := Vector3(0.0, 0.0, -80.0)
 ## Comparações em shots/corredor (v05, v06): com a turbulência do dragão escalada só pela
 ## frequência do ruído a chama sai lisa como a de uma vela; a tocha precisa de redemoinhos
 ## fortes (línguas que se soltam) e de combustível que dure mais (chama mais alta).
+## Em 22/12/2026 entrou o balanço (`sway`): um empurrão lateral lento que sobe pela chama e a
+## dobra em S. Com ele a turbulência caiu de 19 para 11 (menos desfiado, línguas mais longas).
 const TORCH_U := {
-	"buoyancy": 9.0, "weight": 0.05, "drag": 0.6, "wind": 0.0, "push": 0.0,
-	"confine": 22.0, "turbulence": 19.0, "subgrid": 2.2, "viscosity": 0.0008,
-	"burn_rate": 3.2, "heat": 0.9, "cool": 2.4, "soot_yield": 2.6, "soot_fade": 0.45,
+	"buoyancy": 11.0, "weight": 0.05, "drag": 0.6, "wind": 0.0, "push": 0.0,
+	"confine": 26.0, "turbulence": 11.0, "sway": 10.0, "sway_rate": 1.5, "subgrid": 2.2, "viscosity": 0.0008,
+	"burn_rate": 3.2, "heat": 0.9, "cool": 1.8, "soot_yield": 2.6, "soot_fade": 0.45,
 	"expansion": 0.8, "jet_front": 0.0, "jet_tail": 0.0, "impact": 0.0,
 }
 ## Aparência do volume na tocha: corpo de chama mais opaco (borda mais definida) e a
@@ -442,8 +444,8 @@ func _scene_process(dt: float, _steps: int) -> void:
 
 
 func _scene_panel() -> void:
-	hud.panel.add_section("Tochas", [
-		{"label": "luz das tochas", "lo": 0.0, "hi": 4.0,
+	hud.panel.add_section("Torches", [
+		{"label": "torch light", "lo": 0.0, "hi": 4.0,
 			"getter": func() -> float: return light_gain,
 			"setter": func(v: float) -> void: light_gain = v},
 	])

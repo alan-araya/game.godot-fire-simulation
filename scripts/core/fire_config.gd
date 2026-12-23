@@ -19,10 +19,10 @@ const PRESETS: Dictionary = {
 	"ultra": {"grid": Vector3i(320, 160, 160), "steps": 128, "scale": 0.8, "max_width": 1600, "jacobi": 28, "mac": true, "embers": 40000, "shadow": 4096},
 	"inferno": {"grid": Vector3i(384, 192, 192), "steps": 176, "scale": 1.0, "max_width": 4096, "jacobi": 40, "mac": true, "embers": 80000, "shadow": 4096},
 	# acima do alvo: 33,5 M voxels, para captura ou GPU mais forte (não sustenta 60 passos/s numa RTX 4060)
-	"cataclismo": {"grid": Vector3i(512, 256, 256), "steps": 224, "scale": 1.0, "max_width": 4096, "jacobi": 48, "mac": true, "embers": 120000, "shadow": 8192},
+	"cataclysm": {"grid": Vector3i(512, 256, 256), "steps": 224, "scale": 1.0, "max_width": 4096, "jacobi": 48, "mac": true, "embers": 120000, "shadow": 8192},
 }
 
-const ORDER: Array[String] = ["potato", "low", "medium", "high", "ultra", "inferno", "cataclismo"]
+const ORDER: Array[String] = ["potato", "low", "medium", "high", "ultra", "inferno", "cataclysm"]
 
 # O jato sai da boca do dragão em +X e desce levemente até a pedra.
 # O volume simulado é uma caixa alinhada aos eixos.
@@ -45,12 +45,6 @@ static var JET_REACH: float = MOUTH_POS.distance_to(ROCK_CENTER)
 ## Preset escolhido no HUD (vale mais que --q); a cena é recarregada ao trocar.
 static var requested: String = ""
 
-## Cenas (tecla Tab troca na ordem): o dragão diante do alvo e o corredor do castelo com tochas.
-## Cada uma é um arquivo .tscn com a raiz derivada de FireApp.
-const SCENES := {
-	"dragao": "res://scenes/main.tscn",
-	"corredor": "res://scenes/corredor.tscn",
-}
 ## O --cena já foi atendido (só a primeira cena da execução troca para a cena pedida).
 static var scene_chosen := false
 ## O --cena-after já trocou de cena (o teste troca uma vez só).
@@ -59,7 +53,8 @@ static var scene_switched := false
 
 ## Preset pelo nome; sem nome válido, segue o tipo de GPU (dedicada = inferno, o alvo do projeto).
 static func resolve(preset_name: String) -> Dictionary:
-	var name := preset_name
+	# "cataclismo" é o nome antigo do preset
+	var name := "cataclysm" if preset_name == "cataclismo" else preset_name
 	var auto := false
 	if not PRESETS.has(name):
 		auto = true

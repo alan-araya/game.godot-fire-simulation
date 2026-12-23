@@ -1,0 +1,147 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/explosao.gd" id="1_eb68l"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/dia.tres" id="2_hol6p"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_bhmlo"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_concrete_dia.tres" id="4_2lffk"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/explosive_barrel.tscn" id="5_grdai"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/caixote_solto.tscn" id="6_wt414"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6r3b6"]
+size = Vector2(700, 700)
+subdivide_width = 7
+subdivide_depth = 7
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_jjono"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8j56n"]
+size = Vector3(3, 1.1, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_03s7q"]
+size = Vector3(3, 1.1, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lr28l"]
+size = Vector3(3, 1.1, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_h8780"]
+size = Vector3(3, 1.1, 0.45)
+
+[sub_resource type="BoxMesh" id="BoxMesh_61xon"]
+size = Vector3(3, 1.1, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_jxie0"]
+size = Vector3(3, 1.1, 0.45)
+
+[node name="Explosao" type="Node3D" unique_id=557260565]
+script = ExtResource("1_eb68l")
+id = "explosao"
+title = "Explosion"
+text = "Fuel barrels on a test range. One sets off the next; the smoke catches the sun and shades itself."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=755683234]
+environment = ExtResource("2_hol6p")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1364895307]
+transform = Transform3D(0.8944272, 0.006153265, -0.44717124, 0, 0.9999052, 0.0137591185, 0.4472136, -0.01230653, 0.8943425, -6.5, 2.4, 12.5)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_bhmlo")
+target = Vector3(0, 2.2, -0.5)
+min_distance = 4.0
+max_distance = 40.0
+orbit_button = 2
+
+[node name="Sol" type="DirectionalLight3D" parent="." unique_id=172286762]
+transform = Transform3D(0.66913056, 0.4368096, -0.60121685, 0, 0.809017, 0.58778524, 0.74314487, -0.39330506, 0.541338, 0, 8, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.5
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 80.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=1424521306]
+material_override = ExtResource("4_2lffk")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_6r3b6")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=515115760]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1320585612]
+shape = SubResource("WorldBoundaryShape3D_jjono")
+
+[node name="Barris" type="Node3D" parent="." unique_id=973521220]
+
+[node name="Barril0" parent="Barris" unique_id=211952112 instance=ExtResource("5_grdai")]
+
+[node name="Barril1" parent="Barris" unique_id=268370764 instance=ExtResource("5_grdai")]
+transform = Transform3D(0.54463905, 0, 0.83867055, 0, 1, 0, -0.83867055, 0, 0.54463905, 0.75, 0, 0.35)
+
+[node name="Barril2" parent="Barris" unique_id=1508730033 instance=ExtResource("5_grdai")]
+transform = Transform3D(-0.40673658, 0, 0.9135455, 0, 1, 0, -0.9135455, 0, -0.40673658, 3.9, 0, -2.6)
+
+[node name="Barril3" parent="Barris" unique_id=849125280 instance=ExtResource("5_grdai")]
+transform = Transform3D(-0.98768836, 0, 0.15643445, 0, 1, 0, -0.15643445, 0, -0.98768836, 4.6, 0, -2)
+
+[node name="Barril4" parent="Barris" unique_id=1569719109 instance=ExtResource("5_grdai")]
+transform = Transform3D(-0.6691307, 0, -0.74314475, 0, 1, 0, 0.74314475, 0, -0.6691307, -3.8, 0, -4.2)
+
+[node name="Barril5" parent="Barris" unique_id=990656678 instance=ExtResource("5_grdai")]
+transform = Transform3D(0.258819, 0, -0.9659258, 0, 1, 0, 0.9659258, 0, 0.258819, -1, 0, -8.5)
+
+[node name="Barril6" parent="Barris" unique_id=1730816592 instance=ExtResource("5_grdai")]
+transform = Transform3D(0.95105654, 0, -0.30901694, 0, 1, 0, 0.30901694, 0, 0.95105654, -0.3, 0, -9)
+
+[node name="Barril7" parent="Barris" unique_id=212409851 instance=ExtResource("5_grdai")]
+transform = Transform3D(0.77714586, 0, 0.6293205, 0, 1, 0, -0.6293205, 0, 0.77714586, 8.5, 0, -7)
+
+[node name="Alvos" type="Node3D" parent="." unique_id=282283508]
+
+[node name="Caixote0" parent="Alvos" unique_id=823921525 instance=ExtResource("6_wt414")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -0.9)
+
+[node name="Caixote1" parent="Alvos" unique_id=172100640 instance=ExtResource("6_wt414")]
+transform = Transform3D(0.97437006, 0, 0.22495104, 0, 1, 0, -0.22495104, 0, 0.97437006, 2.4, 0, -0.9)
+
+[node name="Caixote2" parent="Alvos" unique_id=1634567103 instance=ExtResource("6_wt414")]
+transform = Transform3D(0.89879405, 0, 0.43837115, 0, 1, 0, -0.43837115, 0, 0.89879405, 2.15, 0.505, -0.9)
+
+[node name="Caixote3" parent="Alvos" unique_id=89349308 instance=ExtResource("6_wt414")]
+transform = Transform3D(0.7771459, 0, 0.6293204, 0, 1, 0, -0.6293204, 0, 0.7771459, -2.2, 0, -2.4)
+
+[node name="Caixote4" parent="Alvos" unique_id=308984184 instance=ExtResource("6_wt414")]
+transform = Transform3D(0.6156615, 0, 0.7880107, 0, 1, 0, -0.7880107, 0, 0.6156615, -2.7, 0, -2.7)
+
+[node name="Barreira0" type="MeshInstance3D" parent="." unique_id=1821745332]
+transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, -7, 0.55, -7)
+material_override = ExtResource("4_2lffk")
+mesh = SubResource("BoxMesh_8j56n")
+
+[node name="Barreira0Solido" type="StaticBody3D" parent="." unique_id=902099259]
+transform = Transform3D(0.90630776, 0, 0.42261827, 0, 1, 0, -0.42261827, 0, 0.90630776, -7, 0.55, -7)
+
+[node name="Forma" type="CollisionShape3D" parent="Barreira0Solido" unique_id=2083157527]
+shape = SubResource("BoxShape3D_03s7q")
+
+[node name="Barreira1" type="MeshInstance3D" parent="." unique_id=2075034946]
+transform = Transform3D(0.99026805, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026805, 5.5, 0.55, -11)
+material_override = ExtResource("4_2lffk")
+mesh = SubResource("BoxMesh_lr28l")
+
+[node name="Barreira1Solido" type="StaticBody3D" parent="." unique_id=1396919027]
+transform = Transform3D(0.99026805, 0, -0.1391731, 0, 1, 0, 0.1391731, 0, 0.99026805, 5.5, 0.55, -11)
+
+[node name="Forma" type="CollisionShape3D" parent="Barreira1Solido" unique_id=3700348]
+shape = SubResource("BoxShape3D_h8780")
+
+[node name="Barreira2" type="MeshInstance3D" parent="." unique_id=1924659538]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 11, 0.55, -4)
+material_override = ExtResource("4_2lffk")
+mesh = SubResource("BoxMesh_61xon")
+
+[node name="Barreira2Solido" type="StaticBody3D" parent="." unique_id=1453300637]
+transform = Transform3D(0.34202015, 0, 0.9396926, 0, 1, 0, -0.9396926, 0, 0.34202015, 11, 0.55, -4)
+
+[node name="Forma" type="CollisionShape3D" parent="Barreira2Solido" unique_id=1795800558]
+shape = SubResource("BoxShape3D_jxie0")

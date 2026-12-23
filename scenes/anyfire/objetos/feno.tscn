@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/haystack/haystack.glb" id="1_22j6t"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_on7rq"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_p3fyn"]
+
+[node name="Feno" type="Node3D" unique_id=128351801]
+
+[node name="Modelo" parent="." unique_id=669189059 instance=ExtResource("1_22j6t")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=691538406]
+script = ExtResource("2_on7rq")
+profile = ExtResource("3_p3fyn")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray("Hay")
+spread_speed = 0.45
+climb = 2.0
+burn_time = 15.0
+flame_room = Vector2(1.7, 2.6)
+flame_scale = 0.8

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/target_dummy/target_dummy.glb" id="1_03yf1"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_2u8xj"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_mjety"]
+
+[node name="Alvo" type="Node3D" unique_id=985120719]
+
+[node name="Modelo" parent="." unique_id=1490622386 instance=ExtResource("1_03yf1")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=1421923294]
+script = ExtResource("2_2u8xj")
+profile = ExtResource("3_mjety")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray("Straw")
+spread_speed = 0.3
+burn_time = 14.0
+flame_room = Vector2(1.9, 2.3)
+flame_scale = 0.9
+char_size = 0.05

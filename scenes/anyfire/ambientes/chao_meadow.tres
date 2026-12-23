@@ -1,0 +1,16 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/meadow_albedo.png" id="1_u4awl"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/meadow_normal.png" id="2_56jgk"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/meadow_orm.png" id="3_170cr"]
+
+[resource]
+albedo_texture = ExtResource("1_u4awl")
+orm_texture = ExtResource("3_170cr")
+normal_enabled = true
+normal_scale = 0.45
+normal_texture = ExtResource("2_56jgk")
+uv1_scale = Vector3(0.25, 0.25, 0.25)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

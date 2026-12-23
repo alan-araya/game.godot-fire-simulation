@@ -1,0 +1,253 @@
+// Shared by every kernel of the 3D solver (AnyFireVolume). The parameter block is always
+// set 0, binding 0; AnyFireVolume._pack() mirrors it (std140, vec4 only).
+//
+// Domain space: metres, origin at the corner of the box, axes of the box. Gas lives at full
+// resolution, velocity and pressure at half. Velocity is staggered (MAC): each texel stores
+// u, v, w on its x-, y-, z- faces, expressed in domain axes but relative to the WORLD, so a
+// moving box drags no air with it (see prev_* below).
+
+#define MAX_COLLIDERS 8
+
+layout(set = 0, binding = 0, std140) uniform Params {
+	vec4 size;        // xyz box size (m) · w gas cell size (m)
+	vec4 time;        // dt, time (s), seed, size of last step's cells / size of these (1: fixed box)
+	vec4 prev_x;      // rows of the 3x4 matrix: domain position now -> domain position one step ago
+	vec4 prev_y;
+	vec4 prev_z;
+	vec4 up;          // xyz up · w floor height above the origin along up (< -999: no floor)
+	vec4 wind;        // xyz wind (m/s) · w drag towards the wind (1/s)
+	vec4 motion;      // buoyancy, soot weight, turbulence, vorticity confinement
+	vec4 motion2;     // sway (m/s²), sway frequency (Hz), expansion, viscosity (m²/s)
+	vec4 noise;       // eddy size (m), eddy speed, sub-grid swirl, open-border width (0..0.5)
+	vec4 burn;        // burn rate (1/s), heat released, cooling (1/s), radiative cooling
+	vec4 smoke;       // soot yield, soot fade (1/s), max temperature, soot emitted by the flame front
+	vec4 em_shape;    // type (0 none, 1 ellipsoid, 2 box, 3 cylinder, 4 ring, 5 jet, 6 ports, 7 blast) · xyz radii / half extents
+	vec4 em_pos;      // xyz centre · w strength (0..1)
+	vec4 em_x;        // rows: domain -> emitter local (rotation) · x.w heat kept by the core (0..1)
+	vec4 em_y;
+	vec4 em_z;
+	vec4 em_vel;      // xyz velocity (m/s, domain axes) · w how hard it is imposed (0..1)
+	vec4 em_gas;      // fuel, temperature, soot, radial velocity (m/s)
+	vec4 em_noise;    // amount, scale (m), speed (m/s), edge softness (m)
+	vec4 em_sweep;    // xyz path covered during this step (moving emitters, fast jets) · w blast: how fast its volume grows (1/s)
+	vec4 em_jet;      // jet: length now (m), opening (m per m), fall (1/m) · ports: w how many
+	vec4 field_x;     // rows: domain -> burn field uvw (objects on fire)
+	vec4 field_y;
+	vec4 field_z;
+	vec4 field;       // x active · y fuel · z temperature · w soot
+	vec4 sun;         // xyz direction to the sun (domain axes) · w shadow density
+	vec4 misc;        // x number of colliders · y light slabs · z slab axis (0 x, 2 z) · w smoke opacity (1/m)
+	vec4 collider[MAX_COLLIDERS * 5];   // pos+type, half size+radius, rows of the rotation (x, y, z)
+} P;
+
+#define SIZE       P.size.xyz
+#define CELL       P.size.w
+#define DT         P.time.x
+#define TIME       P.time.y
+#define SEED       P.time.z
+#define UP         P.up.xyz
+#define FLOOR      P.up.w
+#define HAS_FLOOR  (P.up.w > -999.0)
+#define WIND       P.wind.xyz
+#define DRAG       P.wind.w
+#define T_MAX      P.smoke.z
+#define SWELL      P.em_sweep.w
+
+// The box of an explosion opens up as it goes, with the same number of cells. What the last step
+// left (gas and velocity before they are advected) is in a box of this size:
+#define PREV_SIZE  (P.size.xyz * P.time.w)
+#define PREV_CELL  (P.size.w * P.time.w)
+
+#define SAMPLE(t, p) textureLod(t, p, 0.0)
+#define LOAD(t, c) texelFetch(t, c, 0)
+
+// smoothstep that also accepts e0 > e1 (undefined for the built-in)
+float sstep(float e0, float e1, float x) {
+	float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t);
+}
+
+// where this point of the box was, in box coordinates, one step ago (metres)
+vec3 previous(vec3 p) {
+	vec4 q = vec4(p, 1.0);
+	return vec3(dot(P.prev_x, q), dot(P.prev_y, q), dot(P.prev_z, q));
+}
+
+// rotates a vector stored in last step's axes into this step's axes
+vec3 to_now(vec3 v) {
+	return P.prev_x.xyz * v.x + P.prev_y.xyz * v.y + P.prev_z.xyz * v.z;
+}
+
+// and the other way round
+vec3 to_before(vec3 v) {
+	return vec3(dot(P.prev_x.xyz, v), dot(P.prev_y.xyz, v), dot(P.prev_z.xyz, v));
+}
+
+// Wind at a point. The ground and the fuel shelter the foot of the fire, so the flame stays
+// anchored and leans over instead of lying down. All of the wind is there from half a box up.
+vec3 wind_at(vec3 p) {
+	float high = dot(p - P.em_pos.xyz, UP) / max(dot(SIZE, abs(UP)), 0.001);
+	return WIND * (0.12 + 0.88 * sstep(0.0, 0.6, high));
+}
+
+// 0 in the middle of the box, 1 at its open faces. A rounded box (superellipse), so smoke that
+// fills it does not show flat walls; the side the floor is on stays closed.
+float outward(vec3 p) {
+	vec3 uvw = p / SIZE;
+	vec3 a = abs(uvw * 2.0 - 1.0);
+	if (HAS_FLOOR) {
+		a = mix(a, uvw, step(0.7, UP));
+		a = mix(a, 1.0 - uvw, step(0.7, -UP));
+	}
+	vec3 a2 = a * a;
+	return pow(dot(a2 * a2, a2), 1.0 / 6.0);
+}
+
+// 1 inside, 0 at the open faces of the box
+float border(vec3 p) {
+	return sstep(1.0, 1.0 - 2.0 * max(P.noise.w, 0.001), outward(p));
+}
+
+float sd_box(vec3 q, vec3 b) {
+	vec3 d = abs(q) - b;
+	return length(max(d, 0.0)) + min(max(d.x, max(d.y, d.z)), 0.0);
+}
+
+// signed distance (m) to the closest solid: floor and colliders
+float solid_sd(vec3 p) {
+	float d = HAS_FLOOR ? dot(p, UP) - FLOOR : 1e3;
+	int n = int(P.misc.x);
+	for (int i = 0; i < n; i++) {
+		vec4 c = P.collider[i * 5];
+		vec4 s = P.collider[i * 5 + 1];
+		vec3 r = p - c.xyz;
+		vec3 q = vec3(dot(P.collider[i * 5 + 2].xyz, r), dot(P.collider[i * 5 + 3].xyz, r), dot(P.collider[i * 5 + 4].xyz, r));
+		float e;
+		if (c.w < 0.5) {
+			e = length(q) - s.w;                                    // sphere
+		} else if (c.w < 1.5) {
+			e = sd_box(q, s.xyz);                                   // box
+		} else {
+			q.y -= clamp(q.y, -s.y, s.y);                           // capsule along y
+			e = length(q) - s.w;
+		}
+		d = min(d, e);
+	}
+	return d;
+}
+
+#ifdef USE_NOISE
+// rgb divergence-free vector noise in -1..1, one feature every `period` metres
+vec3 swirl(vec3 p, float period, vec3 shift) {
+	return SAMPLE(noise_tex, p / (period * 7.0) + shift).xyz * 2.0 - 1.0;
+}
+
+float grain(vec3 p, float period, vec3 shift) {
+	return SAMPLE(noise_tex, p / (period * 7.0) + shift).a;
+}
+
+// JET: burning droplets thrown along the emitter's -z. The stream opens and falls with the
+// distance and lets go of its vapour all along the way. That is why a flamethrower reaches far:
+// a plain jet of hot gas stalls after a couple of metres.
+float stream(vec3 r, out vec3 q) {
+	float s = -dot(P.em_z.xyz, r);
+	r += UP * P.em_jet.z * s * s;
+	q = vec3(dot(P.em_x.xyz, r), dot(P.em_y.xyz, r), dot(P.em_z.xyz, r));
+	float len = max(P.em_jet.x, 0.01);
+	if (P.em_pos.w <= 0.0 || s < -CELL * 2.0 || s > len * 1.1) return 0.0;
+	float u = clamp(s / len, 0.0, 1.0);
+	float rad = P.em_shape.y + max(s, 0.0) * P.em_jet.y;
+	float soft = max(P.em_noise.w + rad * 0.5, CELL);
+	// the pattern travels with the droplets
+	float n = grain(q + vec3(0.0, 0.0, TIME * P.em_noise.z), P.em_noise.y, vec3(SEED, SEED * 0.37, 0.0));
+	float d = length(q.xy) - rad + (n - 0.5) * P.em_noise.x * (rad + soft) * (0.6 + u);
+	float ends = sstep(-CELL * 1.5, 0.0, s) * sstep(len, len * 0.8, s + (n - 0.5) * len * 0.15);
+	return sstep(soft * 0.5, -soft * 0.5, d) * ends * mix(1.0, 0.4, u) * P.em_pos.w;
+}
+
+// PORTS: the holes of a gas burner, evenly spaced on a ring. Each one breathes on its own. A hole
+// is a short capsule along the flow, as long as the gas travels in one step: no gaps.
+float ports(vec3 q) {
+	float sector = 6.2831853 / max(P.em_jet.w, 1.0);
+	float a = atan(q.z, q.x);
+	float k = floor(a / sector + 0.5);
+	float da = a - k * sector;
+	float ring = length(q.xz);
+	vec3 o = vec3(ring * cos(da) - P.em_shape.y, q.y, ring * sin(da));
+	vec3 way = vec3(P.em_gas.w, dot(P.em_y.xyz, P.em_vel.xyz), 0.0) * DT;
+	o -= way * clamp(dot(o, way) / max(dot(way, way), 1e-10), 0.0, 1.0);
+	float d = length(o) - P.em_shape.z;
+	float soft = max(P.em_noise.w, CELL);
+	// two rhythms: the whole crown sways slowly, each flame flickers fast
+	float n = SAMPLE(noise_tex, vec3(k * 0.371 + SEED, TIME * P.em_noise.z * 0.11, k * 0.173)).a;
+	float w = SAMPLE(noise_tex, vec3(cos(k * sector) * 0.09, TIME * P.em_noise.z * 0.031, sin(k * sector) * 0.09 + SEED)).a;
+	float flow = clamp(1.0 + ((n - 0.5) * 2.4 + (w - 0.5) * 1.4) * P.em_noise.x, 0.45, 1.6);
+	return sstep(soft * 0.5, -soft * 0.5, d) * flow * P.em_pos.w;
+}
+
+// BLAST: the ball of an explosion while it swells. The lumps are drawn on the ball itself, so they
+// grow with it: rounded, of four sizes, with sharp folds in between, some longer than the rest.
+// Rich and poor pockets of fuel follow them; that is what breaks the ball up later on.
+float pocket = 1.0;      // how rich in fuel this point of the ball is (1 for every other shape)
+
+float blast(vec3 q) {
+	vec3 e = max(P.em_shape.yzw, vec3(1e-3));
+	vec3 u = q / e;
+	float k = length(u);
+	if (k > 2.2) return 0.0;
+	vec3 o = vec3(SEED, SEED * 0.37 + 0.2, SEED * 0.71 + 0.5);
+	float L = P.em_noise.y;                        // relative to the ball
+	vec3 way = u / max(k, 1e-3);
+	float tongues = grain(way + u * 0.25, L * 1.3, o);
+	// less what it adds all around: every blast has its own shape, none is twice as big as another
+	const vec3 AROUND[5] = { vec3(1.25, 0.0, 0.0), vec3(-1.25, 0.0, 0.0), vec3(0.0, 0.0, 1.25), vec3(0.0, 0.0, -1.25), vec3(0.0, 1.25, 0.0) };
+	float even = 0.0;
+	for (int i = 0; i < 5; i++) even += grain(AROUND[i], L * 1.3, o) * 0.2;
+	tongues += 0.5 - even;
+	float a = abs(grain(u, L, o.yzx) * 2.0 - 1.0);
+	float b = abs(grain(u, L * 0.46, o.zxy) * 2.0 - 1.0);
+	float c = abs(grain(u, L * 0.21, o.xzy) * 2.0 - 1.0);
+	float fine = abs(grain(u, L * 0.11, o.yxz) * 2.0 - 1.0);
+	float lump = ((tongues - 0.5) * 1.3 + (a - 0.35) * 0.5) * P.em_noise.x;
+	lump /= 1.0 + abs(lump) * 1.5;                 // none runs off to the walls of the box
+	lump += ((b - 0.35) * 0.26 + (c - 0.35) * 0.20 + (fine - 0.35) * 0.12) * P.em_noise.x;
+	float small = min(e.x, min(e.y, e.z));
+	float d = (k - 1.0 - lump) * small;
+	float soft = max(P.em_noise.w * small, CELL * 1.5);
+	pocket = clamp(0.62 + (b - 0.35) * 0.9 + (c - 0.35) * 0.8 + (tongues - 0.5) * 0.9, 0.15, 1.5);
+	return sstep(soft * 0.5, -soft * 0.5, d) * P.em_pos.w;
+}
+
+// coverage (0..1) of the emitter at p; q returns the position in the emitter's own axes
+float emitter(vec3 p, out vec3 q) {
+	vec3 r = p - P.em_pos.xyz;
+	if (P.em_shape.x > 4.5 && P.em_shape.x < 5.5) return stream(r, q);
+	// the emitter sweeps a segment during the step: a fast fireball leaves no gaps
+	vec3 sw = P.em_sweep.xyz;
+	float l2 = dot(sw, sw);
+	if (l2 > 1e-8) r -= sw * clamp(dot(r, sw) / l2, 0.0, 1.0);
+	q = vec3(dot(P.em_x.xyz, r), dot(P.em_y.xyz, r), dot(P.em_z.xyz, r));
+	int type = int(P.em_shape.x + 0.5);
+	if (type == 0 || P.em_pos.w <= 0.0) return 0.0;
+	if (type == 6) return ports(q);
+	if (type == 7) return blast(q);
+	vec3 e = max(P.em_shape.yzw, vec3(1e-3));
+	float d;
+	if (type == 1) {
+		float k = length(q / e);
+		d = (k - 1.0) * min(e.x, min(e.y, e.z));
+	} else if (type == 2) {
+		d = sd_box(q, e);
+	} else if (type == 3) {
+		vec2 c = vec2(length(q.xz) - e.x, abs(q.y) - e.y);
+		d = length(max(c, 0.0)) + min(max(c.x, c.y), 0.0);
+	} else {
+		d = length(vec2(length(q.xz) - e.x, q.y)) - e.y;
+	}
+	float soft = max(P.em_noise.w, CELL);
+	float n = grain(q + UP * -(TIME * P.em_noise.z), P.em_noise.y, vec3(SEED, SEED * 0.37, 0.0));
+	d += (n - 0.5) * P.em_noise.x * (min(e.x, max(e.y, e.z)) + soft);
+	float cover = sstep(soft * 0.5, -soft * 0.5, d);
+	return cover * clamp(mix(1.0, n * 1.9, P.em_noise.x * 0.7), 0.0, 1.6) * P.em_pos.w;
+}
+#endif

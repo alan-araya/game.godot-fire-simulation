@@ -1,0 +1,18 @@
+// Gas back-trace: the resolved flow plus eddies smaller than the velocity grid.
+// Fast gas is torn into thin sheets, calm gas stays smooth.
+vec3 gas_back(vec3 p) {
+	vec3 q = trace_back(p);
+	if (P.noise.z <= 0.0) return q;
+	float fast = distance(q, previous(p)) / DT;
+	float period = P.noise.x * 0.32;
+	vec3 t = vec3(SEED, TIME * -0.11 * P.noise.y, SEED * 0.3);
+	vec3 fine = swirl(p, period, t) + swirl(p.zxy, period * 0.5, t.yzx) * 0.6;
+	return q - fine * (fast * 0.07 + 0.04) * P.noise.z * DT;
+}
+
+// gas of the last step at a point of the last step's box; empty outside of it
+vec4 gas_at(vec3 q) {
+	vec3 uvw = q / PREV_SIZE;
+	if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) return vec4(0.0);
+	return SAMPLE(gas_tex, uvw);
+}
