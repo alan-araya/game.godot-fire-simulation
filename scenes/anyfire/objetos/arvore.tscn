@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/oak_tree/oak_tree.glb" id="1_7e0tq"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_8rwrk"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_vqetm"]
+
+[node name="Arvore" type="Node3D" unique_id=1595514742]
+
+[node name="Modelo" parent="." unique_id=1490645564 instance=ExtResource("1_7e0tq")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=132498010]
+script = ExtResource("2_8rwrk")
+profile = ExtResource("3_vqetm")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray("Leaves")
+field_detail = 56
+spread_speed = 0.3
+burn_time = 16.0
+flame_room = Vector2(1.6, 1.9)
+flame_scale = 0.7

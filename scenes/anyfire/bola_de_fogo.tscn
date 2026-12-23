@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/bola_de_fogo.gd" id="1_pxc31"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/noite.tres" id="2_6sss6"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_xik8h"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_dirt.tres" id="4_s83ed"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/alvo.tscn" id="5_wr3pn"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/feno.tscn" id="6_uhd1h"]
+[ext_resource type="PackedScene" path="res://scenes/anyfire/objetos/caixote_solto.tscn" id="7_d5200"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/ruin_pillar/ruin_pillar.glb" id="8_g63ed"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/brazier.tscn" id="9_nluax"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/dead_tree/dead_tree.glb" id="10_jmkpt"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/rocks/rocks.glb" id="11_f688q"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ij4v5"]
+size = Vector2(700, 700)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_aiegh"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_v6rk5"]
+height = 2.8
+radius = 0.4
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_8rjdy"]
+height = 3.2
+radius = 0.45
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b3ngt"]
+size = Vector3(0.9, 1.75, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_v3q1g"]
+size = Vector3(0.9, 1.75, 0.45)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_mco5h"]
+height = 1.6
+radius = 0.95
+
+[node name="Bola" type="Node3D" unique_id=1536769792]
+script = ExtResource("1_pxc31")
+id = "bola"
+title = "Fireball"
+text = "The ball is a simulated volume that flies with its trail. Where it lands it explodes, pushes the crates and lights whatever burns."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2010287544]
+environment = ExtResource("2_6sss6")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=706052427]
+transform = Transform3D(1, 0, 0, 0, 0.9928471, 0.11939299, 0, -0.11939299, 0.9928471, 0, 2.1, 6.4)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_xik8h")
+target = Vector3(0, 1.15, -1.5)
+max_distance = 14.0
+orbit_button = 2
+
+[node name="Lua" type="DirectionalLight3D" parent="." unique_id=1006689542]
+transform = Transform3D(-0.77292824, 0.31702483, -0.54961544, 0, 0.86622715, 0.49965036, 0.63449335, 0.38619387, -0.6695315, 0, 8, 0)
+light_color = Color(0.6156863, 0.7058824, 1, 1)
+light_energy = 0.34
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=417396960]
+material_override = ExtResource("4_s83ed")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ij4v5")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=2027037269]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1791670293]
+shape = SubResource("WorldBoundaryShape3D_aiegh")
+
+[node name="Mao" type="Node3D" parent="." unique_id=1349289094]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.3, 4.6)
+
+[node name="Alvos" type="Node3D" parent="." unique_id=1621466499]
+
+[node name="Alvo1" parent="Alvos" unique_id=985120719 instance=ExtResource("5_wr3pn")]
+transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -2.6, 0, -3.2)
+
+[node name="Alvo2" parent="Alvos" unique_id=1301880557 instance=ExtResource("5_wr3pn")]
+transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, 2.9, 0, -4.2)
+
+[node name="Feno" parent="Alvos" unique_id=128351801 instance=ExtResource("6_uhd1h")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0, -1.6)
+
+[node name="Caixote0" parent="Alvos" unique_id=823921525 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.9975641, 0, 0.06975647, 0, 1, 0, -0.06975647, 0, 0.9975641, -0.55, 0, -2.6)
+
+[node name="Caixote1" parent="Alvos" unique_id=1828311533 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.9945219, 0, -0.104528464, 0, 1, 0, 0.104528464, 0, 0.9945219, 0, 0, -2.6)
+
+[node name="Caixote2" parent="Alvos" unique_id=2088281270 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.98768836, 0, 0.15643448, 0, 1, 0, -0.15643448, 0, 0.98768836, 0.55, 0, -2.6)
+
+[node name="Caixote3" parent="Alvos" unique_id=534800409 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.9986295, 0, -0.05233596, 0, 1, 0, 0.05233596, 0, 0.9986295, -0.28, 0.505, -2.6)
+
+[node name="Caixote4" parent="Alvos" unique_id=1191615644 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.99254614, 0, 0.12186935, 0, 1, 0, -0.12186935, 0, 0.99254614, 0.28, 0.505, -2.6)
+
+[node name="Caixote5" parent="Alvos" unique_id=2131087340 instance=ExtResource("7_d5200")]
+transform = Transform3D(0.9781476, 0, 0.2079117, 0, 1, 0, -0.2079117, 0, 0.9781476, 0, 1.01, -2.6)
+
+[node name="Coluna1" parent="." unique_id=654549780 instance=ExtResource("8_g63ed")]
+transform = Transform3D(1.1258329, 0, 0.65, 0, 1.3, 0, -0.65, 0, 1.1258329, -5.2, 0, -4.6)
+
+[node name="Coluna2" parent="." unique_id=1323395528 instance=ExtResource("8_g63ed")]
+transform = Transform3D(-1.409539, 0, -0.51303023, 0, 1.5, 0, 0.51303023, 0, -1.409539, 0.3, 0, -7.2)
+
+[node name="Coluna1Solida" type="StaticBody3D" parent="." unique_id=1547851938]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 1.4, -4.6)
+
+[node name="Forma" type="CollisionShape3D" parent="Coluna1Solida" unique_id=1475716431]
+shape = SubResource("CylinderShape3D_v6rk5")
+
+[node name="Coluna2Solida" type="StaticBody3D" parent="." unique_id=2048246974]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.6, -7.2)
+
+[node name="Forma" type="CollisionShape3D" parent="Coluna2Solida" unique_id=307866031]
+shape = SubResource("CylinderShape3D_8rjdy")
+
+[node name="Alvo1Solido" type="StaticBody3D" parent="." unique_id=73119615]
+transform = Transform3D(0.9659258, 0, 0.25881904, 0, 1, 0, -0.25881904, 0, 0.9659258, -2.6, 0.9, -3.2)
+
+[node name="Forma" type="CollisionShape3D" parent="Alvo1Solido" unique_id=320603790]
+shape = SubResource("BoxShape3D_b3ngt")
+
+[node name="Alvo2Solido" type="StaticBody3D" parent="." unique_id=431603558]
+transform = Transform3D(0.9396926, 0, -0.34202012, 0, 1, 0, 0.34202012, 0, 0.9396926, 2.9, 0.9, -4.2)
+
+[node name="Forma" type="CollisionShape3D" parent="Alvo2Solido" unique_id=1006345629]
+shape = SubResource("BoxShape3D_v3q1g")
+
+[node name="FenoSolido" type="StaticBody3D" parent="." unique_id=1220629006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.8, -1.6)
+
+[node name="Forma" type="CollisionShape3D" parent="FenoSolido" unique_id=1663929514]
+shape = SubResource("CylinderShape3D_mco5h")
+
+[node name="Braseiro1" parent="." unique_id=1835227210 instance=ExtResource("9_nluax")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0, -0.6)
+
+[node name="Braseiro2" parent="." unique_id=205140906 instance=ExtResource("9_nluax")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0, 1.2)
+
+[node name="Fundo" type="Node3D" parent="." unique_id=659905560]
+
+[node name="Fundo0" parent="Fundo" unique_id=459734138 instance=ExtResource("10_jmkpt")]
+transform = Transform3D(1.3155696, 0, 0.47882816, 0, 1.4, 0, -0.47882816, 0, 1.3155696, -8, 0, -9)
+
+[node name="Fundo1" parent="Fundo" unique_id=1483207906 instance=ExtResource("10_jmkpt")]
+transform = Transform3D(-1.409539, 0, 0.5130303, 0, 1.5, 0, -0.5130303, 0, -1.409539, 7.5, 0, -10)
+
+[node name="Fundo2" parent="Fundo" unique_id=1889057787 instance=ExtResource("11_f688q")]
+transform = Transform3D(0.47882822, 0, 1.3155696, 0, 1.4, 0, -1.3155696, 0, 0.47882822, 4.4, 0, -7.4)

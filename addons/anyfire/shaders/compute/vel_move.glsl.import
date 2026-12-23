@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bvf5drdbm0e6c"
+path="res://.godot/imported/vel_move.glsl-f06618ddf426ca0ec81f5644698f3397.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_move.glsl"
+dest_files=["res://.godot/imported/vel_move.glsl-f06618ddf426ca0ec81f5644698f3397.res"]
+
+[params]
+

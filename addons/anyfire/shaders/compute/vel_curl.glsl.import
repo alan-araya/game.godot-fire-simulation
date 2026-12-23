@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ck2qj33k8dudy"
+path="res://.godot/imported/vel_curl.glsl-1ae38ca34b15dce7a519f680f50c8861.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_curl.glsl"
+dest_files=["res://.godot/imported/vel_curl.glsl-1ae38ca34b15dce7a519f680f50c8861.res"]
+
+[params]
+

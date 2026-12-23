@@ -13,6 +13,9 @@ signal user_moved
 @export var damping := 9.0
 @export var zoom_step := 0.92
 
+## Botão que gira a câmera. Com o direito, o esquerdo fica livre para a cena (atirar, acender).
+@export var orbit_button := MOUSE_BUTTON_LEFT
+
 var cinematic := false
 ## Trajeto da câmera cinema de outra cena: recebe o tempo e devolve [posição, alvo].
 var cinematic_path: Callable
@@ -56,10 +59,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		match mb.button_index:
-			MOUSE_BUTTON_LEFT:
+			orbit_button:
 				_dragging = mb.pressed
 				if mb.pressed:
 					_interrupt()
+			MOUSE_BUTTON_LEFT:
+				pass
 			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
 				_panning = mb.pressed
 				if mb.pressed:

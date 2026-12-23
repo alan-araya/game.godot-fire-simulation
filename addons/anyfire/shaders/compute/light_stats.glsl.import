@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bwgw34licsgye"
+path="res://.godot/imported/light_stats.glsl-62e670870aadf043f8925ba02b470698.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/light_stats.glsl"
+dest_files=["res://.godot/imported/light_stats.glsl-62e670870aadf043f8925ba02b470698.res"]
+
+[params]
+

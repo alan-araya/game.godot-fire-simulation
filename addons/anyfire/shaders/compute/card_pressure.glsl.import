@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://del14drmg0jim"
+path="res://.godot/imported/card_pressure.glsl-902b72b1177d5f1062c5817310407a21.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/card_pressure.glsl"
+dest_files=["res://.godot/imported/card_pressure.glsl-902b72b1177d5f1062c5817310407a21.res"]
+
+[params]
+

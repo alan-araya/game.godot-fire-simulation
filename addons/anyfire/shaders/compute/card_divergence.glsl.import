@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://l4pddtwqsrw1"
+path="res://.godot/imported/card_divergence.glsl-22f8facd5a946ad69b343f1cfce4cf9f.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/card_divergence.glsl"
+dest_files=["res://.godot/imported/card_divergence.glsl-22f8facd5a946ad69b343f1cfce4cf9f.res"]
+
+[params]
+

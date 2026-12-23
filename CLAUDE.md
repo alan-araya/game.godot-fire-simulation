@@ -1,20 +1,31 @@
-# CLAUDE.md — Project Dracarys (Godot 4.8, GDScript + compute shaders)
+# CLAUDE.md — AnyFire (Godot 4.8, GDScript + compute shaders)
 
-Simulador de fogo 3D em tempo real: um dragão cospe fogo num alvo (pedra, tora de madeira, escudo
-de ferro ou um boneco de teste atrás de um escudo de madeira com ferro, tecla T; Q/E giram o boneco)
-até ele derreter, virar cinza ou ficar em brasa.
-A tecla Tab troca para a segunda cena, `scenes/corredor.tscn`: um corredor de castelo com dez tochas de parede
-(`--cena=corredor`, ou abra o `.tscn` direto), percorrido com câmera livre (WASD + mouse).
+Fogo simulado na GPU, em duas partes que não dependem uma da outra:
+
+- **AnyFire** (`addons/anyfire/`): o addon para a comunidade, com solver próprio, prefabs, perfis e sons. As cenas de
+  exemplo estão em `scenes/anyfire/`. Tudo sobre ele está na seção "AnyFire", abaixo.
+- **Dracarys** (o resto do código: `scripts/sim`, `scripts/burn`, `shaders/compute`): a simulação grande em que o projeto
+  começou e que lhe deu o nome até dezembro de 2026 ("Project Dracarys"). Um dragão cospe fogo num alvo (pedra, tora de
+  madeira, escudo de ferro ou um boneco de teste atrás de um escudo de madeira com ferro, tecla T; Q/E giram o boneco)
+  até ele derreter, virar cinza ou ficar em brasa. A outra cena dela é `scenes/corredor.tscn`: um corredor de castelo com
+  dez tochas de parede, percorrido com câmera livre (WASD + mouse). Fora a seção "AnyFire", este arquivo fala dela.
+
+O projeto abre no menu (`scenes/menu.tscn`), Tab passa para a próxima cena e Esc volta. A pasta local (`GodotFireDemo`) e o
+repositório no GitHub (`game.godot-fire-simulation`) continuam com os nomes antigos.
 Não é jogo. O que importa é a **simulação de fluido** (gás, fumaça, combustível) e as
 **partículas** (brasas) rodando na GPU, vistas de qualquer ângulo.
 
-Este projeto é o porte para Godot do `D:\Godot Global\FireDemo` (three.js + WebGPU + TSL).
-O original continua sendo a referência de comportamento: na dúvida sobre uma constante ou
+A Dracarys é o porte para Godot do `D:\Godot Global\FireDemo` (three.js + WebGPU + TSL).
+O original continua sendo a referência de comportamento dela: na dúvida sobre uma constante ou
 uma etapa do solver, leia o arquivo correspondente em `FireDemo/src` (tabela no fim).
+
+Documentos: `README.md` / `README.pt-BR.md` (o projeto), `addons/anyfire/README.md` (manual do addon, em inglês),
+`docs/DRACARYS.md` / `.pt-BR.md` (a simulação grande), `docs/PHYSICS.md` / `docs/FISICA.md` (a física dela, com PDF gerado por
+`docs/fisica/gerar_pdf.py`), `docs/devblog/` (interno, em português).
 
 ## Alvo
 
-- **Preset `inferno` (384×192×192, 14,2 M voxels) é o alvo principal.** Toda mudança no
+- **Na Dracarys, o preset `inferno` (384×192×192, 14,2 M voxels) é o alvo principal.** Toda mudança no
   solver, no raymarch ou nas brasas é testada primeiro nele; os outros presets são adaptações.
 - GPU de referência: RTX 4060 Laptop (8 GB), Forward+ com Vulkan, janela 1600×900.
   Medido em 26/11/2026 no `inferno` (MAC + pós-processamento novo): 60 passos/s de simulação, 65 a 90 fps conforme a câmera
@@ -32,7 +43,8 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 
 - Rodar: `godot --path .` (ou `mcp__godot__run_project` + `mcp__godot__get_debug_output`).
 - Preset: `-- --q=potato|low|medium|high|ultra|inferno`. Sem `--q`, GPU dedicada usa `inferno`.
-- Cena: `--cena=dragao|corredor` (Tab troca) ou o arquivo direto: `godot --path . scenes/corredor.tscn -- ...`.
+- Cena: `--cena=dragao|corredor` ou uma das do AnyFire (`SceneCatalog`), ou o arquivo direto:
+  `godot --path . scenes/corredor.tscn -- ...`. Idioma da interface: `--lang=en|pt|es` (só naquela execução).
   No corredor: `--tochas=N` (as N primeiras de `Tochas`), `--cam=corredor|tocha|fundo|perto|cinema`,
   `--cam=grade` (depuração: a grade sem a transformação das instâncias, com a ponta original visível),
   `--luz=<ganho>`, `--luz-segue=<m>` (só as luzes das tochas a menos de m metros da câmera andam com a chama),
@@ -81,10 +93,87 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 - `godot --path . --script tools/rt_probe.gd`: diz se a GPU expõe ray tracing no RenderingDevice e testa
   BLAS, TLAS, ray query em compute e o pipeline de ray tracing com um triângulo.
 - `godot --path . --script tools/light_probe.gd -- dir|omni`: mede a energia de uma luz num plano branco.
-  `godot --path . --script tools/hitch_probe.gd`: conta quadros longos numa cena vazia.
+  `godot --path . --screen N --script tools/hitch_probe.gd -- [--s=20] [--modo=0|3|4] [--carga=N]`: conta quadros longos
+  numa cena vazia (0 janela, 3 tela cheia, 4 tela cheia exclusiva), para separar travada da máquina de travada do projeto.
   `godot --path . --script tools/reflection_probe.gd -- <pasta> [escuro] [cena]`: a `ReflectionProbe` reflete no aço?
 
-## Regras para o Claude (Fable)
+## AnyFire (addon para a comunidade)
+
+`addons/anyfire/` é autocontido: não usa nada do resto do projeto, não precisa de autoload nem de compositor, e tem de
+funcionar copiado sozinho para um projeto vazio. Código e comentários dele em inglês; os das cenas de exemplo, em português.
+O menu lista as cenas de `SceneCatalog`; com argumentos depois de `--` ele nem aparece (`--cena=<id>`; sem `--cena` abre o
+dragão; `--menu` força o menu).
+
+**Como funciona**
+
+- `AnyFire` (nó) queima como `AnyFireVolume` (3D, um solver por fogo), como `AnyFireCards` (2D: todas as chamas numa textura
+  array; as paradas com o mesmo perfil dividem a camada) ou, sem compute shader, como `AnyFireFallback`. `AnyFireServer`
+  cria-se sozinho, dá o passo fixo de 1/60 s (até dois por quadro; seis no modo sem compute, que é barato), escolhe quem é
+  volume (os `max_volumes` mais próximos) e respeita `max_cells` e `max_shadows`.
+- Volume: gás em resolução cheia (`r` fuligem, `g` temperatura, `b` combustível, `a` taxa de queima), velocidade MAC em
+  metade, luz em 1/4 e máscara de blocos em 1/16 (`light_blocks.glsl`), que é o que o raymarch pula. O desenho é um shader
+  espacial comum numa caixa (`anyfire_volume.gdshader`): funciona no editor, em sonda e em qualquer viewport.
+- O raymarch reparte as amostras entre os quatro pixels do quad (derivadas `Fine`). De perto (`soften`), cada pixel lê o gás
+  num canto da célula, **sempre o mesmo**: trocar de canto a cada passo pontilha a chama fina. No contorno de um objeto na
+  frente do fogo as duas coisas são desligadas (`share`), senão o contorno fica pontilhado. Mexeu nisso, olhe ampliado:
+  `bancada.gd --n=1 --dist=0.9 --bars` com uma variante de referência (`step_scale=0.05,max_steps=6000`). Calcular a média de
+  duas amostras por passo (trapézio) foi testado e **rejeitado**: custa mais e o erro fica igual ou maior.
+- `trail` esfria o gás que chega ainda aceso à parede da caixa (tocha balançada, vento): ele termina em ponta, não num corte.
+- Bloco de parâmetros em dois lugares: `vol_common.glslinc` ↔ `AnyFire._pack` (28 `vec4` + 8 colisores × 5; `em_x.w` é o calor
+  guardado no miolo, `core_heat`) e `card_common.glslinc` ↔ `AnyFire._pack_card`. Mudou um, mude o outro.
+- `size` escala por Froude (o tempo vai com a raiz do tamanho): fogo pequeno é rápido, grande é lento. O mesmo perfil tem de
+  parecer igual a 20, 60, 145 e 400 fps.
+- Vento: `AnyFireServer.wind` somado aos nós `AnyFireWind` (`wind_at`).
+- **O que custa caro não é só o fluido, são as luzes.** O Godot redesenha o mapa de sombra quando a luz se mexe, e refaz os
+  pares luz-objeto de tudo em volta; quem tem `TIME` e `discard` no material redesenha todo quadro. Por isso a luz de fogo parado
+  anda a cada 0,05 s (com sombra) ou 0,12 s (cartão), e cartão longe da câmera é cuidado um quadro em três (`_may_rest`).
+- No editor `VisibleOnScreenNotifier3D.is_on_screen()` é sempre falso: `_on_screen()` testa o tronco da câmera do editor.
+- As rampas de corpo negro ficam num cache estático (`AnyFireProfile._ramps`), limpo quando o servidor sai da árvore.
+- **Objetos que queimam** (`AnyFireBurnable`): campo 3D de calor e combustível em volta da malha (`burn_step.glsl`), que alimenta
+  um `AnyFire` e carboniza, recorta ou apaga pelo material (`anyfire_burnable.gdshaderinc`). O carvão é preso ao objeto
+  (`mesh_to_field`), não ao mundo. Fogo 3D acende pelo gás; fogo 2D ou sem compute, por uma linha do emissor até a ponta (`_touch_card`).
+- **Escala de nó**: `Basis.get_scale()` é negativa em nó espelhado e pode ser zero (objeto que surge crescendo). Use sempre `.abs()`
+  e trate o zero como "não está aí": `affine_inverse()` de escala zero enche o log, e um NaN na caixa mata o fogo.
+
+**Sem compute shader** (Compatibility, web): `AnyFireFallback` desenha chamas de ruído e `AnyFireBurnSpots` queima o objeto na
+CPU com 24 a 40 pontos, com os mesmos sinais, luzes, fagulhas e sons; não há fumaça simulada. Esse renderizador espera sRGB em
+`ALBEDO`/`EMISSION` (`OUTPUT_IS_SRGB`): use `to_srgb` de `anyfire_output.gdshaderinc`. O ritmo da queima foi acertado contra o
+simulado (`SPREAD`). Teste com `--rendering-method gl_compatibility --disable-vsync` (OpenGL não tem mailbox, e com vsync comum
+este notebook cai para ~10 fps).
+
+**Ao mexer**
+
+- Mudou um `.glslinc`? Apague `.godot/imported/*.glsl-*` e rode `--import`: o Godot não reimporta os `.glsl` que o incluem.
+- Todo `@export` e sinal do addon tem comentário `##` (é a ajuda do editor). Mudou comportamento, mude o
+  `addons/anyfire/README.md`; os trechos de código dele foram rodados num projeto vazio, nos dois renderizadores.
+- Antes de dizer que ficou mais rápido, meça a mesma cena antes e depois: `--profile=4` imprime fps, tempo de GPU do desenho e da
+  simulação, volumes e células. Não leia fps de execução que grava screenshot.
+
+**Ferramentas**
+
+- Ver um perfil: `godot --path . --script tools/anyfire/lab.gd -- --profile=torch --mode=both --times=2,2.1 --sheet=2 --out=<png sem extensão>`
+  (`--move=swing|circle|fly`, `--wind=`, `--day`, `--floor`, `--obj=<glb>`, `--prefab=<nome>`, `--set=chave=valor`).
+- Comparar versões do shader no mesmo estado do fluido: `tools/anyfire/bancada.gd` (`--variants=`).
+- Mexeu no que acende os objetos? `tools/anyfire/contato.gd` mede em quanto tempo uma caixa pega fogo conforme a distância
+  (`-- torch 1`, `-- vizinhas`): 3D, 2D e Compatibility têm de concordar.
+- Mexeu na API do addon (`AnyFire`, `AnyFireBurnable`, explosão, projétil)? Rode `tools/anyfire/api.gd` nos três renderizadores
+  (comandos no topo dele): chama cada função no `_ready()` e antes de o nó entrar na árvore, e diz OK ou FALHOU.
+- Cenas: `scenes/anyfire/*.tscn`, scripts em `scripts/demos/`. Argumentos no topo de `fire_demo.gd` (`--auto --shot= --profile=
+  --lentos= --sem= --sombras= --filtro=`). `cem_tochas` usa o filtro de sombra mais barato.
+- Mouse e teclado simulados em qualquer cena: `--input="1:move:0.5,0.5; 1.2:click; 2:sclick:0.4,0.6; 3:shot:<png>; 4:quit"`
+  (`EntradaSimulada`; `sclick` e `sdown` são com Shift).
+- Janela (`scripts/ui/janela.gd`): interface que cresce com a janela, 3D limitado a 2,1 M de pixels (1,44 M na Dracarys), F11 = tela
+  cheia exclusiva, aviso quando a imagem congela.
+- `tools/cenas/gerar_anyfire.gd` + `gerar_cenas.gd` geraram prefabs e cenas: não rode com `--forcar` por cima de cena editada. Para
+  gravar uma instância dentro de outra cena sem perder a ligação: `instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)`.
+- Modelos: `tools/modelos/anyfire/gerar.sh` e `anyfire_cenario/faz.sh` (Blender). Depois de refazer um modelo rode
+  `tools/modelos/glb_externo.py` (tira as texturas de dentro do GLB) e `tools/modelos/texturas_import.py` (compressão de vídeo),
+  e então `--import`.
+- Sons: `python tools/anyfire/sons.py` (síntese pura; o cabeçalho conta o que funcionou). Mudou um som, ouça.
+- Imagens: `tools/cenas/miniaturas.sh` (menu e README), `folha_prefabs.sh`, `filme.sh` (animação do README).
+- Textos: `python tools/i18n/conferir.py` acusa texto sem tradução.
+
+## Regras para o Claude
 
 1. **Não confie na memória para API de GPU.** `RenderingDevice`, formatos, bits de uso, ordem dos
    argumentos e nomes de builtin de shader mudam entre versões do Godot. Antes de usar algo que ainda
@@ -119,7 +208,9 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
     (e as de diagnóstico do `--diag`). Laço por vértice na CPU só uma vez, ao montar o alvo (soldar, vizinhança).
 12. **Vsync fica em `mailbox`** (`project.godot`, `window/vsync/vsync_mode=3`) com `Engine.max_fps` na taxa
     do monitor. Com o vsync comum (FIFO) este notebook derruba o clock da GPU e qualquer preset cai para
-    ~10 fps (medido: o tempo de GPU de cada etapa dobra ou triplica). Não volte para `vsync_mode=1`.
+    ~10 fps (medido: o tempo de GPU de cada etapa dobra ou triplica). Não volte para `vsync_mode=1`. O editor tem
+    a sua própria opção (Editor Settings → Interface → Editor → Display → V-Sync Mode): em Enabled, a prévia de uma cena
+    com cinco fogos anda a 3 ou 4 fps; em Mailbox, a ~145.
 13. **Textura do RD usada em material ou partícula** vai embrulhada em `Texture2DRD` / `Texture3DRD`. Antes de
     liberar a textura, zere o `texture_rd_rid` do embrulho (`dispose()` de `FireSim`, `Burnable`, `Embers`),
     senão o Godot tenta refazer o uniform set do material com uma textura morta.
@@ -134,7 +225,10 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 17. Constantes do mundo (caixa da simulação, boca, posição do alvo) moram em `FireConfig`. Os shaders de material
     repetem a caixa em `shaders/inc/fire_gi.gdshaderinc`, e `displaced()` do alvo (modos escorre, erode, cede)
     existe em `inc/body_common.glslinc` e em `shaders/inc/burnable_deform.gdshaderinc`: mudou um, mude o outro.
-18. Texto de interface em português do Brasil, com acentuação.
+18. **Texto de interface em inglês no código; o próprio texto é a chave da tradução** (`translations/pt_BR.po` e `es.po`,
+    com acentuação). O padrão é inglês e o menu escolhe o idioma (`Idioma`, guardado em `user://settings.cfg`). Texto novo:
+    escreva em inglês com `tr()`, acrescente nos dois `.po` e rode `tools/i18n/conferir.py`. Número na tela passa por
+    `Idioma.num()` (vírgula ou ponto). Mensagem de console e argumentos continuam em português.
 19. **Ray tracing é opcional e a API é experimental.** Tudo que usa a TLAS passa por `RtScene` e respeita
     `rt.supported`; sem suporte (ou com `--rt=0`) `sim.rt_strength` é 0 e materiais e raymarch seguem
     iguais ao original. O que a sonda `tools/rt_probe.gd` confirmou no 4.8-beta3:
@@ -188,7 +282,7 @@ Nos exemplos, `godot` é esse executável e os argumentos depois de `--` são do
 23. **Cenas são arquivos `.tscn` com a raiz derivada de `FireApp`** (`scripts/fire_app.gd`): argumentos, preset, GPU,
     simulação, raymarch, HUD, medição e screenshots ficam na base; cada cena preenche os ganchos `_scene_*`
     (`main.gd` = dragão, `scene/corridor.gd` = corredor). A raiz precisa dos nós `Camera`, `WorldEnvironment`,
-    `StudioKey` e `HUD`; a lista de cenas da tecla Tab é `FireConfig.SCENES`. Troca de cena é
+    `StudioKey` e `HUD`; a lista de cenas do menu e da tecla Tab é `SceneCatalog.SCENES`. Troca de cena é
     `change_scene_to_file` e troca de preset é `reload_current_scene`: tudo de GPU se solta no `_exit_tree`.
     No corredor o salão (`Salao`) e as tochas (filhas de `Tochas`, instâncias de `scenes/tocha.tscn`) são nós da
     cena: mexa no editor. Cada tocha visível (até 16, sem escala) ganha um bloco da grade; o código só acrescenta a
@@ -296,12 +390,13 @@ Unidades: metros e m/s; temperatura normalizada 0..2 (`LUT_TMAX`), 1 ≈ 1900 K.
   chama. A sonda precisa de `blend_distance` pequeno (o escudo encosta na face da caixa) e é capturada de novo aos 2,5 s
   (antes disso a luz das tochas ainda está apagada). Custo: nenhum medível da câmera do fundo; 65-90 fps de frente.
 
-- Nos primeiros ~6 s de execução aparecem alguns quadros de ~140 ms. Acontece igual numa cena vazia
-  (`tools/hitch_probe.gd`), então vem do Godot beta ou do driver nesta máquina, não do projeto.
+- Congeladas de 0,2 a 0,5 s, umas dez em 15 s, só na **tela do próprio notebook** (tela 2 do Godot) com o jogo em janela ou em
+  tela cheia comum, até numa cena vazia (`tools/hitch_probe.gd`): a imagem da RTX passa pela composição do Windows para chegar
+  ali. Em monitor externo ou em tela cheia exclusiva (F11) não acontece. Meça desempenho num monitor externo (`--screen 0`).
 - O ruído da forma da pedra usa `FastNoiseLite` (Perlin), não o `ImprovedNoise` do three: as pedras
   têm o mesmo caráter, mas não a mesma forma semente a semente.
 - Não há botão de fogo para toque nem exportação configurada (`export_presets.cfg`).
-- Preset `cataclismo` (512×256×256, 33,6 M voxels): roda sem erro, mas na RTX 4060 fica em ~33 fps com a
+- Preset `cataclysm` (512×256×256, 33,6 M voxels): roda sem erro, mas na RTX 4060 fica em ~33 fps com a
   simulação a ~33 passos/s (fogo em câmera lenta, ~55% da velocidade). GPU por passo: gás 5,1 ms,
   velocidade 15,2 ms, luz 2,6 ms, raymarch 4,3 ms. Serve para captura ou GPU mais forte.
 - Sem profundidade de campo nem desfoque de movimento: o fogo não grava profundidade, então o DOF do

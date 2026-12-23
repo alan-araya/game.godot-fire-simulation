@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1_mat")
-hud_name = "ROCHA"
-done_message = "A ROCHA VIROU LAVA"
+hud_name = "ROCK"
+done_message = "THE ROCK TURNED TO LAVA"
 hud_celsius = 1380.0
 look = 0
 albedo = ExtResource("2_tex")

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://db0q28jcefj68"
+path="res://.godot/imported/card_curl.glsl-ef41f4a64221c4453d44029a912b45fe.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/card_curl.glsl"
+dest_files=["res://.godot/imported/card_curl.glsl-ef41f4a64221c4453d44029a912b45fe.res"]
+
+[params]
+

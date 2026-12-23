@@ -1,0 +1,916 @@
+# AnyFire: Español
+# O texto em inglês do código é a chave. Confira com: python tools/i18n/conferir.py
+msgid ""
+msgstr ""
+"Project-Id-Version: AnyFire\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: scenes/menu.tscn
+msgid "Real-time simulated fire for Godot 4.8"
+msgstr "Fuego simulado en tiempo real para Godot 4.8"
+
+#: scripts/ui/menu.gd
+msgid "Language"
+msgstr "Idioma"
+
+#: scripts/ui/menu.gd
+msgid "Fire quality"
+msgstr "Calidad del fuego"
+
+#: scripts/demos/fire_demo.gd
+msgid "low"
+msgstr "baja"
+
+#: scripts/demos/fire_demo.gd
+msgid "medium"
+msgstr "media"
+
+#: scripts/demos/fire_demo.gd
+msgid "high"
+msgstr "alta"
+
+#: scripts/demos/fire_demo.gd
+msgid "ultra"
+msgstr "ultra"
+
+msgid "potato"
+msgstr "patata"
+
+msgid "inferno"
+msgstr "infierno"
+
+msgid "cataclysm"
+msgstr "cataclismo"
+
+#: scripts/ui/menu.gd
+msgid "choose"
+msgstr "elegir"
+
+#: scripts/ui/menu.gd
+msgid "open"
+msgstr "abrir"
+
+#: scripts/ui/menu.gd
+msgid "full screen"
+msgstr "pantalla completa"
+
+#: scripts/ui/menu.gd
+msgid "quit"
+msgstr "salir"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Gallery"
+msgstr "Galería"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Every ready-made fire, from candle to rocket"
+msgstr "Todos los fuegos listos, de la vela al cohete"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Hand torch"
+msgstr "Antorcha en mano"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Swing it with the mouse: 3D flame next to 2D"
+msgstr "Muévela con el ratón: llama 3D junto a la 2D"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Campfire"
+msgstr "Hoguera"
+
+#: scripts/ui/scene_catalog.gd
+msgid "A night clearing with embers and smoke"
+msgstr "Un claro de noche, con brasas y humo"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Fireball"
+msgstr "Bola de fuego"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Throw it: it explodes, pushes and sets fire"
+msgstr "Lánzala: explota, empuja e incendia"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Explosion"
+msgstr "Explosión"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Chain reaction, also in slow motion"
+msgstr "Barriles en cadena, también a cámara lenta"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Burning objects"
+msgstr "Objetos en llamas"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Light a tree, hay, a cart or a crate with a click"
+msgstr "Clic en el árbol, el heno, el carro o la caja"
+
+#: scripts/ui/scene_catalog.gd
+msgid "The house"
+msgstr "La casa"
+
+#: scripts/ui/scene_catalog.gd
+msgid "From door to roof, until only the frame stands"
+msgstr "De la puerta al tejado, hasta la estructura"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Flamethrower"
+msgstr "Lanzallamas"
+
+#: scripts/ui/scene_catalog.gd
+msgid "The stream hits, wraps around and ignites"
+msgstr "El chorro golpea, rodea y enciende"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Hundred torches"
+msgstr "Cien antorchas"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Performance test: 3D up close, 2D far away"
+msgstr "Prueba de rendimiento: 3D cerca, 2D lejos"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Dracarys"
+msgstr "Dracarys"
+
+#: scripts/ui/scene_catalog.gd
+msgid "The dragon and a 14-million-cell simulation"
+msgstr "El dragón, con 14 millones de celdas"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Torch corridor"
+msgstr "Pasillo de antorchas"
+
+#: scripts/ui/scene_catalog.gd
+msgid "Ten volumetric torches and steel shields"
+msgstr "Diez antorchas y escudos de acero"
+
+#: scenes/anyfire/tocha.tscn
+msgid "The same torch, simulated twice: a 3D volume and a 2D fluid on a card that faces the camera. Both have inertia, so the flame trails behind."
+msgstr "La misma antorcha simulada de dos formas: un volumen 3D y un fluido 2D en una tarjeta que mira a la cámara. Ambas tienen inercia y la llama se queda atrás."
+
+#: scenes/anyfire/fogueira.tscn
+msgid "The fire lights its own smoke and the embers ride the hot air."
+msgstr "El fuego ilumina su propio humo y las brasas suben con el aire caliente."
+
+#: scenes/anyfire/bola_de_fogo.tscn
+msgid "The ball is a simulated volume that flies with its trail. Where it lands it explodes, pushes the crates and lights whatever burns."
+msgstr "La bola es un volumen simulado que vuela con su estela. Donde cae explota, empuja las cajas y enciende lo que arde."
+
+#: scenes/anyfire/explosao.tscn
+msgid "Fuel barrels on a test range. One sets off the next; the smoke catches the sun and shades itself."
+msgstr "Barriles de combustible en un campo de pruebas. Uno detona al siguiente; el humo recibe el sol y se da sombra."
+
+#: scenes/anyfire/objetos.tscn
+msgid "Ordinary models with an AnyFireBurnable node inside. The fire spreads over the surface, climbs, chars wood and eats leaves and straw."
+msgstr "Modelos corrientes con un nodo AnyFireBurnable dentro. El fuego se extiende por la superficie, sube, carboniza la madera y consume hojas y paja."
+
+#: scenes/anyfire/casa.tscn
+msgid "Start the fire wherever you like, or press Space to light the door. The thatched roof burns the most; stone and plaster stay."
+msgstr "Empieza el fuego donde quieras, o pulsa Espacio para encender la puerta. El tejado de paja es lo que más arde; la piedra y el revoque quedan."
+
+#: scenes/anyfire/lanca_chamas.tscn
+msgid "The stream is a real fluid: it hits things, spreads sideways and ignites what it touches."
+msgstr "El chorro es un fluido de verdad: golpea las cosas, se abre hacia los lados y enciende lo que toca."
+
+#: scenes/anyfire/galeria.tscn
+msgid "The prefabs in addons/anyfire/prefabs, ready to drag into your project."
+msgstr "Los prefabs de addons/anyfire/prefabs, listos para arrastrar a tu proyecto."
+
+#: scenes/anyfire/cem_tochas.tscn
+msgid "An avenue lit only by simulated fire. Near the camera each torch is a 3D volume, far away a 2D card, with a cross-fade in between."
+msgstr "Una avenida iluminada solo por fuego simulado. Cerca de la cámara cada antorcha es un volumen 3D; lejos, una tarjeta 2D, con fundido entre ambos."
+
+#: scenes/anyfire/galeria.tscn
+msgid "Torch"
+msgstr "Antorcha"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Candles"
+msgstr "Velas"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Brazier"
+msgstr "Brasero"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Burning drum"
+msgstr "Bidón en llamas"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Arcane fire"
+msgstr "Fuego arcano"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Gas burner"
+msgstr "Hornillo de gas"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Ground fire"
+msgstr "Fuego rastrero"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Rocket engine"
+msgstr "Motor de cohete"
+
+#: scenes/anyfire/galeria.tscn
+msgid "Smoke column"
+msgstr "Columna de humo"
+
+#: scenes/anyfire/galeria.tscn
+msgid "torch.tres · 3D up close, a 2D card from afar"
+msgstr "torch.tres · 3D de cerca, tarjeta 2D de lejos"
+
+#: scenes/anyfire/galeria.tscn
+msgid "candle.tres · laminar flames 3 cm tall; the wax glows from inside"
+msgstr "candle.tres · llamas laminares de 3 cm; la cera brilla por dentro"
+
+#: scenes/anyfire/galeria.tscn
+msgid "brazier.tres · coals that cool down slowly"
+msgstr "brazier.tres · carbón que se enfría despacio"
+
+#: scenes/anyfire/galeria.tscn
+msgid "campfire.tres · ground, embers and smoke"
+msgstr "campfire.tres · suelo, brasas y humo"
+
+#: scenes/anyfire/galeria.tscn
+msgid "barrel_fire.tres · thick black oil smoke"
+msgstr "barrel_fire.tres · humo negro y espeso de aceite"
+
+#: scenes/anyfire/galeria.tscn
+msgid "arcane.tres · any colour you like (TINTED palette)"
+msgstr "arcane.tres · el color que quieras (paleta TINTED)"
+
+#: scenes/anyfire/galeria.tscn
+msgid "gas_burner.tres · 28 holes, each with a flame of its own"
+msgstr "gas_burner.tres · 28 orificios, cada uno con su llama"
+
+#: scenes/anyfire/galeria.tscn
+msgid "ground_fire.tres · a line of fire on the ground"
+msgstr "ground_fire.tres · una línea de fuego en el suelo"
+
+#: scenes/anyfire/galeria.tscn
+msgid "flamethrower.tres · burning fuel that flies, falls and turns with the node"
+msgstr "flamethrower.tres · combustible en llamas que vuela, cae y gira con el nodo"
+
+#: scenes/anyfire/galeria.tscn
+msgid "rocket.tres · colours from a gradient"
+msgstr "rocket.tres · colores de un degradado"
+
+#: scenes/anyfire/galeria.tscn
+msgid "smoke_column.tres · only smoke, no fire"
+msgstr "smoke_column.tres · solo humo, sin fuego"
+
+#: scripts/demos/explosao.gd
+msgid "Space"
+msgstr "Espacio"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "Click"
+msgstr "Clic"
+
+#: scripts/demos/objetos.gd
+msgid "Shift + click"
+msgstr "Shift + clic"
+
+#: scripts/demos/fogueira.gd
+msgid "Drag"
+msgstr "Arrastrar"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "Right drag"
+msgstr "Botón derecho"
+
+#: scripts/demos/lanca_chamas.gd
+msgid "Hold click"
+msgstr "Mantener clic"
+
+#: scripts/demos/cem_tochas.gd
+msgid "Hold mouse"
+msgstr "Mantener ratón"
+
+#: scripts/demos/lanca_chamas.gd
+msgid "Mouse"
+msgstr "Ratón"
+
+#: scripts/demos/fire_demo.gd
+msgid "next scene"
+msgstr "otra escena"
+
+#: scripts/demos/fire_demo.gd
+msgid "hide"
+msgstr "ocultar"
+
+#: scripts/demos/fire_demo.gd
+msgid "menu"
+msgstr "menú"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "throw"
+msgstr "lanzar"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "orbit"
+msgstr "girar la cámara"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "zoom"
+msgstr "zoom"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "slow motion"
+msgstr "cámara lenta"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "restart"
+msgstr "reiniciar"
+
+#: scripts/demos/cem_tochas.gd
+msgid "fly"
+msgstr "volar"
+
+#: scripts/demos/cem_tochas.gd
+msgid "look"
+msgstr "mirar"
+
+#: scripts/demos/cem_tochas.gd
+msgid "how many"
+msgstr "cantidad"
+
+#: scripts/demos/cem_tochas.gd
+msgid "automatic, 2D only"
+msgstr "automático, solo 2D"
+
+#: scripts/demos/cem_tochas.gd
+msgid "3D volumes"
+msgstr "volúmenes 3D"
+
+#: scripts/demos/cem_tochas.gd
+msgid "camera tour"
+msgstr "paseo de la cámara"
+
+#: scripts/demos/explosao.gd
+msgid "detonate"
+msgstr "detonar"
+
+#: scripts/demos/explosao.gd
+msgid "detonate the nearest"
+msgstr "detonar el más cercano"
+
+#: scripts/demos/explosao.gd
+msgid "bring the barrels back"
+msgstr "reponer los barriles"
+
+#: scripts/demos/fogueira.gd
+msgid "firewood"
+msgstr "leña"
+
+#: scripts/demos/fogueira.gd
+msgid "breeze"
+msgstr "brisa"
+
+#: scripts/demos/fogueira.gd
+msgid "put out / light"
+msgstr "apagar / encender"
+
+#: scripts/demos/galeria.gd
+msgid "next fire"
+msgstr "otro fuego"
+
+#: scripts/demos/galeria.gd
+msgid "3D, 2D or automatic"
+msgstr "3D, 2D o automático"
+
+#: scripts/demos/lanca_chamas.gd
+msgid "aim"
+msgstr "apuntar"
+
+#: scripts/demos/lanca_chamas.gd
+msgid "fire"
+msgstr "disparar"
+
+#: scripts/demos/objetos.gd
+msgid "light"
+msgstr "encender"
+
+#: scripts/demos/objetos.gd
+msgid "throw water"
+msgstr "echar agua"
+
+msgid "light the door"
+msgstr "encender la puerta"
+
+msgid "light them all"
+msgstr "encender todos"
+
+#: scripts/demos/tocha.gd
+msgid "swing the torch"
+msgstr "mover la antorcha"
+
+#: scripts/demos/tocha.gd
+msgid "3D, 2D, both"
+msgstr "3D, 2D, ambas"
+
+#: scripts/demos/tocha.gd
+msgid "show the 2D card"
+msgstr "mostrar la tarjeta 2D"
+
+#: scripts/ui/hud.gd
+msgid "breathe fire"
+msgstr "escupir fuego"
+
+#: scripts/ui/hud.gd
+msgid "cinema camera"
+msgstr "cámara de cine"
+
+#: scripts/ui/hud.gd
+msgid "next target"
+msgstr "cambiar el blanco"
+
+#: scripts/ui/hud.gd
+msgid "turn target"
+msgstr "girar el blanco"
+
+#: scripts/ui/hud.gd
+msgid "studio light"
+msgstr "luz de estudio"
+
+#: scripts/ui/hud.gd
+msgid "settings"
+msgstr "ajustes"
+
+#: scripts/ui/hud.gd
+msgid "walk"
+msgstr "caminar"
+
+#: scripts/ui/hud.gd
+msgid "down, up"
+msgstr "bajar, subir"
+
+#: scripts/ui/hud.gd
+msgid "run"
+msgstr "correr"
+
+#: scripts/ui/hud.gd
+msgid "speed"
+msgstr "velocidad"
+
+#: scripts/ui/hud.gd
+msgid "light again"
+msgstr "encender de nuevo"
+
+#: scripts/demos/bola_de_fogo.gd
+msgid "fireballs thrown: %d"
+msgstr "bolas lanzadas: %d"
+
+#: scripts/demos/cem_tochas.gd
+msgid "%d torches, all in 2D"
+msgstr "%d antorchas, todas en 2D"
+
+#: scripts/demos/cem_tochas.gd
+msgid "%d torches, the nearest %d in 3D"
+msgstr "%d antorchas, las %d más cercanas en 3D"
+
+#: scripts/demos/explosao.gd
+msgid "slow motion (1/5)"
+msgstr "cámara lenta (1/5)"
+
+#: scripts/demos/fogueira.gd
+msgid "firewood %d%%"
+msgstr "leña %d%%"
+
+#: scripts/demos/fogueira.gd
+msgid "breeze on"
+msgstr "con brisa"
+
+#: scripts/demos/fogueira.gd
+msgid "breeze off"
+msgstr "sin brisa"
+
+#: scripts/demos/galeria.gd
+msgid "automatic (2D far, 3D near)"
+msgstr "automático (2D lejos, 3D cerca)"
+
+#: scripts/demos/galeria.gd
+msgid "3D volume"
+msgstr "volumen 3D"
+
+#: scripts/demos/galeria.gd
+msgid "2D card"
+msgstr "tarjeta 2D"
+
+#: scripts/demos/tocha.gd
+msgid "left: 3D volume · right: 2D card"
+msgstr "izquierda: volumen 3D · derecha: tarjeta 2D"
+
+#: scripts/demos/lanca_chamas.gd
+msgid "%d on fire"
+msgstr "%d en llamas"
+
+#: scripts/demos/objetos.gd
+msgid "%d on fire · up to %d%% consumed"
+msgstr "%d en llamas · consumido hasta %d%%"
+
+#: scripts/demos/fire_demo.gd
+msgid "no compute shaders in this renderer:"
+msgstr "este renderizador no tiene compute shaders:"
+
+#: scripts/demos/fire_demo.gd
+msgid "flames drawn from noise, not simulated"
+msgstr "llamas dibujadas con ruido, sin simulación"
+
+#: scripts/demos/fire_demo.gd
+msgid "fire: %s ms of GPU per frame"
+msgstr "fuego: %s ms de GPU por cuadro"
+
+#: scripts/demos/fire_demo.gd
+msgid "fires: %d · 3D: %d (%s M cells) · 2D: %d"
+msgstr "fuegos: %d · 3D: %d (%s M celdas) · 2D: %d"
+
+#: scripts/demos/fire_demo.gd
+msgid "%s quality"
+msgstr "calidad %s"
+
+#: scripts/ui/hud.gd
+msgid "3D fluid simulation in compute shaders"
+msgstr "Simulación de fluido 3D en compute shaders"
+
+#: scripts/ui/hud.gd
+msgid "quality"
+msgstr "calidad"
+
+#: scripts/ui/hud.gd
+msgid "simulation %d Hz · grid %s cells"
+msgstr "simulación %d Hz · malla %s celdas"
+
+#: scripts/ui/hud.gd
+msgid "part"
+msgstr "parte"
+
+#: scripts/ui/hud.gd
+msgid "skin"
+msgstr "piel"
+
+#: scripts/ui/hud.gd
+msgid "state"
+msgstr "estado"
+
+#: scripts/ui/hud.gd
+msgid "fire on it"
+msgstr "fuego encima"
+
+#: scripts/ui/hud.gd
+msgid "R lights them again · Tab changes the scene"
+msgstr "R las enciende de nuevo · Tab cambia de escena"
+
+#: scripts/ui/hud.gd
+msgid "R restarts · T changes the target"
+msgstr "R reinicia · T cambia el blanco"
+
+#: scripts/ui/hud.gd
+msgid "Compiling the fluid shaders on the GPU…"
+msgstr "Compilando los shaders de fluido en la GPU…"
+
+#: scripts/burn/burnable_part.gd
+msgid "cold"
+msgstr "frío"
+
+#: scripts/burn/burnable_part.gd
+msgid "warm"
+msgstr "tibio"
+
+#: scripts/burn/burnable_part.gd
+msgid "hot"
+msgstr "caliente"
+
+#: scripts/burn/burnable_part.gd
+msgid "very hot"
+msgstr "muy caliente"
+
+#: scripts/burn/burnable_part.gd
+msgid "scorching"
+msgstr "abrasando"
+
+#: scripts/burn/burnable_part.gd
+msgid "on fire"
+msgstr "en llamas"
+
+#: assets/burnables/boneco.tres
+msgid "DUMMY"
+msgstr "MUÑECO"
+
+#: assets/burnables/boneco.tres
+msgid "THE DUMMY BURNED TO ASHES"
+msgstr "EL MUÑECO QUEDÓ EN CENIZAS"
+
+#: assets/burnables/boneco_escudo_ferro.tres
+msgid "SHIELD"
+msgstr "ESCUDO"
+
+#: assets/burnables/boneco_escudo_ferro.tres
+msgid "THE SHIELD MELTED"
+msgstr "EL ESCUDO SE DERRITIÓ"
+
+#: assets/burnables/boneco_escudo_madeira.tres
+msgid "THE SHIELD BURNED TO ASHES"
+msgstr "EL ESCUDO QUEDÓ EN CENIZAS"
+
+#: assets/burnables/rocha.tres
+msgid "ROCK"
+msgstr "ROCA"
+
+#: assets/burnables/rocha.tres
+msgid "THE ROCK TURNED TO LAVA"
+msgstr "LA ROCA SE HIZO LAVA"
+
+#: assets/burnables/tocha.tres
+msgid "TORCH"
+msgstr "ANTORCHA"
+
+#: assets/burnables/tocha.tres
+msgid "THE TORCHES WENT OUT"
+msgstr "LAS ANTORCHAS SE APAGARON"
+
+#: assets/burnables/tora.tres
+msgid "LOG"
+msgstr "TRONCO"
+
+#: assets/burnables/tora.tres
+msgid "THE LOG BURNED TO ASHES"
+msgstr "EL TRONCO QUEDÓ EN CENIZAS"
+
+#: scenes/burnables/boneco.tscn
+msgid "head"
+msgstr "cabeza"
+
+#: scenes/burnables/boneco.tscn
+msgid "torso"
+msgstr "torso"
+
+#: scenes/burnables/boneco.tscn
+msgid "left upper arm"
+msgstr "brazo izquierdo"
+
+#: scenes/burnables/boneco.tscn
+msgid "left forearm"
+msgstr "antebrazo izquierdo"
+
+#: scenes/burnables/boneco.tscn
+msgid "right upper arm"
+msgstr "brazo derecho"
+
+#: scenes/burnables/boneco.tscn
+msgid "right forearm"
+msgstr "antebrazo derecho"
+
+#: scenes/burnables/boneco.tscn
+msgid "left thigh"
+msgstr "muslo izquierdo"
+
+#: scenes/burnables/boneco.tscn
+msgid "right thigh"
+msgstr "muslo derecho"
+
+#: scenes/burnables/boneco.tscn
+msgid "left calf"
+msgstr "pantorrilla izquierda"
+
+#: scenes/burnables/boneco.tscn
+msgid "right calf"
+msgstr "pantorrilla derecha"
+
+#: scenes/burnables/boneco.tscn
+msgid "left foot"
+msgstr "pie izquierdo"
+
+#: scenes/burnables/boneco.tscn
+msgid "right foot"
+msgstr "pie derecho"
+
+#: scenes/burnables/boneco.tscn
+msgid "shield (wood)"
+msgstr "escudo (madera)"
+
+#: scenes/burnables/boneco.tscn
+msgid "shield (iron)"
+msgstr "escudo (hierro)"
+
+#: scripts/ui/tunables_panel.gd
+msgid "Fire settings"
+msgstr "Ajustes del fuego"
+
+#: scripts/fire_app.gd
+msgid "Fluid"
+msgstr "Fluido"
+
+#: scripts/sim/fire_sim.gd
+msgid "jet speed"
+msgstr "velocidad del chorro"
+
+#: scripts/sim/fire_sim.gd
+msgid "radius at the mouth"
+msgstr "radio en la boca"
+
+#: scripts/sim/fire_sim.gd
+msgid "radius at the target"
+msgstr "radio en el blanco"
+
+#: scripts/sim/fire_sim.gd
+msgid "fuel in the breath"
+msgstr "combustible del soplo"
+
+#: scripts/sim/fire_sim.gd
+msgid "burn rate"
+msgstr "ritmo de combustión"
+
+#: scripts/sim/fire_sim.gd
+msgid "heat released"
+msgstr "calor liberado"
+
+#: scripts/sim/fire_sim.gd
+msgid "gas expansion"
+msgstr "expansión del gas"
+
+#: scripts/sim/fire_sim.gd
+msgid "cooling"
+msgstr "enfriamiento"
+
+#: scripts/sim/fire_sim.gd
+msgid "smoke from the fire"
+msgstr "humo del fuego"
+
+#: scripts/sim/fire_sim.gd
+msgid "smoke fade"
+msgstr "disipación del humo"
+
+#: scripts/sim/fire_sim.gd
+msgid "buoyancy"
+msgstr "flotabilidad"
+
+#: scripts/sim/fire_sim.gd
+msgid "wind"
+msgstr "viento"
+
+#: scripts/sim/fire_sim.gd
+msgid "push after impact"
+msgstr "empuje tras el impacto"
+
+#: scripts/sim/fire_sim.gd
+msgid "swirls"
+msgstr "remolinos"
+
+#: scripts/sim/fire_sim.gd
+msgid "turbulence"
+msgstr "turbulencia"
+
+#: scripts/sim/fire_sim.gd
+msgid "fine tearing"
+msgstr "desgarro fino"
+
+#: scripts/sim/fire_sim.gd
+msgid "viscosity"
+msgstr "viscosidad"
+
+#: scripts/sim/fire_sim.gd
+msgid "wrap around the target"
+msgstr "abrazo al blanco"
+
+#: scripts/sim/fire_sim.gd
+msgid "mouth smoke when it stops"
+msgstr "humo en la boca al parar"
+
+#: scripts/fire_app.gd
+msgid "Gas look"
+msgstr "Aspecto del gas"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "flame brightness"
+msgstr "brillo de la llama"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "flame body"
+msgstr "cuerpo de la llama"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "flame front"
+msgstr "frente de llama"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "smoke thickness"
+msgstr "espesor del humo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "smoke edge"
+msgstr "borde del humo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "smoke lightness"
+msgstr "claridad del humo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "depth of the folds"
+msgstr "relieve de los pliegues"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "fire on smoke (near)"
+msgstr "fuego en el humo (cerca)"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "fire on smoke (far)"
+msgstr "fuego en el humo (lejos)"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "moonlight on smoke"
+msgstr "luz de luna en el humo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "brightness ceiling"
+msgstr "techo de brillo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "temporal filter"
+msgstr "filtro temporal"
+
+#: scripts/fire_app.gd
+msgid "Lens and colour"
+msgstr "Lente y color"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "chromatic aberration"
+msgstr "aberración cromática"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "anamorphic streak"
+msgstr "destello anamórfico"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "soot tint behind"
+msgstr "tinte del hollín en el fondo"
+
+#: scripts/sim/fire_volume_effect.gd
+msgid "smoke scattering"
+msgstr "dispersión del humo"
+
+#: scripts/fire_app.gd
+msgid "tone mapping (0 ACES · 1 AgX)"
+msgstr "tone mapping (0 ACES · 1 AgX)"
+
+#: scripts/fire_app.gd
+msgid "auto exposure"
+msgstr "exposición automática"
+
+#: scripts/fire_app.gd
+msgid "Scene"
+msgstr "Escena"
+
+#: scripts/fire_app.gd
+msgid "fire light on the scene"
+msgstr "luz del fuego en la escena"
+
+#: scripts/fire_app.gd
+msgid "fire shadows (ray tracing)"
+msgstr "sombra del fuego (ray tracing)"
+
+#: scripts/fire_app.gd
+msgid "exposure"
+msgstr "exposición"
+
+#: scripts/fire_app.gd
+msgid "heat haze"
+msgstr "espejismo de calor"
+
+#: scripts/fire_app.gd
+msgid "bloom"
+msgstr "bloom"
+
+#: scripts/fire_app.gd
+msgid "bloom threshold"
+msgstr "umbral del bloom"
+
+#: scripts/main.gd
+msgid "Embers"
+msgstr "Brasas"
+
+#: scripts/main.gd
+msgid "emitter volume"
+msgstr "volumen de los emisores"
+
+#: scripts/scene/corridor.gd
+msgid "Torches"
+msgstr "Antorchas"
+
+#: scripts/scene/corridor.gd
+msgid "torch light"
+msgstr "luz de las antorchas"
+
+#: scripts/ui/janela.gd
+msgid "The window is freezing on this display."
+msgstr "La ventana se congela en esta pantalla."
+
+#: scripts/ui/janela.gd
+msgid "full screen usually fixes it"
+msgstr "la pantalla completa suele resolverlo"

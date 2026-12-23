@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/menu.gd" id="1_4ytvr"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/estudio.tres" id="2_g3eks"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/hand_torch/hand_torch.glb" id="3_v86rl"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="4_13sgg"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/torch.tres" id="5_i6lef"]
+
+[sub_resource type="SystemFont" id="SystemFont_70i5f"]
+font_names = PackedStringArray("Cinzel", "Trajan Pro", "Georgia", "Times New Roman", "serif")
+font_weight = 700
+
+[sub_resource type="FontVariation" id="FontVariation_mj5lg"]
+base_font = SubResource("SystemFont_70i5f")
+spacing_glyph = 12
+
+[sub_resource type="SystemFont" id="SystemFont_ufwb2"]
+font_names = PackedStringArray("Segoe UI", "SF Pro Text", "Helvetica Neue", "Noto Sans", "Arial", "sans-serif")
+font_weight = 500
+
+[node name="Menu" type="Control" unique_id=1650472844]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_4ytvr")
+
+[node name="Palco" type="Node3D" parent="." unique_id=570176704]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Palco" unique_id=1743495843]
+environment = ExtResource("2_g3eks")
+
+[node name="Camera" type="Camera3D" parent="Palco" unique_id=268625331]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 2.5)
+fov = 42.0
+near = 0.03
+
+[node name="Mao" type="Node3D" parent="Palco" unique_id=165441068]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+
+[node name="Modelo" parent="Palco/Mao" unique_id=373457295 instance=ExtResource("3_v86rl")]
+
+[node name="Fogo" type="Node3D" parent="Palco/Mao" unique_id=91392115]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+script = ExtResource("4_13sgg")
+profile = ExtResource("5_i6lef")
+mode = 1
+
+[node name="Rolagem" type="ScrollContainer" parent="." unique_id=478071997]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = 122.0
+offset_right = -330.0
+offset_bottom = -64.0
+horizontal_scroll_mode = 0
+
+[node name="Margem" type="MarginContainer" parent="Rolagem" unique_id=1849015430]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 5
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 5
+theme_override_constants/margin_bottom = 5
+
+[node name="Grid" type="GridContainer" parent="Rolagem/Margem" unique_id=1544436884]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 4
+
+[node name="Titulo" type="Label" parent="." unique_id=1009699769]
+auto_translate_mode = 2
+layout_mode = 0
+offset_left = 46.0
+offset_top = 14.0
+offset_right = 46.0
+offset_bottom = 14.0
+theme_override_fonts/font = SubResource("FontVariation_mj5lg")
+theme_override_font_sizes/font_size = 54
+theme_override_colors/font_color = Color(0.96862745, 0.9490196, 0.91764706, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "ANYFIRE"
+
+[node name="Subtitulo" type="Label" parent="." unique_id=1107591983]
+layout_mode = 0
+offset_left = 50.0
+offset_top = 82.0
+offset_right = 50.0
+offset_bottom = 82.0
+theme_override_fonts/font = SubResource("SystemFont_ufwb2")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.827451, 0.8, 0.75686276, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "Real-time simulated fire for Godot 4.8"
+
+[node name="Side" type="VBoxContainer" parent="." unique_id=1037538744]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -304.0
+offset_top = -70.0
+offset_right = -44.0
+offset_bottom = -70.0
+grow_vertical = 0
+
+[node name="Keys" type="HBoxContainer" parent="." unique_id=515863512]
+unique_name_in_owner = true
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -50.0
+offset_right = -44.0
+offset_bottom = -14.0
+theme_override_constants/separation = 26

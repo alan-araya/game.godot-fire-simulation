@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://ben63rrtcquu7"
+path="res://.godot/imported/vel_project.glsl-00e7846e10a152496aef2024fb773c52.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_project.glsl"
+dest_files=["res://.godot/imported/vel_project.glsl-00e7846e10a152496aef2024fb773c52.res"]
+
+[params]
+

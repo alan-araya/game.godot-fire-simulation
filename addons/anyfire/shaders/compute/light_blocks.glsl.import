@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dl0k0vxul7kyi"
+path="res://.godot/imported/light_blocks.glsl-f49eb7734e398e6b3e7dcff5fa773c26.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/light_blocks.glsl"
+dest_files=["res://.godot/imported/light_blocks.glsl-f49eb7734e398e6b3e7dcff5fa773c26.res"]
+
+[params]
+

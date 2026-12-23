@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://w2xamyw3jk21"
+path="res://.godot/imported/vel_divergence.glsl-049c9015a000a5a87ef79d3e476ee8b7.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_divergence.glsl"
+dest_files=["res://.godot/imported/vel_divergence.glsl-049c9015a000a5a87ef79d3e476ee8b7.res"]
+
+[params]
+

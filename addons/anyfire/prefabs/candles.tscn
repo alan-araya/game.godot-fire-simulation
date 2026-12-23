@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/candles/candles.glb" id="1_fab65"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_n7ybs"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/candle.tres" id="3_swbi4"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_embers.gd" id="4_qcem1"]
+
+[node name="Candles" type="Node3D" unique_id=1691498936]
+
+[node name="Model" parent="." unique_id=228185096 instance=ExtResource("1_fab65")]
+
+[node name="FireTall" type="Node3D" parent="." unique_id=3162674]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1178, 0.2, -0.0012)
+script = ExtResource("2_n7ybs")
+profile = ExtResource("3_swbi4")
+wind_scale = 0.25
+volume_distance = 0.9
+sleep_distance = 40.0
+
+[node name="WaxTall" type="Node" parent="." unique_id=1769363276 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("4_qcem1")
+fire = NodePath("../FireTall")
+meshes = [NodePath("../Model/CandleTall")]
+color = Color(1, 0.42, 0.12, 1)
+energy = 0.9
+noise_amount = 0.0
+falloff = 0.022
+cool_time = 0.6
+
+[node name="FireMid" type="Node3D" parent="." unique_id=480225003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0022, 0.13, -0.0012)
+script = ExtResource("2_n7ybs")
+profile = ExtResource("3_swbi4")
+wind_scale = 0.25
+volume_distance = 0.9
+sleep_distance = 40.0
+
+[node name="WaxMid" type="Node" parent="." unique_id=798942226 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("4_qcem1")
+fire = NodePath("../FireMid")
+meshes = [NodePath("../Model/CandleMid")]
+color = Color(1, 0.42, 0.12, 1)
+energy = 0.9
+noise_amount = 0.0
+falloff = 0.022
+cool_time = 0.6
+
+[node name="FireShort" type="Node3D" parent="." unique_id=595238025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1178, 0.07, -0.0012)
+script = ExtResource("2_n7ybs")
+profile = ExtResource("3_swbi4")
+wind_scale = 0.25
+volume_distance = 0.9
+sleep_distance = 40.0
+
+[node name="WaxShort" type="Node" parent="." unique_id=350540739 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("4_qcem1")
+fire = NodePath("../FireShort")
+meshes = [NodePath("../Model/CandleShort")]
+color = Color(1, 0.42, 0.12, 1)
+energy = 0.9
+noise_amount = 0.0
+falloff = 0.022
+cool_time = 0.6
+
+[editable path="Model"]

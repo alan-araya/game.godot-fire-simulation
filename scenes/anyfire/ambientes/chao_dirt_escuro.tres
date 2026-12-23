@@ -1,0 +1,17 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/dirt_albedo.png" id="1_jc2od"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/dirt_normal.png" id="2_u34hf"]
+[ext_resource type="Texture2D" path="res://assets/textures/anyfire/dirt_orm.png" id="3_xh0es"]
+
+[resource]
+albedo_color = Color(0.55, 0.53, 0.52, 1)
+albedo_texture = ExtResource("1_jc2od")
+orm_texture = ExtResource("3_xh0es")
+normal_enabled = true
+normal_scale = 0.45
+normal_texture = ExtResource("2_u34hf")
+uv1_scale = Vector3(0.33333334, 0.33333334, 0.33333334)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5

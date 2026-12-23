@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/crates/crates.glb" id="1_xb6pc"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_g15cq"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_3d7v0"]
+
+[node name="Caixote" type="Node3D" unique_id=1720158325]
+
+[node name="Modelo" parent="." unique_id=261125639 instance=ExtResource("1_xb6pc")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=343444788]
+script = ExtResource("2_g15cq")
+profile = ExtResource("3_3d7v0")
+fireproof = PackedStringArray()
+vanishing = PackedStringArray()
+spread_speed = 0.1
+burn_time = 28.0
+flame_room = Vector2(2.2, 3.2)
+char_size = 0.045

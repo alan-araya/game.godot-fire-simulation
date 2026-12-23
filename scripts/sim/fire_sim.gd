@@ -25,13 +25,13 @@ const BODY_RES := Vector3i(64, 64, 64)
 
 ## Ajustes expostos no painel (tecla G): [chave, rótulo, mínimo, máximo]
 const TUNABLES: Array = [
-	["jet_speed", "velocidade do jato", 5.0, 70.0], ["jet_r0", "raio na boca", 0.1, 1.0], ["jet_r1", "raio no alvo", 0.3, 2.5],
-	["fuel_rich", "combustível do sopro", 0.1, 1.5], ["burn_rate", "taxa de queima", 0.3, 8.0], ["heat", "calor liberado", 0.2, 3.0],
-	["expansion", "expansão do gás", 0.0, 6.0], ["cool", "resfriamento", 0.1, 5.0], ["soot_yield", "fumaça do fogo", 0.0, 5.0],
-	["soot_fade", "dissipação da fumaça", 0.0, 2.0], ["buoyancy", "empuxo", 0.0, 12.0], ["wind", "vento", 0.0, 20.0],
-	["push", "empurrão pós-impacto", 0.0, 20.0], ["confine", "redemoinhos", 0.0, 80.0], ["turbulence", "turbulência", 0.0, 150.0],
-	["subgrid", "rasgo fino", 0.0, 20.0], ["viscosity", "viscosidade", 0.0, 0.3], ["wrap", "abraço na pedra", 0.0, 60.0],
-	["mouth_smoke_gain", "fumaça na boca ao parar", 0.0, 4.0],
+	["jet_speed", "jet speed", 5.0, 70.0], ["jet_r0", "radius at the mouth", 0.1, 1.0], ["jet_r1", "radius at the target", 0.3, 2.5],
+	["fuel_rich", "fuel in the breath", 0.1, 1.5], ["burn_rate", "burn rate", 0.3, 8.0], ["heat", "heat released", 0.2, 3.0],
+	["expansion", "gas expansion", 0.0, 6.0], ["cool", "cooling", 0.1, 5.0], ["soot_yield", "smoke from the fire", 0.0, 5.0],
+	["soot_fade", "smoke fade", 0.0, 2.0], ["buoyancy", "buoyancy", 0.0, 12.0], ["wind", "wind", 0.0, 20.0],
+	["push", "push after impact", 0.0, 20.0], ["confine", "swirls", 0.0, 80.0], ["turbulence", "turbulence", 0.0, 150.0],
+	["subgrid", "fine tearing", 0.0, 20.0], ["viscosity", "viscosity", 0.0, 0.3], ["wrap", "wrap around the target", 0.0, 60.0],
+	["mouth_smoke_gain", "mouth smoke when it stops", 0.0, 4.0],
 ]
 
 var kit: GpuKit
@@ -63,6 +63,8 @@ var u: Dictionary = {
 	"weight": 0.05,
 	"drag": 0.6,
 	"wind": 4.0,
+	"sway": 0.0,          # balanço que sobe pela chama (m/s²): só as tochas do corredor usam
+	"sway_rate": 1.2,
 	"push": 4.0,
 	"confine": 26.0,
 	"subgrid": 8.0,
@@ -348,8 +350,8 @@ func _pack_params() -> PackedByteArray:
 		bsize.x, bsize.y, bsize.z, float(body.margin),
 		rock_center.x, rock_center.y, rock_center.z, u.mouth_smoke * u.mouth_smoke_gain,
 		float(body.bounce), float(body.fuel), float(body.soot), 1.0 if body.active else 0.0,
-		moon.x, moon.y, moon.z, 0.0,
-		_wind_dir.x, _wind_dir.y, _wind_dir.z, 0.0,
+		moon.x, moon.y, moon.z, u.sway,
+		_wind_dir.x, _wind_dir.y, _wind_dir.z, u.sway_rate,
 		tile_w, noise_freq, noise_rate, body_scale,
 	])
 	return f.to_byte_array()

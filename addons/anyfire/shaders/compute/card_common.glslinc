@@ -1,0 +1,101 @@
+// Shared by the kernels of the 2D solver (AnyFireCards): every small fire of the scene is one
+// layer of a texture array, and one dispatch simulates all of them.
+//
+// Card space: metres, origin at the bottom left, y is the world's up, x the right of the
+// camera. Staggered velocity: u on the left face, v on the bottom face, relative to the world.
+
+struct Card {
+	vec4 size;      // width, height, cell (m), active
+	vec4 time;      // dt, time, seed, emitter strength
+	vec4 frame;     // xy shift of the card during the step (m) · zw wind (m/s)
+	vec4 motion;    // buoyancy, smoke weight, turbulence, vorticity
+	vec4 motion2;   // sway, sway speed, expansion, drag
+	vec4 noise;     // eddy size, eddy speed, fine swirl, border
+	vec4 burn;      // burn rate, heat, cooling, radiation
+	vec4 smoke;     // yield, fade, max temperature, dirty smoke
+	vec4 em_pos;    // xy centre · zw half size
+	vec4 em_vel;    // xy velocity · push · radial velocity
+	vec4 em_gas;    // fuel, temperature, soot, softness
+	vec4 em_noise;  // amount, scale, speed, shape (0 ellipse, 1 box, 2 two spots of a ring)
+	vec4 em_sweep;  // xy path of the emitter during the step · zw -
+	vec4 spare[3];
+};
+
+layout(set = 0, binding = 0, std430) restrict readonly buffer Cards { Card cards[]; } B;
+
+Card K;
+
+#define DT   K.time.x
+#define TIME K.time.y
+#define SEED K.time.z
+
+bool load_card(int layer) {
+	K = B.cards[layer];
+	return K.size.w > 0.5;
+}
+
+float sstep(float e0, float e1, float x) {
+	float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t);
+}
+
+// the foot of the flame is sheltered: it leans in the wind instead of lying down
+vec2 wind_at(vec2 p) {
+	return K.frame.zw * (0.12 + 0.88 * sstep(0.0, 0.6, (p.y - K.em_pos.y) / K.size.y));
+}
+
+// 1 inside, 0 at the edges of the card
+float border(vec2 p) {
+	vec2 uv = p / K.size.xy;
+	return sstep(0.0, max(K.noise.w, 0.001), min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+}
+
+#ifdef USE_NOISE
+// divergence-free 2D eddies: the curl of a scalar noise that drifts in time
+vec2 swirl(vec2 p, float period, float t) {
+	float e = 0.015;
+	vec3 q = vec3(p / (period * 7.0) + SEED, t);
+	float a = textureLod(noise_tex, q + vec3(0.0, e, 0.0), 0.0).a - textureLod(noise_tex, q - vec3(0.0, e, 0.0), 0.0).a;
+	float b = textureLod(noise_tex, q + vec3(e, 0.0, 0.0), 0.0).a - textureLod(noise_tex, q - vec3(e, 0.0, 0.0), 0.0).a;
+	return vec2(a, -b) * 3.2;
+}
+
+float emitter(vec2 p, out vec2 q) {
+	q = p - K.em_pos.xy;
+	float l2 = dot(K.em_sweep.xy, K.em_sweep.xy);
+	if (l2 > 1e-8) q -= K.em_sweep.xy * clamp(dot(q, K.em_sweep.xy) / l2, 0.0, 1.0);
+	if (K.time.w <= 0.0) return 0.0;
+	vec2 e = max(K.em_pos.zw, vec2(1e-3));
+	float d;
+	if (K.em_noise.w < 0.5) {
+		d = (length(q / e) - 1.0) * min(e.x, e.y);
+	} else if (K.em_noise.w < 1.5) {
+		vec2 b = abs(q) - e;
+		d = length(max(b, vec2(0.0))) + min(max(b.x, b.y), 0.0);
+	} else {
+		d = length(vec2(abs(q.x) - e.x, q.y)) - e.y;
+	}
+	float soft = max(K.em_gas.w, K.size.z * 1.5);
+	float n = textureLod(noise_tex, vec3((q - vec2(0.0, TIME * K.em_noise.z)) / (K.em_noise.y * 7.0), SEED + TIME * 0.07), 0.0).a;
+	d += (n - 0.5) * K.em_noise.x * (e.x + soft);
+	return sstep(soft * 0.5, -soft * 0.5, d) * clamp(mix(1.0, n * 1.9, K.em_noise.x * 0.7), 0.0, 1.6) * K.time.w;
+}
+#endif
+
+#ifdef USE_VEL
+vec2 vel_at(vec2 p, int layer) {
+	vec2 o = 0.5 / vec2(textureSize(vel_tex, 0).xy);
+	vec2 uv = p / K.size.xy;
+	vec2 v = vec2(textureLod(vel_tex, vec3(uv + vec2(o.x, 0.0), layer), 0.0).x, textureLod(vel_tex, vec3(uv + vec2(0.0, o.y), layer), 0.0).y);
+	vec2 out_of = max(max(-p, p - K.size.xy), vec2(0.0));
+	float gone = max(out_of.x, out_of.y);
+	return gone > 0.0 ? mix(v, wind_at(p), clamp(gone / (K.size.z * 4.0), 0.0, 1.0)) : v;
+}
+
+// where the gas at p was one step ago, on last step's card
+vec2 trace_back(vec2 p, int layer) {
+	vec2 q = p + K.frame.xy;
+	vec2 v1 = vel_at(q, layer);
+	return q - vel_at(q - v1 * DT * 0.5, layer) * DT;
+}
+#endif

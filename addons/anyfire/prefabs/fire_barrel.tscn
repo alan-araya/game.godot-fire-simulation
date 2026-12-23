@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/fire_barrel/fire_barrel.glb" id="1_57pbo"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_cdsjn"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/barrel_fire.tres" id="3_qxco2"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/bigfire_loop.wav" id="4_ne4ye"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_embers.gd" id="5_247ah"]
+
+[node name="FireBarrel" type="Node3D" unique_id=818928443]
+
+[node name="Model" parent="." unique_id=1494128522 instance=ExtResource("1_57pbo")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1433568656]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+script = ExtResource("2_cdsjn")
+profile = ExtResource("3_qxco2")
+loop_sound = ExtResource("4_ne4ye")
+sound_db = -2.0
+volume_distance = 11.0
+
+[node name="Embers" type="Node" parent="." unique_id=40037128 node_paths=PackedStringArray("fire", "meshes")]
+script = ExtResource("5_247ah")
+fire = NodePath("../Fire")
+meshes = [NodePath("../Model/Wood"), NodePath("../Model/Drum")]
+energy = 5.0
+noise_size = 0.09
+coverage = 0.45
+falloff = 0.17
+
+[editable path="Model"]

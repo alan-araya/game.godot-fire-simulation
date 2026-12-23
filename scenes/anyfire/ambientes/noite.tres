@@ -1,0 +1,45 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Shader" path="res://shaders/sky/night_sky.gdshader" id="1_re8h4"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_mtdjj"]
+shader = ExtResource("1_re8h4")
+shader_parameter/moon_dir = null
+
+[sub_resource type="Sky" id="Sky_l2sck"]
+sky_material = SubResource("ShaderMaterial_mtdjj")
+radiance_size = 0
+
+[resource]
+background_mode = 2
+background_energy_multiplier = 0.45
+sky = SubResource("Sky_l2sck")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.45, 0.72, 1)
+ambient_light_energy = 0.09
+reflected_light_source = 1
+tonemap_mode = 4
+ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 1.6
+glow_enabled = true
+glow_levels/1 = 0.55
+glow_levels/2 = 0.55
+glow_levels/3 = 0.55
+glow_levels/4 = 0.55
+glow_levels/5 = 0.55
+glow_intensity = 0.34
+glow_blend_mode = 0
+glow_hdr_threshold = 1.15
+glow_hdr_luminance_cap = 10.0
+fog_enabled = true
+fog_light_color = Color(0.3, 0.27, 0.36, 1)
+fog_light_energy = 0.06
+fog_density = 0.014
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.006
+volumetric_fog_albedo = Color(0.75, 0.78, 0.85, 1)
+volumetric_fog_length = 40.0
+adjustment_enabled = true
+adjustment_saturation = 1.12

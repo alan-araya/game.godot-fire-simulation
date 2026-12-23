@@ -21,8 +21,8 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 	vec4 body_size;    // tamanho do volume (xyz) · w = folga sólida (m)
 	vec4 body_center;  // centro do obstáculo (xyz) · w = fumaça saindo da boca (0..1)
 	vec4 body_mat;     // ricochete do fluxo, combustível solto, fuligem solta, corpo ativo (0/1)
-	vec4 moon_dir;     // xyz
-	vec4 wind_dir;     // xyz
+	vec4 moon_dir;     // xyz · w = balanço que sobe pela chama (m/s²; 0 no dragão)
+	vec4 wind_dir;     // xyz · w = ritmo do balanço (Hz)
 	vec4 scene;        // x largura de um bloco (m; 0 = caixa inteira) · y frequência do ruído · z ritmo do ruído no tempo · w escala do corpo
 } P;
 
@@ -70,6 +70,8 @@ layout(set = 0, binding = 0, std140) uniform SimParams {
 #define BODY_ACTIVE  (P.body_mat.w > 0.5)
 #define MOON_DIR     P.moon_dir.xyz
 #define WIND_DIR     P.wind_dir.xyz
+#define SWAY         P.moon_dir.w
+#define SWAY_RATE    P.wind_dir.w
 // Vários fogos pequenos numa grade só (as tochas do corredor): a caixa é dividida em
 // blocos de TILE_W metros ao longo de x, cada um com o seu fogo; o corpo que queima é o
 // mesmo em todos os blocos (o volume dele se repete) e as bordas de cada bloco são abertas.

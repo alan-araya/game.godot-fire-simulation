@@ -9,3 +9,8 @@ logs/
 *.log
 .claude/
 build/
+__pycache__/
+
+# refeitos pelos scripts do Blender (gerar.sh, faz.sh)
+tools/modelos/*/previews/
+tools/modelos/*/blend/

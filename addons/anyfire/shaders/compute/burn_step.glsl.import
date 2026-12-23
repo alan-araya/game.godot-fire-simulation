@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cr5qyv6c1j3ff"
+path="res://.godot/imported/burn_step.glsl-c990a901d2dfe9133bbd8a2aab4aef71.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/burn_step.glsl"
+dest_files=["res://.godot/imported/burn_step.glsl-c990a901d2dfe9133bbd8a2aab4aef71.res"]
+
+[params]
+

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/cart/cart.glb" id="1_xdjhy"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_burnable.gd" id="2_lvevk"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/burning_object.tres" id="3_uuex5"]
+
+[node name="Carroca" type="Node3D" unique_id=330105933]
+
+[node name="Modelo" parent="." unique_id=560690025 instance=ExtResource("1_xdjhy")]
+
+[node name="Queima" type="Node3D" parent="." unique_id=157464512]
+script = ExtResource("2_lvevk")
+profile = ExtResource("3_uuex5")
+fireproof = PackedStringArray("Iron")
+vanishing = PackedStringArray("Straw")
+spread_speed = 0.16
+burn_time = 30.0
+flame_room = Vector2(1.6, 3)
+flame_scale = 0.85
+char_size = 0.05

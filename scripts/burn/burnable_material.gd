@@ -13,9 +13,9 @@ extends Resource
 
 @export_group("Nome")
 ## Nome no HUD (em maiúsculas).
-@export var hud_name := "ROCHA"
+@export var hud_name := "ROCK"
 ## Mensagem quando o corpo acaba.
-@export var done_message := "A ROCHA VIROU LAVA"
+@export var done_message := "THE ROCK TURNED TO LAVA"
 ## °C que correspondem a calor 1 (só para o HUD).
 @export var hud_celsius := 1380.0
 

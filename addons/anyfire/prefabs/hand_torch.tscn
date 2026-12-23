@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/hand_torch/hand_torch.glb" id="1_h8ivh"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_dni0a"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/torch.tres" id="3_tfoet"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/torch_loop.wav" id="4_65igm"]
+
+[node name="HandTorch" type="Node3D" unique_id=287841215]
+
+[node name="Model" parent="." unique_id=373457295 instance=ExtResource("1_h8ivh")]
+
+[node name="HandTorch" parent="Model" index="0" unique_id=679869736]
+cast_shadow = 0
+
+[node name="Fire" type="Node3D" parent="." unique_id=2126679721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+script = ExtResource("2_dni0a")
+profile = ExtResource("3_tfoet")
+loop_sound = ExtResource("4_65igm")
+volume_distance = 5.0
+
+[editable path="Model"]

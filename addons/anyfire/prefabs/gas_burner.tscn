@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/gas_burner/gas_burner.glb" id="1_dtoo8"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_ud83o"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/gas_burner.tres" id="3_yvm0y"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/gas_loop.wav" id="4_thwjk"]
+
+[node name="GasBurner" type="Node3D" unique_id=660161228]
+
+[node name="Model" parent="." unique_id=2135642332 instance=ExtResource("1_dtoo8")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=1240835370]
+transform = Transform3D(0.9937122, 0, 0.11196447, 0, 1, 0, -0.11196447, 0, 0.9937122, 0, 0.0665, 0)
+script = ExtResource("2_ud83o")
+profile = ExtResource("3_yvm0y")
+loop_sound = ExtResource("4_thwjk")
+volume_distance = 2.6

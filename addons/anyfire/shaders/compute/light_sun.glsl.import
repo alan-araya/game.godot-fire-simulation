@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bf3jv8xf5u6j5"
+path="res://.godot/imported/light_sun.glsl-9691e0c6ce5b65135c2bd0a4e7841618.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/light_sun.glsl"
+dest_files=["res://.godot/imported/light_sun.glsl-9691e0c6ce5b65135c2bd0a4e7841618.res"]
+
+[params]
+

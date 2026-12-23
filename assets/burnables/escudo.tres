@@ -7,8 +7,8 @@
 
 [resource]
 script = ExtResource("1_mat")
-hud_name = "ESCUDO"
-done_message = "O ESCUDO DERRETEU"
+hud_name = "SHIELD"
+done_message = "THE SHIELD MELTED"
 hud_celsius = 1100.0
 conductivity = 14.0
 substeps = 3

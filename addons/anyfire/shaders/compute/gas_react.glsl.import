@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://dju4vg42isevr"
+path="res://.godot/imported/gas_react.glsl-bc190d715b5f74bf456789cd31501496.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/gas_react.glsl"
+dest_files=["res://.godot/imported/gas_react.glsl-bc190d715b5f74bf456789cd31501496.res"]
+
+[params]
+

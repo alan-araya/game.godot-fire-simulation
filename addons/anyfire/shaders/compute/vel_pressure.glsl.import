@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://molv1dg0b33q"
+path="res://.godot/imported/vel_pressure.glsl-f9854618898123dc8274310b72219092.res"
+
+[deps]
+
+source_file="res://addons/anyfire/shaders/compute/vel_pressure.glsl"
+dest_files=["res://.godot/imported/vel_pressure.glsl-f9854618898123dc8274310b72219092.res"]
+
+[params]
+

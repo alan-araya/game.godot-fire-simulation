@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/cem_tochas.gd" id="1_52c83"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/noite.tres" id="2_o044y"]
+[ext_resource type="Script" path="res://scripts/scene/free_camera.gd" id="3_0meet"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_dirt.tres" id="4_31h4i"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/dead_tree/dead_tree.glb" id="5_1qgrn"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/ruin_pillar/ruin_pillar.glb" id="6_n8qvo"]
+[ext_resource type="PackedScene" path="res://assets/models/anyfire/rocks/rocks.glb" id="7_jusml"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_7xonm"]
+size = Vector2(700, 700)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_3d8x3"]
+
+[node name="Cem" type="Node3D" unique_id=141762097]
+script = ExtResource("1_52c83")
+id = "cem"
+title = "Hundred torches"
+text = "An avenue lit only by simulated fire. Near the camera each torch is a 3D volume, far away a 2D card, with a cross-fade in between."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1923825891]
+environment = ExtResource("2_o044y")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1862753035]
+transform = Transform3D(0.9971993, -0.0037243974, 0.07469716, 0, 0.9987593, 0.0497981, -0.07478995, -0.04965863, 0.9959621, 0.6, 1.75, 14)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_0meet")
+
+[node name="Lua" type="DirectionalLight3D" parent="." unique_id=1701417443]
+transform = Transform3D(-0.77292824, 0.31702483, -0.54961544, 0, 0.86622715, 0.49965036, 0.63449335, 0.38619387, -0.6695315, 0, 8, 0)
+light_color = Color(0.6156863, 0.7058824, 1, 1)
+light_energy = 0.34
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=718998305]
+material_override = ExtResource("4_31h4i")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_7xonm")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=1711963225]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=991442288]
+shape = SubResource("WorldBoundaryShape3D_3d8x3")
+
+[node name="Tochas" type="Node3D" parent="." unique_id=697083764]
+
+[node name="Fundo" type="Node3D" parent="." unique_id=2131302451]
+
+[node name="Fundo0" parent="Fundo" unique_id=459734138 instance=ExtResource("5_1qgrn")]
+transform = Transform3D(1.5035082, 0, 0.5472322, 0, 1.6, 0, -0.5472322, 0, 1.5035082, -9, 0, -6)
+
+[node name="Fundo1" parent="Fundo" unique_id=441480301 instance=ExtResource("5_1qgrn")]
+transform = Transform3D(-1.5974774, 0, 0.58143437, 0, 1.7, 0, -0.58143437, 0, -1.5974774, 9.5, 0, -14)
+
+[node name="Fundo2" parent="Fundo" unique_id=654549780 instance=ExtResource("6_n8qvo")]
+transform = Transform3D(1.3856406, 0, 0.8, 0, 1.6, 0, -0.8, 0, 1.3856406, -7, 0, -22)
+
+[node name="Fundo3" parent="Fundo" unique_id=1401823386 instance=ExtResource("6_n8qvo")]
+transform = Transform3D(-0.9000001, 0, 1.5588456, 0, 1.8, 0, -1.5588456, 0, -0.9000001, 7, 0, -24)
+
+[node name="Fundo4" parent="Fundo" unique_id=1889057787 instance=ExtResource("7_jusml")]
+transform = Transform3D(1.1817694, 0, 0.20837782, 0, 1.2, 0, -0.20837782, 0, 1.1817694, 8.5, 0, 3)

@@ -9,7 +9,7 @@ extends Node3D
 ##
 ## Argumentos (depois de `--`):
 ##   --q=<preset>          potato | low | medium | high | ultra | inferno
-##   --cena=<nome>         dragao | corredor: cena da partida (tecla Tab troca; ou abra o .tscn direto)
+##   --cena=<nome>         cena da partida: dragao | corredor, ou uma do AnyFire (SceneCatalog); Tab troca, Esc volta ao menu
 ##   --tochas=<n>          no corredor: quantas tochas acesas (as n primeiras de Tochas; padrão todas)
 ##   --luz=<ganho>         no corredor: brilho das luzes das tochas (padrão 1)
 ##   --luz-segue=<m>       no corredor: só a luz das tochas a menos de m metros da câmera anda com a chama
@@ -50,6 +50,7 @@ extends Node3D
 ##   --lens=0                desliga o modelo de lente (aberração, risco, cor da fuligem, espalhamento)
 ##   --fullscreen            tela cheia (F11 alterna)
 ##   --rt=0                                    desliga a sombra por ray tracing (para comparar)
+##   --input=<roteiro>                         mouse e teclas simulados (ver EntradaSimulada)
 ##   --no-dragon --no-embers --no-rock --no-volume --no-sim   desliga um sistema (para isolar um problema)
 
 const SIM_DT := FireConfig.SIM_DT
@@ -60,7 +61,7 @@ const SIM_DT := FireConfig.SIM_DT
 @onready var studio_key: DirectionalLight3D = $StudioKey
 @onready var hud_layer: CanvasLayer = $HUD
 
-## Nome da cena (chave de FireConfig.SCENES); a subclasse define em _init.
+## Nome da cena (`id` em SceneCatalog); a subclasse define em _init.
 var scene := "dragao"
 var args: Dictionary = {}
 var quality: Dictionary
@@ -179,6 +180,9 @@ func _ready() -> void:
 	args = _parse_args()
 	if _redirect_to_requested_scene():
 		return
+	Idioma.ensure()
+	Janela.fit(get_window(), Janela.LAB_PIXELS)
+	EntradaSimulada.start(self, args)
 	quality = FireConfig.resolve(FireConfig.requested if FireConfig.requested != "" else str(args.get("q", "")))
 	if args.has("solver"):
 		quality["solver"] = "colocada" if str(args.solver) == "colocada" else "mac"
@@ -221,7 +225,7 @@ func _ready() -> void:
 		rt.supported = false
 	sim = FireSim.new(kit, quality, rt)
 	if not sim.ready:
-		push_error("Dracarys: a simulação não iniciou (veja os erros de shader acima).")
+		push_error("AnyFire: a simulação não iniciou (veja os erros de shader acima).")
 		return
 
 	# texturas da simulação para os materiais (uniforms globais de shader)
@@ -244,7 +248,7 @@ func _ready() -> void:
 	_scene_build_world()
 	world.setup_camera(camera)
 	if args.has("fullscreen"):
-		get_window().mode = Window.MODE_FULLSCREEN
+		get_window().mode = Window.MODE_EXCLUSIVE_FULLSCREEN
 
 	volume = FireVolumeEffect.new()
 	volume.setup(sim, quality)
@@ -283,7 +287,7 @@ func _ready() -> void:
 	if args.has("panel"):
 		hud.toggle_panel()
 
-	print("Dracarys: cena %s · preset %s%s · grade %dx%dx%d (%.1f M voxels) · solver %s · GPU %s · ray tracing %s · shaders em %d ms" % [
+	print("AnyFire: cena %s · preset %s%s · grade %dx%dx%d (%.1f M voxels) · solver %s · GPU %s · ray tracing %s · shaders em %d ms" % [
 		scene, quality.name, " (auto)" if quality.auto else "", sim.grid.x, sim.grid.y, sim.grid.z, sim.cells / 1e6, sim.solver,
 		RenderingServer.get_video_adapter_name(), ("ligado (%d malhas)" % rt.items.size()) if rt.supported else "desligado",
 		Time.get_ticks_msec() - t0])
@@ -299,10 +303,11 @@ func _redirect_to_requested_scene() -> bool:
 	var wanted := str(args.get("cena", scene))
 	if wanted == scene:
 		return false
-	if not FireConfig.SCENES.has(wanted):
+	var found := SceneCatalog.find(wanted)
+	if found.is_empty():
 		push_warning("--cena: cena desconhecida: " + wanted)
 		return false
-	get_tree().change_scene_to_file.call_deferred(FireConfig.SCENES[wanted])
+	get_tree().change_scene_to_file.call_deferred(found.path)
 	return true
 
 
@@ -333,10 +338,8 @@ func _scene_dispose() -> void:
 
 ## Tecla Tab: a próxima cena (outro arquivo .tscn; a árvore é trocada inteira).
 func _next_scene() -> void:
-	var names: Array = FireConfig.SCENES.keys()
-	var next: String = names[(names.find(scene) + 1) % names.size()]
 	_booted = false
-	get_tree().change_scene_to_file.call_deferred(FireConfig.SCENES[next])
+	get_tree().change_scene_to_file.call_deferred(SceneCatalog.next_path(scene))
 
 
 func _on_quality_selected(preset: String) -> void:
@@ -350,40 +353,40 @@ func _on_quality_selected(preset: String) -> void:
 ## Painel de ajustes (tecla G): fluido, aparência do gás e cena.
 func _build_panel() -> void:
 	var env := world.environment
-	hud.panel.add_section("Fluido", TunablesPanel.items_for(sim.u, FireSim.TUNABLES))
-	hud.panel.add_section("Aparência do gás", TunablesPanel.items_for(volume.look, FireVolumeEffect.TUNABLES))
+	hud.panel.add_section("Fluid", TunablesPanel.items_for(sim.u, FireSim.TUNABLES))
+	hud.panel.add_section("Gas look", TunablesPanel.items_for(volume.look, FireVolumeEffect.TUNABLES))
 	_scene_panel()
 	var lens_items := TunablesPanel.items_for(volume.lens, FireVolumeEffect.LENS_TUNABLES)
 	lens_items.append_array([
 		{"label": "tone mapping (0 ACES · 1 AgX)", "lo": 0.0, "hi": 1.0,
 			"getter": func() -> float: return 1.0 if world.tonemapper == "agx" else 0.0,
 			"setter": func(v: float) -> void: world.set_tonemapper("agx" if v >= 0.5 else "aces")},
-		{"label": "exposição automática", "lo": 0.0, "hi": 1.0,
+		{"label": "auto exposure", "lo": 0.0, "hi": 1.0,
 			"getter": func() -> float: return world.auto_exposure,
 			"setter": func(v: float) -> void: world.set_auto_exposure(v)},
 	])
-	hud.panel.add_section("Lente e cor", lens_items)
-	hud.panel.add_section("Cena", [
-		{"label": "luz do fogo na cena", "lo": 0.0, "hi": 8.0,
+	hud.panel.add_section("Lens and colour", lens_items)
+	hud.panel.add_section("Scene", [
+		{"label": "fire light on the scene", "lo": 0.0, "hi": 8.0,
 			"getter": func() -> float: return _gi_gain,
 			"setter": func(v: float) -> void:
 				_gi_gain = v
 				RenderingServer.global_shader_parameter_set(&"fire_gi_gain", v)},
-		{"label": "sombra do fogo (ray tracing)", "lo": 0.0, "hi": 1.0,
+		{"label": "fire shadows (ray tracing)", "lo": 0.0, "hi": 1.0,
 			"getter": func() -> float: return sim.rt_strength,
 			"setter": func(v: float) -> void:
 				sim.rt_strength = v if rt.supported else 0.0
 				RenderingServer.global_shader_parameter_set(&"fire_rt_strength", sim.rt_strength)},
-		{"label": "exposição", "lo": 0.2, "hi": 3.0,
+		{"label": "exposure", "lo": 0.2, "hi": 3.0,
 			"getter": func() -> float: return env.tonemap_exposure * 0.6 * 1.8,
 			"setter": func(v: float) -> void: env.tonemap_exposure = v / 0.6 / 1.8},
-		{"label": "miragem de calor", "lo": 0.0, "hi": 0.05,
+		{"label": "heat haze", "lo": 0.0, "hi": 0.05,
 			"getter": func() -> float: return volume.post.haze,
 			"setter": func(v: float) -> void: volume.post.haze = v},
 		{"label": "bloom", "lo": 0.0, "hi": 2.0,
 			"getter": func() -> float: return env.glow_intensity,
 			"setter": func(v: float) -> void: env.glow_intensity = v},
-		{"label": "bloom limiar", "lo": 0.0, "hi": 3.0,
+		{"label": "bloom threshold", "lo": 0.0, "hi": 3.0,
 			"getter": func() -> float: return env.glow_hdr_threshold,
 			"setter": func(v: float) -> void: env.glow_hdr_threshold = v},
 	])
@@ -427,10 +430,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				hud.toggle_hidden()
 			KEY_F11:
-				var window := get_window()
-				window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+				Janela.toggle_fullscreen(get_window())
 			KEY_ESCAPE:
-				get_tree().quit()
+				_booted = false
+				get_tree().change_scene_to_file.call_deferred(SceneCatalog.MENU)
 
 
 func _notification(what: int) -> void:

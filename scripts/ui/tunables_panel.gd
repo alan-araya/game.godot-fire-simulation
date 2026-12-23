@@ -4,10 +4,6 @@ extends PanelContainer
 ## parâmetro. Cada item é um Dictionary:
 ##   {"label": String, "lo": float, "hi": float, "getter": Callable, "setter": Callable}
 
-const ASH := Color("c9c2b8")
-const DIM := Color(0.788, 0.761, 0.722, 0.62)
-const EMBER := Color("ff7a1a")
-
 var _list: VBoxContainer
 
 
@@ -18,10 +14,11 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	anchor_left = 1.0
 	anchor_right = 1.0
-	offset_left = -372.0
+	anchor_bottom = 1.0
+	offset_left = -444.0
 	offset_right = -24.0
-	offset_top = 118.0
-	offset_bottom = 760.0
+	offset_top = 172.0
+	offset_bottom = -132.0
 
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.03, 0.035, 0.045, 0.9)
@@ -35,11 +32,7 @@ func _init() -> void:
 	column.add_theme_constant_override("separation", 8)
 	add_child(column)
 
-	var title := Label.new()
-	title.text = "Ajustes do fogo"
-	title.add_theme_color_override("font_color", ASH)
-	title.add_theme_font_size_override("font_size", 14)
-	column.add_child(title)
+	column.add_child(Estilo.label("Fire settings", 21, Estilo.EMBER, Estilo.sans(700)))
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -70,6 +63,8 @@ func add_section(title: String, items: Array, folded: bool = true) -> void:
 	section.title = title
 	section.folded = folded
 	section.focus_mode = Control.FOCUS_NONE
+	section.add_theme_font_override("font", Estilo.sans(700))
+	section.add_theme_font_size_override("font_size", 18)
 	_list.add_child(section)
 
 	var rows := VBoxContainer.new()
@@ -88,15 +83,10 @@ func add_section(title: String, items: Array, folded: bool = true) -> void:
 
 		var head := HBoxContainer.new()
 		row.add_child(head)
-		var label := Label.new()
-		label.text = item["label"]
+		var label := Estilo.label(item["label"], Estilo.SMALL)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		label.add_theme_color_override("font_color", DIM)
-		label.add_theme_font_size_override("font_size", 12)
 		head.add_child(label)
-		var value := Label.new()
-		value.add_theme_color_override("font_color", ASH)
-		value.add_theme_font_size_override("font_size", 12)
+		var value := Estilo.label("", Estilo.SMALL, Estilo.EMBER, Estilo.sans(700))
 		head.add_child(value)
 
 		var slider := HSlider.new()

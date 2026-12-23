@@ -1,0 +1,397 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/demos/galeria.gd" id="1_xljkq"]
+[ext_resource type="Environment" path="res://scenes/anyfire/ambientes/estudio.tres" id="2_ojpkd"]
+[ext_resource type="Script" path="res://scripts/scene/orbit_camera.gd" id="3_nhir0"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_concrete_escuro.tres" id="4_fsp28"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/hand_torch.tscn" id="5_xhmab"]
+[ext_resource type="Material" path="res://scenes/anyfire/ambientes/chao_concrete_pedestal.tres" id="6_1e35y"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/candles.tscn" id="7_bixrx"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/brazier.tscn" id="8_ipniq"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/campfire.tscn" id="9_xhnb0"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/fire_barrel.tscn" id="10_1ltv2"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/crystal_brazier.tscn" id="11_o5gk1"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/gas_burner.tscn" id="12_bgcny"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/ground_fire.tscn" id="13_tceos"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/flamethrower.tscn" id="14_ukwx1"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/rocket_nozzle.tscn" id="15_ep4a7"]
+[ext_resource type="PackedScene" path="res://addons/anyfire/prefabs/smoke_column.tscn" id="16_ionap"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_jd2mx"]
+size = Vector2(500, 500)
+
+[sub_resource type="WorldBoundaryShape3D" id="WorldBoundaryShape3D_7na5s"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_yydqt"]
+top_radius = 0.3016
+bottom_radius = 0.3016
+height = 0.05
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_s6i6c"]
+top_radius = 0.2392
+bottom_radius = 0.2392
+height = 0.535
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_43wp5"]
+top_radius = 0.2704
+bottom_radius = 0.2704
+height = 0.035
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_uw3ka"]
+top_radius = 0.2784
+bottom_radius = 0.2784
+height = 0.05
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_topxw"]
+top_radius = 0.2208
+bottom_radius = 0.2208
+height = 0.865
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_5onjj"]
+top_radius = 0.2496
+bottom_radius = 0.2496
+height = 0.035
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_s01s8"]
+top_radius = 0.2784
+bottom_radius = 0.2784
+height = 0.05
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_q2r2k"]
+top_radius = 0.2208
+bottom_radius = 0.2208
+height = 0.865
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_opyxw"]
+top_radius = 0.2496
+bottom_radius = 0.2496
+height = 0.035
+rings = 1
+
+[node name="Galeria" type="Node3D" unique_id=1358805736]
+script = ExtResource("1_xljkq")
+id = "galeria"
+title = "Gallery"
+text = "The prefabs in addons/anyfire/prefabs, ready to drag into your project."
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=398510072]
+environment = ExtResource("2_ojpkd")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=1693396177]
+transform = Transform3D(0.9863939, -0.016137894, 0.16360499, 0, 0.9951703, 0.09816298, -0.16439898, -0.096827365, 0.98162997, 0.5, 1.5, 3)
+current = true
+fov = 55.0
+near = 0.03
+far = 400.0
+script = ExtResource("3_nhir0")
+target = Vector3(0, 1.2, 0)
+min_distance = 0.18
+max_distance = 9.0
+
+[node name="Chao" type="MeshInstance3D" parent="." unique_id=915542390]
+material_override = ExtResource("4_fsp28")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_jd2mx")
+
+[node name="ChaoSolido" type="StaticBody3D" parent="." unique_id=1378678808]
+
+[node name="Forma" type="CollisionShape3D" parent="ChaoSolido" unique_id=1443143189]
+shape = SubResource("WorldBoundaryShape3D_7na5s")
+
+[node name="Contraluz" type="DirectionalLight3D" parent="." unique_id=909589518]
+transform = Transform3D(-0.8660254, -0.32139382, 0.38302228, 0, 0.76604444, 0.6427876, -0.50000006, 0.55667037, -0.66341394, 0, 8, 0)
+light_color = Color(0.72, 0.8, 1, 1)
+light_energy = 0.17
+shadow_enabled = true
+shadow_blur = 1.2
+directional_shadow_max_distance = 60.0
+
+[node name="Itens" type="Node3D" parent="." unique_id=1327339496]
+
+[node name="Tocha" type="Node3D" parent="Itens" unique_id=253969054]
+metadata/titulo = "Torch"
+metadata/texto = "torch.tres · 3D up close, a 2D card from afar"
+metadata/foco = 1.35
+metadata/dist = 1.9
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Tocha" unique_id=287841215 instance=ExtResource("5_xhmab")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78000003, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Itens/Tocha" unique_id=1021539559]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_yydqt")
+
+[node name="Fuste" type="MeshInstance3D" parent="Itens/Tocha" unique_id=250428232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3175, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_s6i6c")
+
+[node name="Tampo" type="MeshInstance3D" parent="Itens/Tocha" unique_id=2044087751]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6025, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_43wp5")
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Tocha" unique_id=205967389]
+transform = Transform3D(0.6823182, 0.6154125, -0.39460024, 0, 0.539768, 0.84181386, 0.7310553, -0.5743849, 0.36829352, -1.425, 4.2, 1.3299999)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 7.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Vela" type="Node3D" parent="Itens" unique_id=2106081424]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 0)
+metadata/titulo = "Candles"
+metadata/texto = "candle.tres · laminar flames 3 cm tall; the wax glows from inside"
+metadata/foco = 1.1
+metadata/dist = 0.62
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Vela" unique_id=1691498936 instance=ExtResource("7_bixrx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Itens/Vela" unique_id=1436393943]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_uw3ka")
+
+[node name="Fuste" type="MeshInstance3D" parent="Itens/Vela" unique_id=610731600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4825, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_topxw")
+
+[node name="Tampo" type="MeshInstance3D" parent="Itens/Vela" unique_id=783579256]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9325, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_5onjj")
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Vela" unique_id=1112997606]
+transform = Transform3D(0.6823183, 0.61541235, -0.39460024, 0, 0.539768, 0.8418138, 0.7310552, -0.5743849, 0.36829358, -0.67499995, 2.4499998, 0.63)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 3.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Braseiro" type="Node3D" parent="Itens" unique_id=298552194]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 0)
+metadata/titulo = "Brazier"
+metadata/texto = "brazier.tres · coals that cool down slowly"
+metadata/foco = 1.15
+metadata/dist = 2.7
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Braseiro" unique_id=1835227210 instance=ExtResource("8_ipniq")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Braseiro" unique_id=943637532]
+transform = Transform3D(0.6823182, 0.6154124, -0.3946002, 0, 0.539768, 0.8418138, 0.73105526, -0.57438487, 0.36829352, -2.025, 5.2000003, 1.89)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 10.8
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Fogueira" type="Node3D" parent="Itens" unique_id=1412352251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, 0)
+metadata/titulo = "Campfire"
+metadata/texto = "campfire.tres · ground, embers and smoke"
+metadata/foco = 0.65
+metadata/dist = 3.3
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Fogueira" unique_id=1785193290 instance=ExtResource("9_xhnb0")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Fogueira" unique_id=1893963492]
+transform = Transform3D(0.6823183, 0.6154124, -0.39460024, 0, 0.539768, 0.84181386, 0.7310552, -0.574385, 0.36829358, -2.475, 5.6, 2.31)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.2
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Tambor" type="Node3D" parent="Itens" unique_id=1209110082]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 0)
+metadata/titulo = "Burning drum"
+metadata/texto = "barrel_fire.tres · thick black oil smoke"
+metadata/foco = 1.35
+metadata/dist = 3.4
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.3
+
+[node name="Prefab" parent="Itens/Tambor" unique_id=818928443 instance=ExtResource("10_1ltv2")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Tambor" unique_id=1598784768]
+transform = Transform3D(0.6823182, 0.6154124, -0.3946002, 0, 0.539768, 0.8418138, 0.73105526, -0.57438487, 0.36829352, -2.5500002, 6.4500003, 2.38)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Arcano" type="Node3D" parent="Itens" unique_id=735860869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 0, 0)
+metadata/titulo = "Arcane fire"
+metadata/texto = "arcane.tres · any colour you like (TINTED palette)"
+metadata/foco = 1.25
+metadata/dist = 2.6
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Arcano" unique_id=2115306969 instance=ExtResource("11_o5gk1")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Arcano" unique_id=665713766]
+transform = Transform3D(0.6823183, 0.6154125, -0.39460024, 0, 0.53976804, 0.84181386, 0.7310553, -0.574385, 0.36829355, -1.9499999, 5.1499996, 1.8199999)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 10.4
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Fogareiro" type="Node3D" parent="Itens" unique_id=1634890802]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27.5, 0, 0)
+metadata/titulo = "Gas burner"
+metadata/texto = "gas_burner.tres · 28 holes, each with a flame of its own"
+metadata/foco = 1.02
+metadata/dist = 0.46
+metadata/altura = 0.42
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Fogareiro" unique_id=660161228 instance=ExtResource("12_bgcny")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+
+[node name="Base" type="MeshInstance3D" parent="Itens/Fogareiro" unique_id=590295813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_s01s8")
+
+[node name="Fuste" type="MeshInstance3D" parent="Itens/Fogareiro" unique_id=1900005553]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4825, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_q2r2k")
+
+[node name="Tampo" type="MeshInstance3D" parent="Itens/Fogareiro" unique_id=74325924]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9325, 0)
+material_override = ExtResource("6_1e35y")
+mesh = SubResource("CylinderMesh_opyxw")
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Fogareiro" unique_id=1660957390]
+transform = Transform3D(0.6823183, 0.61541235, -0.39460024, 0, 0.539768, 0.8418138, 0.7310552, -0.5743849, 0.36829358, -0.67499995, 2.37, 0.63)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 3.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="FogoRasteiro" type="Node3D" parent="Itens" unique_id=1286106079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.5, 0, 0)
+metadata/titulo = "Ground fire"
+metadata/texto = "ground_fire.tres · a line of fire on the ground"
+metadata/foco = 0.55
+metadata/dist = 4.2
+metadata/altura = 0.16
+metadata/lado = 0.35
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/FogoRasteiro" unique_id=1564592106 instance=ExtResource("13_tceos")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/FogoRasteiro" unique_id=74820928]
+transform = Transform3D(0.6823182, 0.6154124, -0.3946002, 0, 0.539768, 0.8418138, 0.73105526, -0.57438487, 0.36829352, -2.5500002, 5.6500006, 2.38)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="LancaChamas" type="Node3D" parent="Itens" unique_id=795146354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 0, 0)
+metadata/titulo = "Flamethrower"
+metadata/texto = "flamethrower.tres · burning fuel that flies, falls and turns with the node"
+metadata/foco = 1.2
+metadata/dist = 7.6
+metadata/altura = 0.14
+metadata/lado = -0.4
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/LancaChamas" unique_id=271831941 instance=ExtResource("14_ukwx1")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -4.4, 1.3, 0)
+
+[node name="Luz" type="SpotLight3D" parent="Itens/LancaChamas" unique_id=1597174892]
+transform = Transform3D(0.6823183, 0.6154125, -0.39460024, 0, 0.53976804, 0.8418138, 0.7310553, -0.5743849, 0.36829355, -2.5500002, 6.3, 2.38)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Foguete" type="Node3D" parent="Itens" unique_id=1450765946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.5, 0, 0)
+metadata/titulo = "Rocket engine"
+metadata/texto = "rocket.tres · colours from a gradient"
+metadata/foco = 1.15
+metadata/dist = 5.6
+metadata/altura = 0.14
+metadata/lado = -0.4
+metadata/contraluz = 0.17
+
+[node name="Prefab" parent="Itens/Foguete" unique_id=1992400027 instance=ExtResource("15_ep4a7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 0)
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Foguete" unique_id=1379108752]
+transform = Transform3D(0.6823182, 0.6154124, -0.3946002, 0, 0.539768, 0.8418138, 0.73105526, -0.57438487, 0.36829352, -2.5500002, 6.2500005, 2.38)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4
+
+[node name="Fumaca" type="Node3D" parent="Itens" unique_id=39719801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 83.5, 0, 0)
+metadata/titulo = "Smoke column"
+metadata/texto = "smoke_column.tres · only smoke, no fire"
+metadata/foco = 2.3
+metadata/dist = 6.6
+metadata/altura = 0.1
+metadata/lado = 0.35
+metadata/contraluz = 1.5
+
+[node name="Prefab" parent="Itens/Fumaca" unique_id=171966402 instance=ExtResource("16_ionap")]
+
+[node name="Luz" type="SpotLight3D" parent="Itens/Fumaca" unique_id=1015445120]
+transform = Transform3D(0.6823182, 0.6154124, -0.3946002, 0, 0.539768, 0.8418138, 0.73105526, -0.57438487, 0.36829352, -2.5500002, 7.4000006, 2.38)
+light_color = Color(1, 0.9, 0.78, 1)
+light_energy = 1.6
+shadow_enabled = true
+spot_range = 13.6
+spot_angle = 26.0
+spot_angle_attenuation = 1.4

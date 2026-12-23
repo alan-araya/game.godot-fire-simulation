@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="AnyFireProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire_profile.gd" id="1"]
+
+[sub_resource type="Gradient" id="g"]
+offsets = PackedFloat32Array(0, 0.2, 0.42, 0.7, 1)
+colors = PackedColorArray(0.35, 0.16, 0.9, 1, 1, 0.32, 0.12, 1, 1, 0.55, 0.18, 1, 0.95, 0.9, 1, 1, 0.8, 0.9, 1, 1)
+
+[resource]
+script = ExtResource("1")
+volume_size = Vector3(1.8, 1.8, 7.0)
+detail = 192
+volume_anchor = Vector3(0.5, 0.5, 0.96)
+turns_with_node = true
+shape = 3
+emitter_size = Vector3(0.27, 0.09, 0.27)
+fuel = 1.6
+temperature = 1.7
+velocity = Vector3(0, 0, -34)
+push = 1.0
+inherit_velocity = 1.0
+noise_amount = 0.15
+noise_scale = 0.12
+noise_speed = 6.0
+softness = 0.07
+attack = 0.35
+release = 0.25
+burn_rate = 9.0
+heat = 0.9
+cooling = 4.2
+radiation = 0.25
+smoke_yield = 0.6
+smoke_fade = 2.0
+buoyancy = 3.0
+turbulence = 90.0
+eddy_size = 0.35
+eddy_speed = 4.0
+vorticity = 5.0
+sway = 0.0
+fine_swirl = 1.6
+drag = 0.3
+expansion = 0.5
+palette = 2
+brightness = 2.0
+flame_density = 5.0
+smoke_density = 2
+smoke_color = Color(0.5, 0.5, 0.52, 1)
+smoke_glow = 0.8
+hold_hue = 0.04
+light_energy = 0.03
+light_color = Color(1.0, 0.75, 0.5, 1)
+light_range = 16.0
+sparks = 40.0
+spark_life = 0.5
+spark_size = 0.007
+spark_speed = 3.0
+card_height = 0.0
+border = 0.03
+gradient = SubResource("g")
+light_max = 16

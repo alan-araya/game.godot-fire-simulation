@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://addons/anyfire/props/rocket_nozzle/rocket_nozzle.glb" id="1_qtgir"]
+[ext_resource type="Script" path="res://addons/anyfire/src/anyfire.gd" id="2_yfgs2"]
+[ext_resource type="Resource" path="res://addons/anyfire/profiles/rocket.tres" id="3_fj86p"]
+[ext_resource type="AudioStream" path="res://addons/anyfire/sounds/rocket_loop.wav" id="4_7lgkp"]
+
+[node name="RocketNozzle" type="Node3D" unique_id=1992400027]
+
+[node name="Model" parent="." unique_id=277638091 instance=ExtResource("1_qtgir")]
+
+[node name="Fire" type="Node3D" parent="." unique_id=562119922]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.62, 1.1, 0)
+script = ExtResource("2_yfgs2")
+profile = ExtResource("3_fj86p")
+mode = 1
+loop_sound = ExtResource("4_7lgkp")

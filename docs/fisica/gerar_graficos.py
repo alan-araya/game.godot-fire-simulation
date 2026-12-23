@@ -270,7 +270,7 @@ def grafico_orcamento():
     ax0.set_xlabel(L("ms_x"))
     ax0.set_title(L("ms_title"), loc="left")
 
-    presets = ["potato", "low", "medium", "high", "ultra", "inferno", "cataclismo", "three.js\n(inferno)"]
+    presets = ["potato", "low", "medium", "high", "ultra", "inferno", "cataclysm", "three.js\n(inferno)"]
     fps = [240, 240, 240, 240, 145, 77, 33, 32]
     cores = [GRID] * 4 + [FIRE[3], FIRE[2], FIRE[1], BLUE]
     ax1.set_axisbelow(True)
